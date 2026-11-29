@@ -632,6 +632,11 @@ class MT5BrokerAdapter(BrokerClient):
         """The instrument's own pending or open trade, if any (one per instrument, Requirement 5.1)."""
         return next((t for t in self.ledger.active() if t["instrument"] == instrument), None)
 
+    def active_trades(self) -> list[dict]:
+        """Own trades pending or open, from the ledger: what the kill switch flattens (frontend-suite Requirement
+        10.2). Only this adapter's own, so nothing of another magic number."""
+        return self.ledger.active()
+
     def active_count(self) -> int:
         """Own trades pending or open: a split trade counts once (Requirement 7.4)."""
         return len(self.ledger.active())

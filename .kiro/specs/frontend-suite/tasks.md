@@ -171,7 +171,7 @@
 
 ## Phase 2: the demo monitor
 
-- [ ] 475. The runner obeys the control file (Requirement 10, the runner's side)
+- [x] 475. The runner obeys the control file (Requirement 10, the runner's side)
   - **RED** (`test_thesis_engine_control.py`, on the bridge tests' fake broker):
     - PAUSED refuses fresh intents with PAUSED and still follows TIME and CHECK exits.
     - KILL cancels each own pending order and closes each own position, and nothing of another magic number. It acknowledges with each result and moves to HALTED.
@@ -186,6 +186,29 @@
     - `BrokerBridge(mode=...)`: the PAUSED and HALTED refusals.
     - `Runner.cycle` reads the mode.
     - The command's wait loop.
+  - **Done 2026-11-29.**
+    - **Two files, one writer each** (design.md "The control files"): the Console's request in `data/live/te_control.json` and the runner's acknowledgement in `te_control_ack.json`. One shared file would have lost a request written while the runner wrote its acknowledgement.
+    - **`thesis_engine/control.py`:**
+      - `Control`: the acknowledged mode, and a request pending while its `seq` is past it.
+      - `next_mode`: KILL from any mode; only RESUME leaves HALTED; PAUSE while halted stays halted.
+      - `flatten`: cancels and closes ticket by ticket, own trades only.
+      - `obey`: acts on the request, or retries a kill's failed closes.
+      - `wait`: obeys every 5 s between cycles.
+    - **`BrokerBridge(mode=...)`:** refuses fresh intents with PAUSED or HALTED, decided once, so a paused intent is never sent after Resume. Exits are still followed.
+    - **`MT5BrokerAdapter.active_trades()`:** the ledger's pending and open trades, what the kill flattens. Nothing of another magic number is in it.
+    - **`Runner`:**
+      - `Runner(control, every, broker, login_tail)` obeys first in each cycle.
+      - `status.json` carries `every`, `broker`, `login_tail`, `version`, `pid` and `control: {mode, seq}`, and is written then renamed.
+    - **`main`:** one `Control(LIVE)`, read by the bridge's mode; `wait(every, ...)` replaces `time.sleep`; each control action is printed, with failed closes.
+    - **Tests:** `test_thesis_engine_control.py` (29), all on fakes:
+      - the modes, and pause refusing while exits are followed;
+      - kill flattening own tickets only (a foreign ticket untouched);
+      - HALTED across a restart, a failed close retried, an unreadable request ignored, an unknown action acknowledged with an error;
+      - the 5-second wait, and a kill mid-wait obeyed at the first wake;
+      - the status fields;
+      - `main` wired end to end with a fake terminal and broker on temporary folders.
+      - `test_thesis_engine_broker.py`, `test_thesis_engine_live.py`, the MT5 adapter's tests and the Console API's pass unchanged: 180 in all.
+    - **Not run:** the command against a real terminal. It would read the MT5 terminal and write the live status. That run is the trader's, with the demo checks (live-execution 461, 468).
   - **Validates: Requirements 10.1, 10.2, 10.4, 10.5, 10.7**
 
 - [ ] 476. The API's hands and controls (Requirements 9, 10, 20.4)
@@ -194,8 +217,9 @@
     - The ledger's trades with their tickets, break-even state and results.
     - The account with its drawdowns, budget and open count; the limits from the run's configuration.
     - DIVERGED in each of its cases (Requirement 9.4).
-    - `POST /api/control`: it increments `seq`, writes the request and never `ack`, appends the audit line, passes the guard, and refuses an unknown action.
-    - `GET /api/control`: the mode, and PENDING while `ack.seq < seq`.
+    - `POST /api/control`: it writes `te_control.json` with `seq` one past the last (under a lock, then renamed) and never touches `te_control_ack.json`. It appends the audit line, passes the guard, and refuses an unknown action.
+    - `GET /api/control`: the mode from the acknowledgement, and PENDING while the request's `seq` is past it.
+    - The status model gains `login_tail`, `version` and `control`. The stream watches `te_control_ack.json` under the `control` topic.
   - **GREEN:** `routes/hands.py`, `routes/control.py`, the audit writer.
   - **Validates: Requirements 9.1-9.5, 10.4, 10.5, 10.8, 20.4**
 

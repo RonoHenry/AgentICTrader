@@ -10,6 +10,9 @@ The machine runs on paper, as in every test of it: a replay over the closed M1 t
   LIMIT (V2 and later) is refused as UNSUPPORTED (LX-D10).
 - **exits:** stops and targets are the broker's own. When the machine closes its trade for a reason the broker can't
   see (TIME, CHECK) or cancels an order, the bridge closes or cancels the broker's (Requirement 13).
+- **pause and halt** (frontend-suite Requirement 10, ``thesis_engine.control``): while ``mode()`` is PAUSED or HALTED,
+  each fresh intent is REFUSED with the mode as its reason, decided once like any other, so it is never sent later
+  (FE-D8). Exits are still followed.
 
     bridge = BrokerBridge(mt5_adapter, RiskEngine(redis), refresh_exposure, user_id="thesis-engine",
                           state_path="data/live/te_bridge.json")
@@ -44,11 +47,12 @@ class BrokerBridge:
     def __init__(self, broker: Any, risk_engine: RiskEngine, refresh_exposure: Callable[[], None],
                  user_id: str = "thesis-engine", state_path: Optional[str | Path] = None,
                  max_lag: timedelta = DEFAULT_MAX_LAG,
-                 clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
+                 clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+                 mode: Callable[[], str] = lambda: "RUNNING") -> None:
         """``broker`` is the MT5 adapter (place_order, active_trade, close_position); ``refresh_exposure`` writes the
-        account's exposure to the risk engine's key for ``user_id``."""
+        account's exposure to the risk engine's key for ``user_id``; ``mode`` is the control's acknowledged mode."""
         self.broker, self.risk, self._refresh = broker, risk_engine, refresh_exposure
-        self.user_id, self.max_lag, self._clock = user_id, max_lag, clock
+        self.user_id, self.max_lag, self._clock, self._mode = user_id, max_lag, clock, mode
         self._path = Path(state_path) if state_path else None
         self.decided: Dict[str, dict] = {}
         if self._path is not None and self._path.exists():
@@ -101,6 +105,11 @@ class BrokerBridge:
         placed = _utc(intent["at"])
         if now - placed > self.max_lag:
             return {"event": "MISSED", "reason": "STALE", "detail": f"placed {placed.isoformat()}", "trade_id": None}
+        mode = self._mode()
+        if mode == "PAUSED":
+            return _refused("PAUSED", "entries are paused at the Console")
+        if mode == "HALTED":
+            return _refused("HALTED", "halted by the kill switch: nothing is sent until Resume")
         if intent["kind"] != "MARKET":
             return _refused("UNSUPPORTED", f"a {intent['kind']} intent: only market orders reach the broker (LX-D10)")
         active = self.broker.active_trade(market)
