@@ -11,6 +11,48 @@ const NY_TIME = new Intl.DateTimeFormat('en-US', {
   timeZone: NY, weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 })
 
+const NY_PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit',
+  hourCycle: 'h23',
+})
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** The date, weekday (0 = Sunday) and time of `at` on the New York wall clock. */
+export function nyParts(at: Date) {
+  const p = Object.fromEntries(NY_PARTS.formatToParts(at).map((x) => [x.type, x.value]))
+  return { date: `${p.year}-${p.month}-${p.day}`, weekday: WEEKDAYS.indexOf(p.weekday), hour: Number(p.hour), minute: Number(p.minute) }
+}
+
+/**
+ * The trading date `at` falls in: the day that closes at `dayOpenHour` New York, named by its close (17:00 for FX,
+ * gold and DXY; 18:00 for the indices). As `agent.order_intent.trading_date` and `thesis_engine.clock` reckon it.
+ */
+export function tradingDate(at: Date, dayOpenHour = 17): string {
+  return nyParts(new Date(at.getTime() + (24 - dayOpenHour) * 3_600_000)).date
+}
+
+/** `2026-12-02` as `Wed 2 Dec`. */
+export function formatTradingDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
+    .format(new Date(Date.UTC(y, m - 1, d, 12)))
+}
+
+/**
+ * The engine's entry window at `at` (thesis-engine TE-D6): New York hours [start, end), Monday to Friday. Says when it
+ * closes, or when it next opens.
+ */
+export function engineWindow(at: Date, [start, end]: [number, number], weekdaysOnly = true): { open: boolean; next: string } {
+  const { weekday, hour } = nyParts(at)
+  const workday = (d: number) => !weekdaysOnly || (d >= 1 && d <= 5)
+  if (workday(weekday) && hour >= start && hour < end) return { open: true, next: `closes ${pad(end)}:00` }
+  if (workday(weekday) && hour < start) return { open: false, next: `opens ${pad(start)}:00` }
+  let day = (weekday + 1) % 7
+  while (!workday(day)) day = (day + 1) % 7
+  return { open: false, next: `opens ${WEEKDAYS[day]} ${pad(start)}:00` }
+}
+
 /** `Tue 09:02:11`: the weekday and the time in New York. */
 export function formatNy(iso: string | null | undefined, { seconds = true }: { seconds?: boolean } = {}): string {
   if (!iso) return DASH

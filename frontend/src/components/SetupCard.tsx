@@ -45,7 +45,7 @@ export function SetupCard({ setup, className }: SetupCardProps) {
   const borderColor = getConfidenceBorderColor(confidence_score)
 
   return (
-    <Link href={`/setups/${id}`} className="block focus:outline-none focus:ring-2 focus:ring-slate-400 rounded-lg">
+    <Link href={`/legacy/setups/${id}`} className="block focus:outline-none focus:ring-2 focus:ring-slate-400 rounded-lg">
       <Card
         className={cn(
           'border-l-4 hover:shadow-md transition-shadow cursor-pointer',

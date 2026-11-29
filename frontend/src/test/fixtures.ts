@@ -63,6 +63,8 @@ export const okMeta: MetaEnvelope = {
     version: '0.1.0',
     data_root: 'D:\\fixture',
     markets: ['XAUUSD', 'EURUSD', 'GBPUSD', 'US100', 'US500', 'US30', 'GER40', 'UK100'],
+    engine: { version: 'v1', window_hours: [0, 12], weekdays_only: true, day_open_hour: 17, indices_day_open_hour: 18,
+              indices: ['GER40', 'UK100', 'US100', 'US30', 'US500'] },
     runner: { source: 'CALL', validated: true, every_s: 60, broker: 'mt5' },
     noculus_url: 'http://127.0.0.1:8765',
     console_origins: ['http://127.0.0.1:3100', 'http://localhost:3100'],

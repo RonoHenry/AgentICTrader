@@ -128,7 +128,7 @@
       - Under `next dev` on a scratch port (3198, the e2e build folder), `/design` served 200. Screenshots of the three themes were checked by eye.
   - **Validates: Requirements 17.1-17.5, 18.1, 18.3, 18.5, 3.2**
 
-- [ ] 474. The shell (Requirements 1, 3, 5.2-5.3)
+- [x] 474. The shell (Requirements 1, 3, 5.2-5.3)
   - **RED:**
     - The top bar renders the heartbeat in each state (live, STALE, OFFLINE), the source with FILE marked unvalidated, the masked login, the NY clock and its session.
     - The rail's badges.
@@ -138,7 +138,36 @@
     - The stream hook: an event invalidates only its topic; a drop reconnects with backoff, polls at 15 s and shows its state.
     - A panel waiting 10 s shows OFFLINE.
   - **GREEN:** `app/(console)/layout.tsx`, TopBar, Rail, `api/stream.ts`, `lib/time.ts` (NY, the trading date, sessions and killzones, from the project's NY clock rules).
-  - **Validates: Requirements 1.1-1.5, 3.2, 5.2, 5.3, 16.1, 16.5**
+  - **Done 2026-11-29.**
+    - **The API:** `/api/meta` carries the engine's clock (`EngineClock`): V1's window (00:00-12:00 NY, Monday to Friday), the day's open (17:00, and 18:00 for the indices), all read from `thesis_engine.settings`, not copied. The session the top bar shows is the window the engine actually enters in. The old agent's killzones (`ml/features/session_features.py`) don't trade any more.
+    - **The stream** (`src/api/stream.tsx`):
+      - `StreamClient` reconnects with backoff (1, 2, 5, 10, then 30 s). While it is down it refetches every open query every 15 s, and once it is back it refetches once to catch up.
+      - It reports connecting, live, reconnecting (the first four tries) or polling.
+      - `StreamProvider` invalidates only the topic's prefix: `journal:XAUUSD` refetches `['journal', 'XAUUSD']`; `status` refetches the status and the meta.
+    - **The shell** (`src/features/shell/`):
+      - `ConsoleShell`: the query client, the stream, the frame and the skip link.
+      - `TopBar`:
+        - the heartbeat in each state (live, STALE, NO_DATA, UNREADABLE, OFFLINE), with STALE and OFFLINE announced assertively;
+        - the stream; the side's source, a FILE marked unvalidated;
+        - the broker (MT5 when anything reaches one, else paper);
+        - the NY clock, the trading day and V1's window;
+        - the plain notice "No kill switch yet · flatten in MT5" until task 479;
+        - the theme menu.
+      - `Rail`: nine screens with their keys, the open one marked, and counts in words.
+      - `keys.tsx`: 1-9, `/`, `?` and Esc. Keys are off while typing, with a modifier, and while a dialog is open; none changes trading.
+      - `theme.ts`: the `THEME_BOOT` script in `<head>` applies a saved theme before paint, and is safe without storage.
+      - `ScreenPlaceholder`: each screen not built yet, under its own `<h1>`, says which task builds it and what it will show.
+    - **Routes:** the nine screens are under `app/(console)/`. The market is in the URL for Charts and Map (`/charts/XAUUSD`). The retired pages moved to `/legacy/...`, because the Console takes `/` and `/journal`; the old root redirect is gone.
+    - **Results:**
+      - `npm run verify` passed all 5 steps: 264 tests, 50 of them new.
+      - The Python suite has one new meta test (54 in the Console API).
+      - `npm run e2e` passed 14 tests:
+        - the stream is live through Next's `/api` rewrite within a second, so FE-D3's direct-stream fallback isn't needed;
+        - a `status.json` written to the fixture root reaches the top bar;
+        - the keys and the theme hold across a reload;
+        - **axe with every rule, real colour contrast included, passes in Dark, Light and Solarized.** axe first found that the screens had no `<h1>`; the placeholder now carries one.
+    - **Seen by eye:** the e2e build on scratch data, in dark and light. At 1440 px the top bar wraps onto two lines; that's left for task 495.
+  - **Validates: Requirements 1.1-1.5, 3.2, 3.3, 5.2, 5.3, 16.1, 16.5, 18.2**
 
 ## Phase 2: the demo monitor
 
@@ -150,7 +179,7 @@
     - Only RESUME leaves HALTED.
     - A failed close is listed and retried at the next wake.
     - The wait loop reads the file every 5 s.
-    - `status.json` carries `every`, `broker`, `pid` and `control`, and is written then renamed. Today it is written in place, so a read can catch it half-written; the API then answers UNREADABLE until the next cycle.
+    - `status.json` carries `every`, `broker`, `login_tail` (the MT5 login's last 4 digits, for the top bar: Requirement 1.2), the engine's `version`, `pid` and `control`, and is written then renamed. Today it is written in place, so a read can catch it half-written; the API then answers UNREADABLE until the next cycle.
     - `test_thesis_engine_live.py` and `test_thesis_engine_broker.py` unchanged.
   - **GREEN:**
     - `thesis_engine/control.py`.

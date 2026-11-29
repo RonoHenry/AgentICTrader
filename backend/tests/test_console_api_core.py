@@ -196,6 +196,15 @@ def test_the_meta_names_the_root_the_markets_and_the_runners_settings(tmp_path):
     assert meta["console_origins"] == ["http://127.0.0.1:3100", "http://localhost:3100"]
 
 
+def test_the_meta_carries_the_engines_clock_from_its_settings(tmp_path):
+    """The top bar shows the engine's own window and trading day (task 474): read from the code, not copied."""
+    from thesis_engine.settings import INDICES, V1
+    engine = client(tmp_path).get("/api/meta").json()["data"]["engine"]
+    assert engine == {"version": V1.version, "window_hours": list(V1.window), "weekdays_only": True,
+                      "day_open_hour": V1.day_open_hour("XAUUSD"), "indices_day_open_hour": V1.day_open_hour("US500"),
+                      "indices": sorted(INDICES)}
+
+
 def test_the_meta_without_a_runner_says_so(tmp_path):
     assert client(tmp_path).get("/api/meta").json()["data"]["runner"] is None
 
