@@ -1,0 +1,67 @@
+"""Where the Console API reads, from one root (frontend-suite Requirement 20.7).
+
+The root is the repository by default. A test passes a temporary copy, so nothing it does reads or writes the
+trader's live files. Each location is the one its writer uses; ``test_console_api_core`` pins them to the writers.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+__all__ = ["Paths"]
+
+
+@dataclass(frozen=True)
+class Paths:
+    root: Path
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "root", Path(self.root))
+
+    @property
+    def live_out(self) -> Path:
+        """The Thesis Engine runner's output: ``status.json`` and each market's journal (``thesis_engine.live.OUT``)."""
+        return self.root / "data" / "research" / "thesis_engine" / "live"
+
+    @property
+    def status(self) -> Path:
+        return self.live_out / "status.json"
+
+    def journal(self, market: str) -> Path:
+        """The machine's journal of ``market``, rewritten by the runner at each cycle it reads the market."""
+        return self.live_out / f"{market}.jsonl"
+
+    @property
+    def data_live(self) -> Path:
+        """The broker side's files (``thesis_engine.live.LIVE``; live-execution LX-D11)."""
+        return self.root / "data" / "live"
+
+    @property
+    def bridge(self) -> Path:
+        return self.data_live / "te_bridge.json"
+
+    @property
+    def ledger(self) -> Path:
+        return self.data_live / "te_mt5_ledger.json"
+
+    @property
+    def account(self) -> Path:
+        return self.data_live / "te_mt5_account.json"
+
+    @property
+    def control(self) -> Path:
+        """Pause and the kill switch: the Console writes the request, the runner its acknowledgement (task 475)."""
+        return self.data_live / "te_control.json"
+
+    @property
+    def audit(self) -> Path:
+        return self.data_live / "console_audit.jsonl"
+
+    @property
+    def calls(self) -> Path:
+        """The trader's weekly calls (``agent.context_calls.CALLS_FILE``)."""
+        return self.root / "data" / "journal" / "context" / "calls.json"
+
+    def rel(self, path: Path) -> str:
+        """``path`` as the envelope's source: relative to the root, with forward slashes."""
+        return Path(path).relative_to(self.root).as_posix()
