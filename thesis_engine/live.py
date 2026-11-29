@@ -30,6 +30,7 @@ import pandas as pd
 
 from agent.brokers.mt5 import MT5BrokerAdapter
 from agent.context_calls import CALLS_FILE
+from thesis_engine.markets import MARKETS
 from thesis_engine.replay import prepare, run
 from thesis_engine.settings import V1, Settings
 from thesis_engine.records import Thesis
@@ -39,7 +40,6 @@ __all__ = ["MARKETS", "Terminal", "Runner", "main", "mt5_hands", "theses_source"
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "research" / "thesis_engine" / "live"
-MARKETS = ("XAUUSD", "EURUSD", "GBPUSD", "US100", "US500", "US30", "GER40", "UK100")
 WARMUP_DAYS = 150
 NY = "America/New_York"
 LIVE = REPO / "data" / "live"

@@ -53,6 +53,8 @@ console_api/
   __main__.py      python -m console_api [--port 8780] [--root <data root>] [--console-origin http://127.0.0.1:3100]
   app.py           create_app(paths: Paths, clock=utcnow) -> FastAPI      (tests build it on a temp root)
   paths.py         Paths: every file location, derived from one root (Requirement 20.7)
+  settings.py      Settings: the ports, the runner's default cycle, the origins and hosts allowed
+  deps.py          Ctx: the paths, settings and clock a route reads by
   envelope.py      Envelope[T]; read_json / read_jsonl / read_toml -> Envelope (NO_DATA, UNREADABLE, STALE)
   security.py      write guard: JSON only, X-Console header, Origin and Host allowlists (Requirement 21)
   stream.py        the file watcher and /api/stream (server-sent events)

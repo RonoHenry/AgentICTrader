@@ -1,0 +1,25 @@
+"""What a route reads by: the data root, the settings and the clock the app was built with."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Callable
+
+from fastapi import Request
+
+from console_api.paths import Paths
+from console_api.settings import Settings
+
+__all__ = ["Ctx", "context"]
+
+
+@dataclass(frozen=True)
+class Ctx:
+    paths: Paths
+    settings: Settings
+    clock: Callable[[], datetime]
+
+
+def context(request: Request) -> Ctx:
+    state = request.app.state
+    return Ctx(state.paths, state.settings, state.clock)

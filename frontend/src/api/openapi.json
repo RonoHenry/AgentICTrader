@@ -1,0 +1,742 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentICTrader Console API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/meta": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Get Meta",
+        "operationId": "get_meta_api_meta_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Meta_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/live/status": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Get Status",
+        "operationId": "get_status_api_live_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RunnerStatus_"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BrokerEvent": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "trade_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event"
+        ],
+        "title": "BrokerEvent",
+        "description": "What the bridge did on the market this cycle; written ``(event, reason, order_id, trade_id)``."
+      },
+      "Envelope_Meta_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Meta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[Meta]"
+      },
+      "Envelope_RunnerStatus_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunnerStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[RunnerStatus]"
+      },
+      "MarketStatus": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "THESIS",
+              "AT_LEVEL",
+              "ARMED",
+              "IN_TRADE",
+              "SPENT"
+            ],
+            "title": "State"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "theses": {
+            "items": {
+              "$ref": "#/components/schemas/Thesis"
+            },
+            "type": "array",
+            "title": "Theses",
+            "default": []
+          },
+          "new": {
+            "items": {
+              "$ref": "#/components/schemas/Transition"
+            },
+            "type": "array",
+            "title": "New",
+            "default": []
+          },
+          "paper_trades": {
+            "items": {
+              "$ref": "#/components/schemas/PaperTrade"
+            },
+            "type": "array",
+            "title": "Paper Trades"
+          },
+          "broker_events": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BrokerEvent"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Events"
+          },
+          "broker_trade": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Trade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "state",
+          "why"
+        ],
+        "title": "MarketStatus"
+      },
+      "Meta": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "data_root": {
+            "type": "string",
+            "title": "Data Root"
+          },
+          "markets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "runner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunnerSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "noculus_url": {
+            "type": "string",
+            "title": "Noculus Url"
+          },
+          "console_origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Console Origins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "data_root",
+          "markets",
+          "runner",
+          "noculus_url",
+          "console_origins"
+        ],
+        "title": "Meta"
+      },
+      "PaperTrade": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "net_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net R"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction"
+        ],
+        "title": "PaperTrade",
+        "description": "A trade of the machine on paper (the fields the runner keeps of ``thesis_engine.replay``'s trade record)."
+      },
+      "RunnerSettings": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated"
+          },
+          "every_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every S"
+          },
+          "broker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "validated",
+          "every_s",
+          "broker"
+        ],
+        "title": "RunnerSettings"
+      },
+      "RunnerStatus": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated"
+          },
+          "every_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every S"
+          },
+          "broker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker"
+          },
+          "broker_sync": {
+            "items": {
+              "$ref": "#/components/schemas/SyncEvent"
+            },
+            "type": "array",
+            "title": "Broker Sync",
+            "default": []
+          },
+          "markets": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStatus"
+            },
+            "type": "array",
+            "title": "Markets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "markets"
+        ],
+        "title": "RunnerStatus",
+        "description": "``status.json``, as ``thesis_engine.live.Runner.cycle`` writes it each cycle."
+      },
+      "SyncEvent": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "instrument": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument"
+          },
+          "setup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup Id"
+          },
+          "trade_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Id"
+          },
+          "tickets": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tickets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event"
+        ],
+        "title": "SyncEvent",
+        "description": "A change the broker's sync found before the cycle (``MT5BrokerAdapter.sync``: FILLED, EXPIRED, CLOSED, ...)."
+      },
+      "Thesis": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "since",
+          "until"
+        ],
+        "title": "Thesis",
+        "description": "A thesis held now; the runner writes ``(side, draw, protected, since, until)``."
+      },
+      "Transition": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "frm": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "THESIS",
+              "AT_LEVEL",
+              "ARMED",
+              "IN_TRADE",
+              "SPENT"
+            ],
+            "title": "Frm"
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "THESIS",
+              "AT_LEVEL",
+              "ARMED",
+              "IN_TRADE",
+              "SPENT"
+            ],
+            "title": "To"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "frm",
+          "to",
+          "reason"
+        ],
+        "title": "Transition",
+        "description": "A move of the machine since the runner's last cycle; written ``(t, frm, to, reason)``."
+      }
+    }
+  }
+}

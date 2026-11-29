@@ -89,7 +89,7 @@ This spec designs the whole suite. It is built in phases, and the first phase se
    - `UNREADABLE`: the file and the error;
    - `OFFLINE`: the API's address, and when the Console will retry.
 2. A panel SHALL NOT show a blank area or a spinner for more than 10 seconds. After 10 seconds without an answer it SHALL show OFFLINE.
-3. THE runner's status SHALL be STALE when its age is more than twice the runner's cycle plus 60 seconds. Its default cycle is 60 seconds, so its default limit is 180 seconds.
+3. THE runner's status SHALL be STALE when its age is more than twice the runner's cycle (`--every`) plus 60 seconds. That is 180 seconds at the 60-second cycle used with a broker, and 660 seconds at the default 300. A status that doesn't carry its cycle is judged at 300.
 4. WHILE the market is closed (Friday 17:00 to Sunday 17:00 NY, `agent.context_calls.week_close`/`week_open`), THE bars SHALL be marked "market closed", not STALE.
 
 ### Requirement 4: Command, the loop now

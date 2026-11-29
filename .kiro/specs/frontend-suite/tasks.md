@@ -26,7 +26,7 @@
   - **Done 2026-11-29.** Platform task 40 is marked superseded.
   - **Validates: the scope**
 
-- [ ] 470. The Console API: the skeleton, the envelope and the guard (Requirements 2.1, 3, 20, 21)
+- [x] 470. The Console API: the skeleton, the envelope and the guard (Requirements 2.1, 3, 20, 21)
   - **RED** (`test_console_api_core.py`):
     - `/api/live/status` answers NO_DATA with the command that fixes it when `status.json` is missing; UNREADABLE with the parse error when it's broken; STALE past twice `every` plus 60 s; OK otherwise. It never answers 500.
     - `/api/meta` names the data root, the markets and the runner's settings.
@@ -35,6 +35,13 @@
   - **GREEN:**
     - `console_api/` with `paths.py`, `envelope.py`, `security.py`, `schemas.py`, `app.py`, `routes/meta.py`, `routes/live.py`, `__main__.py` (127.0.0.1:8780, `--root`).
     - `scripts/export_openapi.py` writes the schema.
+  - **Done 2026-11-29.**
+    - `console_api/`: `settings.py` (the ports, origins and hosts) and `deps.py` (the route context) join the modules above. `WriteGuard` is ASGI middleware, so no write route can skip it; the Host check covers reads too.
+    - The status is read in the runner's own shape (tuple rows, nanoseconds) and answered in the screen's: named fields, UTC times, and `null` for a non-finite number. An unknown machine state is UNREADABLE.
+    - `thesis_engine/markets.py` holds `MARKETS`; `thesis_engine.live` re-exports it. Importing the runner loads MetaTrader5 and takes about 6 s, so the API doesn't.
+    - Tests: `test_console_api_core.py` (36), including one on the runner's own `status.json` from the synthetic walk. `test_thesis_engine_live.py` and `test_thesis_engine_broker.py` are unchanged.
+    - **Smoke run:** `python -m console_api --port 8799` on the repo came up in 0.5 s. The 11-11 `status.json` read STALE with its 8 markets, and a cross-site `text/plain` post got 403 ORIGIN.
+    - **Spec fixes:** Requirement 3.3 had the runner's default cycle as 60 s; it is 300 s (60 s with a broker). Task 475 now also writes `status.json` atomically.
   - **Validates: Requirements 2.1, 3.1, 3.3, 20.1-20.3, 20.5-20.7, 21.1-21.4**
 
 - [ ] 471. The stream (Requirement 5.1)
@@ -93,7 +100,7 @@
     - Only RESUME leaves HALTED.
     - A failed close is listed and retried at the next wake.
     - The wait loop reads the file every 5 s.
-    - `status.json` carries `every`, `broker`, `pid` and `control`.
+    - `status.json` carries `every`, `broker`, `pid` and `control`, and is written then renamed. Today it is written in place, so a read can catch it half-written; the API then answers UNREADABLE until the next cycle.
     - `test_thesis_engine_live.py` and `test_thesis_engine_broker.py` unchanged.
   - **GREEN:**
     - `thesis_engine/control.py`.
