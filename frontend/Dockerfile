@@ -19,7 +19,8 @@ ARG NEXT_PUBLIC_WS_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_ANALYTICS_URL=$NEXT_PUBLIC_ANALYTICS_URL \
     NEXT_PUBLIC_RISK_URL=$NEXT_PUBLIC_RISK_URL \
-    NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
+    NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL \
+    NEXT_OUTPUT=standalone
 RUN npm run build
 
 # ── runner ───────────────────────────────────────────────────────────────
@@ -32,7 +33,7 @@ ENV NODE_ENV=production \
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 nextjs
 
-# `output: 'standalone'` (frontend/next.config.ts) produces a minimal
+# NEXT_OUTPUT=standalone (frontend/next.config.ts) produces a minimal
 # server bundle with only the deps actually used at runtime.
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./

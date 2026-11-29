@@ -35,7 +35,9 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://127.0.0.1:3100](http://127.0.0.1:3100). The dev server and `npm start` bind this machine only (frontend-suite Requirement 21.3); `/api/*` is proxied to the Console API (`python -m console_api`, 127.0.0.1:8780, or `CONSOLE_API_URL` at build time).
+
+> The pages below are the retired dashboard's. The Console replaces them (`.kiro/specs/frontend-suite/`); this README is rewritten in its task 481.
 
 ## Environment Variables
 
@@ -59,6 +61,15 @@ npm run test:watch
 
 # Run with coverage
 npx vitest --run --coverage
+
+# Done means: types, lint, tests, the production build and the bundle budget (250 KB gzipped per route)
+npm run verify
+
+# End to end: the build (:3199) and the Console API (:8799) on a fixture root, in the installed Edge
+npm run e2e
+
+# After changing the Console API: python scripts/export_openapi.py (repo root), then
+npm run gen:api
 ```
 
 Tests use Vitest + React Testing Library. All component tests are co-located with their components (`*.test.tsx`).

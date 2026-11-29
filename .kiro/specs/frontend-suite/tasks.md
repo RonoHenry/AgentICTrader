@@ -61,7 +61,7 @@
     - **Smoke run:** the command on a scratch root; a write to `te_control.json` reached a connected client in 0.16 s.
   - **Validates: Requirement 5.1**
 
-- [ ] 472. The frontend's tooling (Requirements 20.6, 22)
+- [x] 472. The frontend's tooling (Requirements 20.6, 22)
   - **Tests and tooling:**
     - Vitest with MSW 2 and axe-core helpers (`src/test/`).
     - Playwright (`frontend/e2e/`) with a fixture-root script, and the API and the build on 3199 and 8799.
@@ -72,6 +72,25 @@
     - The dev and start scripts bind 127.0.0.1:3100.
   - **RED:** a smoke test of the client against an MSW handler typed by the schema, and an e2e test that the build serves on 3199.
   - The old pages stay until task 481. Their tests keep passing, or are removed with them.
+  - **Done 2026-11-29.**
+    - **Pinned** (each a release at least two weeks old): @tanstack/react-query 5.107.1, openapi-fetch 0.17.0, openapi-typescript 7.13.0, msw 2.15.0 (2.x, as designed; 3.0 is out), axe-core 4.14.0, @playwright/test 1.65.1. `package.json` also carries the 11-10 fix, next 15.1.12 (CVE-2025-66478), which had been uncommitted.
+    - **The client:** `src/api/client.ts` takes its types from `schema.d.ts`. It looks up `fetch` at each request, because openapi-fetch captures it at creation and MSW patches it later. A write gets `X-Console: 1`. An envelope of any state is data; a refusal or an API that doesn't answer throws `ApiError`.
+    - **The queries:** `queries.ts` keys each query by its topic (`['status']`, `['status', 'meta']`).
+    - **The test helpers** (`src/test/`): the shared MSW server (`onUnhandledRequest: 'error'`), `withQuery`, fixtures typed by the schema, and `expectAccessible` (axe, with `color-contrast` and `region` off for a component alone).
+    - **The scripts:**
+      - `npm run gen:api` uses openapi-typescript's Node API; `schema.test.ts` regenerates and compares.
+      - `npm run budget` counts a page's chunks plus its layouts', each once, gzipped.
+      - `npm run verify` builds to `.next-verify` and clears its old route types first.
+      - `npm run e2e` runs Playwright on the installed Edge (no browser download). The API and a separate build (`.next-e2e`, rewrite to 8799) run on a fresh `.e2e-root`.
+    - **Config:**
+      - `next.config.ts`: the `/api` rewrite (CONSOLE_API_URL), `distDir` from NEXT_DIST_DIR, and standalone only when NEXT_OUTPUT is set (the Dockerfile sets it).
+      - Dev and start bind 127.0.0.1:3100.
+      - `frontend/.gitignore` covers the builds and the e2e output, and `tsconfig.tsbuildinfo` is no longer tracked.
+      - Next's telemetry is off in every script.
+    - **Results:**
+      - `npm run verify` passed all 5 steps: 110 tests (94 old, 16 new). The largest route is the old /analytics, at 217 KB.
+      - `npm run e2e` passed 3 tests: the build on 3199, the API through the proxy on the fixture root, and a cross-site post through the proxy refused 403 ORIGIN.
+      - The lint has two warnings, both in old code (an `<img>` without alt). They go with task 481.
   - **Validates: Requirements 21.3, 22.3-22.5**
 
 - [ ] 473. The design system (Requirements 17, 18)

@@ -1,0 +1,10 @@
+# Next.js builds: the dev and default build, npm run verify's (.next-verify) and the e2e tests' (.next-e2e)
+.next/
+.next-*/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# The e2e runs: the fixture data root the Console API reads, and Playwright's output
+.e2e-root/
+test-results/
+playwright-report/
