@@ -16,6 +16,8 @@ class Settings:
     #: The runner's default ``--every``: the cycle a status that doesn't carry its own is judged by (Requirement 3.3).
     runner_every_s: int = 300
     noculus_url: str = "http://127.0.0.1:8765"
+    #: The runner's broker profile (``thesis_engine live --profile``): where the instruments' digits come from.
+    profile: str = "exness-standard-swapfree"
     #: How often the watcher looks at the watched files, and how long the stream may be silent before a ping.
     watch_interval_s: float = 0.25
     stream_ping_s: float = 15.0

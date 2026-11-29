@@ -30,6 +30,14 @@ export function topicKey(topic: string): string[] {
   return topic.split(':')
 }
 
+/** Queries read from more than one file: the broker book's divergence reads the journals and the bridge too. */
+const FEEDS: Record<string, string[][]> = { status: [['ledger']], bridge: [['ledger']], journal: [['ledger']] }
+
+/** Every query key a topic's event refreshes: its own, and what it feeds. */
+export function topicKeys(topic: string): string[][] {
+  return [topicKey(topic), ...(FEEDS[topicKey(topic)[0]] ?? [])]
+}
+
 type Options = {
   url: string
   connect: (url: string) => Source
@@ -118,7 +126,9 @@ export function StreamProvider({ children, url = '/api/stream', connect = browse
     const client = new StreamClient({
       url,
       connect,
-      onTopic: (topic) => { void queryClient.invalidateQueries({ queryKey: topicKey(topic) }) },
+      onTopic: (topic) => {
+        for (const queryKey of topicKeys(topic)) void queryClient.invalidateQueries({ queryKey })
+      },
       onRefetchAll: () => { void queryClient.invalidateQueries() },
       onState: setState,
     })

@@ -63,6 +63,15 @@ class Paths:
         return self.data_live / "console_audit.jsonl"
 
     @property
+    def calendar_dir(self) -> Path:
+        """The imported economic calendar (``algo_research.calendar``: ``<name>.parquet`` and its manifest)."""
+        return self.root / "data" / "research" / "calendar"
+
+    def broker_profile(self, name: str) -> Path:
+        """A broker profile (``agent.broker_profiles``): its ``spec_file`` names the instruments' specs."""
+        return self.root / "config" / "brokers" / f"{name}.toml"
+
+    @property
     def calls(self) -> Path:
         """The trader's weekly calls (``agent.context_calls.CALLS_FILE``)."""
         return self.root / "data" / "journal" / "context" / "calls.json"

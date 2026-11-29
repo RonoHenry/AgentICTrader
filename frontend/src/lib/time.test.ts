@@ -12,8 +12,9 @@ describe('the trading date', () => {
     expect(tradingDate(new Date('2026-07-01T21:30:00Z'))).toBe('2026-07-02')            // EDT: 17:30 NY
   })
 
-  it('reads as a day', () => {
+  it('reads as a day, with the year when asked, the same way', () => {
     expect(formatTradingDate('2026-12-02')).toBe('Wed 2 Dec')
+    expect(formatTradingDate('2026-10-16', { year: true })).toBe('Fri 16 Oct 2026')
   })
 })
 

@@ -28,6 +28,8 @@ def build(argv: Optional[List[str]] = None) -> Tuple[FastAPI, str, int, List[str
     parser.add_argument("--host", default="127.0.0.1", help="the interface (default 127.0.0.1: this machine only)")
     parser.add_argument("--port", type=int, default=8780, help="default 8780")
     parser.add_argument("--console-port", type=int, default=3100, help="the Console's port, for CORS (default 3100)")
+    parser.add_argument("--profile", default="exness-standard-swapfree",
+                        help="the runner's broker profile, for the instruments' digits (default exness-standard-swapfree)")
     parser.add_argument("--runner-every", type=int, default=300,
                         help="the runner's cycle in seconds, for a status that doesn't carry its own (default 300)")
     args = parser.parse_args(argv)
@@ -37,6 +39,7 @@ def build(argv: Optional[List[str]] = None) -> Tuple[FastAPI, str, int, List[str
                         "trading data. Writes still need the Console's origin and header.")
         extra = (args.host,)
     settings = Settings(api_port=args.port, console_port=args.console_port, runner_every_s=args.runner_every,
+                        profile=args.profile,
                         extra_hosts=extra)
     return create_app(Paths(args.root), settings), args.host, args.port, warnings
 

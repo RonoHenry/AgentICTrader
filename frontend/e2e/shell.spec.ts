@@ -26,8 +26,9 @@ test('the shell frames the screen: top bar, rail, and a screen that says what it
   await page.goto('/')
   await expect(page.getByRole('banner')).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
-  await expect(page.getByText('Command arrives with task 477.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Command' })).toBeVisible()
   await expect(page.getByTestId('heartbeat')).toHaveAttribute('data-state', 'NO_DATA')
+  await expect(page.getByRole('region', { name: 'Markets' })).toHaveAttribute('data-state', 'NO_DATA')
 })
 
 test('the stream is live through the Console\'s own /api proxy', async ({ page }) => {

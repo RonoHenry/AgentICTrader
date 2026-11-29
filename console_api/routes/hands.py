@@ -11,7 +11,15 @@ from console_api.deps import Ctx, context
 from console_api.divergence import diverged, paper_orders, read_journal
 from console_api.envelope import Envelope, read_json
 from console_api.routes.live import read_status
-from console_api.schemas import Account, BridgeDecision, BrokerBook, BrokerTrade, Divergence, Limits, PaperOnly
+from console_api.schemas import (
+    Account,
+    BridgeDecision,
+    BrokerBook,
+    BrokerTrade,
+    Divergence,
+    Limits,
+    PaperOnly,
+)
 from thesis_engine.markets import MARKETS
 
 __all__ = ["router"]
@@ -118,7 +126,11 @@ def get_account(ctx: Ctx = Depends(context)) -> Envelope:
 
 @router.get("/api/hands/limits", response_model=Envelope[Limits])
 def get_limits(ctx: Ctx = Depends(context)) -> Envelope:
-    from services.risk_engine.main import MAX_CONCURRENT_TRADES, MAX_DAILY_DD_PCT, MAX_WEEKLY_DD_PCT
+    from services.risk_engine.main import (
+        MAX_CONCURRENT_TRADES,
+        MAX_DAILY_DD_PCT,
+        MAX_WEEKLY_DD_PCT,
+    )
     limits = Limits(daily_dd_pct=MAX_DAILY_DD_PCT, weekly_dd_pct=MAX_WEEKLY_DD_PCT,
                     max_open_trades=MAX_CONCURRENT_TRADES, one_per_market=True, risk_per_trade=_risk_per_trade(ctx))
     return Envelope(state="OK", as_of=ctx.clock(), source="services.risk_engine.main", age_s=0.0, data=limits)

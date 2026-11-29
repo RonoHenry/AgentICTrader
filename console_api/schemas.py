@@ -12,7 +12,8 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-__all__ = ["MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade", "ControlAck",
+__all__ = ["MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade", "CalendarDay",
+           "CalendarEvent", "ControlAck",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
@@ -122,6 +123,7 @@ class MarketStatus(_Model):
     why: str
     theses: List[Thesis] = []
     new: List[Transition] = []
+    last: Optional[Transition] = None       # the machine's last move ever (since frontend-suite task 477)
     paper_trades: List[PaperTrade] = Field(default_factory=list, validation_alias="trades")
     broker_events: Optional[List[BrokerEvent]] = Field(default=None, validation_alias="broker")  # None: paper only
     broker_trade: Optional[Dict[str, Any]] = None
@@ -293,10 +295,33 @@ class EngineClock(BaseModel):
     indices: List[str]
 
 
+class CalendarEvent(BaseModel):
+    at: Time
+    currency: str
+    country: Optional[str] = None
+    event: str
+    importance: str
+    actual: Num = None
+    forecast: Num = None
+    previous: Num = None
+    markets: List[str]                      # the runner's markets this currency moves (AR-D35)
+
+
+class CalendarDay(BaseModel):
+    """A New York day's high-impact, exact-time releases (``algo_research.calendar``, AR-D34)."""
+    day: str                                # the New York date asked for
+    first_date: str                         # the calendar's span, in UTC dates
+    last_date: str
+    covered: bool                           # False past the calendar's last date: import it again
+    events: List[CalendarEvent]
+    engine_note: str                        # what the engine does with the news
+
+
 class Meta(BaseModel):
     version: str
     data_root: str
     markets: List[str]
+    digits: Dict[str, int]                  # each market's price digits, from the runner's profile; {} if unknown
     engine: EngineClock
     runner: Optional[RunnerSettings]        # None until the runner has written a readable status
     noculus_url: str

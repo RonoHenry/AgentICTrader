@@ -32,11 +32,14 @@ export function tradingDate(at: Date, dayOpenHour = 17): string {
   return nyParts(new Date(at.getTime() + (24 - dayOpenHour) * 3_600_000)).date
 }
 
-/** `2026-12-02` as `Wed 2 Dec`. */
-export function formatTradingDate(date: string): string {
+/** `2026-12-02` as `Wed 2 Dec`, or `Wed 2 Dec 2026` with the year. */
+export function formatTradingDate(date: string, { year = false }: { year?: boolean } = {}): string {
   const [y, m, d] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })
-    .format(new Date(Date.UTC(y, m - 1, d, 12)))
+  // From the parts: en-GB puts a comma after the weekday once the year is in ("Fri, 16 Oct 2026").
+  const part = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).formatToParts(new Date(Date.UTC(y, m - 1, d, 12))).map((p) => [p.type, p.value]))
+  return `${part.weekday} ${part.day} ${part.month}${year ? ` ${part.year}` : ''}`
 }
 
 /**
@@ -53,11 +56,12 @@ export function engineWindow(at: Date, [start, end]: [number, number], weekdaysO
   return { open: false, next: `opens ${WEEKDAYS[day]} ${pad(start)}:00` }
 }
 
-/** `Tue 09:02:11`: the weekday and the time in New York. */
-export function formatNy(iso: string | null | undefined, { seconds = true }: { seconds?: boolean } = {}): string {
+/** `Tue 09:02:11`: the weekday and the time in New York (`09:02` without either). */
+export function formatNy(iso: string | null | undefined,
+  { seconds = true, weekday = true }: { seconds?: boolean; weekday?: boolean } = {}): string {
   if (!iso) return DASH
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return DASH
   const part = Object.fromEntries(NY_TIME.formatToParts(at).map((p) => [p.type, p.value]))
-  return `${part.weekday} ${part.hour}:${part.minute}${seconds ? `:${part.second}` : ''}`
+  return `${weekday ? `${part.weekday} ` : ''}${part.hour}:${part.minute}${seconds ? `:${part.second}` : ''}`
 }

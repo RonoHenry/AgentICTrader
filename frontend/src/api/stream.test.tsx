@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BACKOFF_S, POLL_MS, type Source, StreamClient, StreamProvider, type StreamState, topicKey, useStreamState } from './stream'
+import { BACKOFF_S, POLL_MS, type Source, StreamClient, StreamProvider, type StreamState, topicKey, topicKeys, useStreamState } from './stream'
 
 /** A stand-in for EventSource the test drives. */
 class FakeSource implements Source {
@@ -117,6 +117,14 @@ describe('the stream client', () => {
   it('maps a topic to its query key', () => {
     expect(topicKey('status')).toEqual(['status'])
     expect(topicKey('journal:XAUUSD')).toEqual(['journal', 'XAUUSD'])
+  })
+
+  it('also refreshes what a topic feeds: the broker book reads the journals and the bridge', () => {
+    expect(topicKeys('status')).toEqual([['status'], ['ledger']])
+    expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger']])
+    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger']])
+    expect(topicKeys('ledger')).toEqual([['ledger']])
+    expect(topicKeys('control')).toEqual([['control']])
   })
 })
 
