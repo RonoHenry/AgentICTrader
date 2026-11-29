@@ -79,3 +79,133 @@ class TestTheSource:
 
     def test_the_markets_are_the_runners(self):
         assert "XAUUSD" in MARKETS
+
+
+# ── the bridge: fresh intents through the risk gate (task 464, Requirements 11, 12) ──
+
+from datetime import timedelta
+from unittest.mock import MagicMock
+
+import fakeredis
+
+from agent.brokers.mt5 import MT5BrokerError
+from services.risk_engine.main import RiskEngine
+from thesis_engine.broker import BrokerBridge
+from thesis_engine.replay import Journal
+
+NOW = datetime(2026, 11, 30, 15, 5, tzinfo=UTC)
+CALM = {"daily_dd_pct": 0.0, "weekly_dd_pct": 0.0, "open_trades": 0, "equity": 10_000.0}
+
+
+def _ns(dt: datetime) -> int:
+    return int(dt.timestamp() * 1e9)
+
+
+def _journal(*intents, trades=(), fills=()):
+    j = Journal("XAUUSD")
+    for i in intents:
+        j.add("intent", i)
+    for tr in trades:
+        j.add("trade", tr)
+    for f in fills:
+        j.add("fill", f)
+    return j
+
+
+def _intent(order_id="o1", at=NOW - timedelta(minutes=1), side="BULLISH", kind="MARKET", entry=2650.0, stop=2645.0,
+            target=2680.0):
+    return {"market": "XAUUSD", "thesis_id": "th1", "level_id": "lv1", "side": side, "kind": kind, "entry": entry,
+            "stop": stop, "target": target, "at": _ns(at), "order_id": order_id}
+
+
+def _bridge(tmp_path, broker=None, exposure=CALM, calls=None, **kwargs):
+    redis = fakeredis.FakeRedis(decode_responses=True)
+    broker = broker or MagicMock()
+    if isinstance(broker.active_trade.return_value, MagicMock):   # not set by the test: no active trade
+        broker.active_trade.return_value = None
+    broker.place_order.return_value = {"order_id": "555", "trade_id": "555", "pending": False}
+
+    def refresh():
+        (calls if calls is not None else []).append("exposure")
+        redis.set("risk:exposure:thesis-engine", json.dumps(exposure))
+    return BrokerBridge(broker, RiskEngine(redis), refresh, user_id="thesis-engine",
+                        state_path=tmp_path / "bridge.json", clock=lambda: NOW, **kwargs), broker
+
+
+class TestTheBridgeSends:
+    def test_a_fresh_market_intent_goes_to_the_broker_once(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        events = bridge.step("XAUUSD", _journal(_intent()))
+        broker.place_order.assert_called_once_with({
+            "instrument": "XAUUSD", "direction": "LONG", "entry": None, "stop_loss": 2645.0, "take_profit": 2680.0,
+            "risk_amount": 100.0, "setup_id": "o1"})
+        assert [(e["event"], e["order_id"], e["trade_id"]) for e in events] == [("SENT", "o1", "555")]
+        assert bridge.step("XAUUSD", _journal(_intent())) == []
+        broker.place_order.assert_called_once()
+
+    def test_a_bearish_intent_is_a_short(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        bridge.step("XAUUSD", _journal(_intent(side="BEARISH", stop=2655.0, target=2620.0)))
+        assert broker.place_order.call_args[0][0]["direction"] == "SHORT"
+
+    def test_the_exposure_is_refreshed_before_the_risk_gate(self, tmp_path):
+        calls = []
+        bridge, _ = _bridge(tmp_path, calls=calls)
+        bridge.step("XAUUSD", _journal(_intent()))
+        assert calls == ["exposure"]
+
+
+class TestOnlyFreshIntents:
+    def test_a_past_intent_is_missed_not_sent(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        events = bridge.step("XAUUSD", _journal(_intent(at=NOW - timedelta(minutes=10))))
+        broker.place_order.assert_not_called()
+        assert [e["event"] for e in events] == ["MISSED"]
+        assert bridge.step("XAUUSD", _journal(_intent(at=NOW - timedelta(minutes=10)))) == []   # decided once
+
+    def test_a_restart_never_resends(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        bridge.step("XAUUSD", _journal(_intent()))
+        again, broker2 = _bridge(tmp_path)
+        assert again.step("XAUUSD", _journal(_intent())) == []
+        broker2.place_order.assert_not_called()
+        assert not list(tmp_path.glob("*.tmp"))
+
+    def test_the_lag_is_a_setting(self, tmp_path):
+        bridge, broker = _bridge(tmp_path, max_lag=timedelta(minutes=15))
+        bridge.step("XAUUSD", _journal(_intent(at=NOW - timedelta(minutes=10))))
+        broker.place_order.assert_called_once()
+
+    def test_a_limit_intent_is_unsupported(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        events = bridge.step("XAUUSD", _journal(_intent(kind="LIMIT")))
+        broker.place_order.assert_not_called()
+        assert [(e["event"], e["reason"]) for e in events] == [("REFUSED", "UNSUPPORTED")]
+
+
+class TestTheRiskGate:
+    def test_the_drawdown_limit_refuses(self, tmp_path):
+        bridge, broker = _bridge(tmp_path, exposure={**CALM, "daily_dd_pct": 3.4})
+        events = bridge.step("XAUUSD", _journal(_intent()))
+        broker.place_order.assert_not_called()
+        assert events[0]["event"] == "REFUSED" and events[0]["reason"] == "RISK"
+        assert "daily drawdown" in events[0]["detail"]
+        assert bridge.step("XAUUSD", _journal(_intent())) == []      # not retried
+
+    def test_a_broker_refusal_keeps_its_code_and_is_not_retried(self, tmp_path):
+        broker = MagicMock()
+        broker.active_trade.return_value = None
+        bridge, broker = _bridge(tmp_path, broker=broker)
+        broker.place_order.side_effect = MT5BrokerError("STOP_TOO_TIGHT: XAUUSD ...", "STOP_TOO_TIGHT")
+        events = bridge.step("XAUUSD", _journal(_intent()))
+        assert (events[0]["event"], events[0]["reason"]) == ("REFUSED", "STOP_TOO_TIGHT")
+        assert bridge.step("XAUUSD", _journal(_intent())) == []
+        broker.place_order.assert_called_once()
+
+    def test_a_market_already_in_a_broker_trade_gets_no_other(self, tmp_path):
+        broker = MagicMock()
+        broker.active_trade.return_value = {"trade_id": "444", "status": "OPEN"}
+        bridge, broker = _bridge(tmp_path, broker=broker)
+        events = bridge.step("XAUUSD", _journal(_intent()))
+        broker.place_order.assert_not_called()
+        assert (events[0]["event"], events[0]["reason"]) == ("REFUSED", "IN_TRADE")

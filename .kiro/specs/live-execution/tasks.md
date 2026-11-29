@@ -105,8 +105,13 @@
   - **Done 2026-11-29.** `thesis_engine.live.theses_source(spec)` and `Runner(theses, source, validated)`; `status.json` carries both. Tests: `test_thesis_engine_broker.py` (7); `test_thesis_engine_live.py` unchanged.
   - **Validates: Requirements 10.1-10.3**
 
-- [ ] 464. The bridge: fresh intents through the risk gate to the broker (Requirements 11, 12)
+- [x] 464. The bridge: fresh intents through the risk gate to the broker (Requirements 11, 12)
   - `thesis_engine/broker.py::BrokerBridge`, with its decisions persisted.
+  - **Done 2026-11-29.**
+    - `BrokerBridge.step(market, journal)` decides each intent once by its order id: SENT, REFUSED (UNSUPPORTED, IN_TRADE, RISK or the broker's own code) or MISSED (older than `max_lag`, default 3 minutes).
+    - The decisions persist (`state_path`), written then renamed.
+    - The exposure is refreshed before the risk gate. The broker sizes from the gate's `risk_amount`, at market with the intent's stop and target.
+    - Tests: `test_thesis_engine_broker.py` (10 more).
   - **Validates: Requirements 11.1-11.3, 12.1-12.4**
 
 - [ ] 465. The broker follows the machine's exits (Requirement 13)
