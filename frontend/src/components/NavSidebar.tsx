@@ -13,22 +13,22 @@ import { cn } from '@/lib/utils'
 
 const navItems = [
   {
-    href: '/dashboard',
+    href: '/legacy/dashboard',
     label: 'Dashboard',
     icon: LayoutDashboard,
   },
   {
-    href: '/agent',
+    href: '/legacy/agent',
     label: 'Agent',
     icon: Bot,
   },
   {
-    href: '/journal',
+    href: '/legacy/journal',
     label: 'Journal',
     icon: BookOpen,
   },
   {
-    href: '/analytics',
+    href: '/legacy/analytics',
     label: 'Analytics',
     icon: BarChart2,
   },

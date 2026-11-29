@@ -12,7 +12,8 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-__all__ = ["MACHINE_STATES", "BrokerEvent", "MachineState", "MarketStatus", "Meta", "PaperTrade", "RunnerSettings",
+__all__ = ["MACHINE_STATES", "BrokerEvent", "EngineClock", "MachineState", "MarketStatus", "Meta", "PaperTrade",
+           "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
 
 #: The Thesis Engine's states (``thesis_engine.machine.STATES``, pinned by test): an unknown one is UNREADABLE,
@@ -143,10 +144,22 @@ class RunnerSettings(BaseModel):
     broker: Optional[str]
 
 
+class EngineClock(BaseModel):
+    """The engine's clock as its settings define it (``thesis_engine.settings``, TE-D6 and TE-D11): the window it may
+    enter in, in New York hours, and when each market's trading day opens."""
+    version: str
+    window_hours: List[int]                 # [start, end): New York hours
+    weekdays_only: bool
+    day_open_hour: int                      # FX, gold and DXY
+    indices_day_open_hour: int
+    indices: List[str]
+
+
 class Meta(BaseModel):
     version: str
     data_root: str
     markets: List[str]
+    engine: EngineClock
     runner: Optional[RunnerSettings]        # None until the runner has written a readable status
     noculus_url: str
     console_origins: List[str]

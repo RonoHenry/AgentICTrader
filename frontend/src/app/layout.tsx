@@ -4,11 +4,14 @@ import type { ReactNode } from 'react'
 import '@/ds/tokens.css'
 import './globals.css'
 
+import { THEME_BOOT } from '@/features/shell/theme'
+
 import { inter, mono, voice } from './fonts'
 
 /**
- * The root of every page: the self-hosted faces (./fonts.ts, Requirement 17.3) and the tokens. The Console's shell is
- * its own layout (task 474); the retired dashboard keeps its sidebar in app/(legacy).
+ * The root of every page: the self-hosted faces (./fonts.ts, Requirement 17.3), the tokens, and the theme applied
+ * before the first paint (THEME_BOOT, Requirement 16.1). The Console's shell is app/(console)/layout.tsx; the retired
+ * dashboard keeps its sidebar in app/legacy.
  */
 export const metadata: Metadata = {
   title: 'AgentICTrader Console',
@@ -17,7 +20,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable} ${voice.variable}`}>
+    // The boot script sets data-theme on <html> before React hydrates, hence suppressHydrationWarning.
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${mono.variable} ${voice.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="min-h-screen bg-ground font-ui text-body text-ink antialiased">{children}</body>
     </html>
   )

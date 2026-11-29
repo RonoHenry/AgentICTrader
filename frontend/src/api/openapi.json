@@ -114,6 +114,51 @@
         "title": "BrokerEvent",
         "description": "What the bridge did on the market this cycle; written ``(event, reason, order_id, trade_id)``."
       },
+      "EngineClock": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "window_hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Window Hours"
+          },
+          "weekdays_only": {
+            "type": "boolean",
+            "title": "Weekdays Only"
+          },
+          "day_open_hour": {
+            "type": "integer",
+            "title": "Day Open Hour"
+          },
+          "indices_day_open_hour": {
+            "type": "integer",
+            "title": "Indices Day Open Hour"
+          },
+          "indices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Indices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "window_hours",
+          "weekdays_only",
+          "day_open_hour",
+          "indices_day_open_hour",
+          "indices"
+        ],
+        "title": "EngineClock",
+        "description": "The engine's clock as its settings define it (``thesis_engine.settings``, TE-D6 and TE-D11): the window it may\nenter in, in New York hours, and when each market's trading day opens."
+      },
       "Envelope_Meta_": {
         "properties": {
           "state": {
@@ -347,6 +392,9 @@
             "type": "array",
             "title": "Markets"
           },
+          "engine": {
+            "$ref": "#/components/schemas/EngineClock"
+          },
           "runner": {
             "anyOf": [
               {
@@ -374,6 +422,7 @@
           "version",
           "data_root",
           "markets",
+          "engine",
           "runner",
           "noculus_url",
           "console_origins"

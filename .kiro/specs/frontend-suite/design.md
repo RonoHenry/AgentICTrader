@@ -30,7 +30,7 @@ Three ideas shape it:
    │ data/research/calendar/              │ MT5 calendar                     │                  ▼
    │ bars: MT5 terminal, else snapshot    │ algo_research.replay loaders     │   python -m thesis_engine live
    └──────────────────────────────────────┴──────────────────────────────────┘   --broker mt5  (the runner)
-                                                                                     │ acks in te_control.json
+                                                                                     │ acks in te_control_ack.json
    Noculus (:8765, unchanged) ◄── opened from the rail; its summaries read by the API │ orders → MT5 (Exness demo)
 ```
 
@@ -100,7 +100,7 @@ class Envelope(BaseModel, Generic[T]):
 | `GET /api/hands/ledger` | trades with tickets, part and rest, BE state, status, result | `te_mt5_ledger.json` (`MT5Ledger`) |
 | `GET /api/hands/account` | balance, equity, budget, DD daily and weekly, open trades, snapshots | `te_mt5_account.json` (`LiveAccount`), `exposure()` |
 | `GET /api/hands/limits` | max DD, max open, risk per trade | the run's risk configuration |
-| `GET /api/control` | mode (RUNNING, PAUSED, HALTED), the last request and its acknowledgement | `te_control.json` |
+| `GET /api/control` | mode (RUNNING, PAUSED, HALTED), the last request and its acknowledgement | `te_control.json`, `te_control_ack.json` |
 | `POST /api/control` | `{action, note}` → the new request with its sequence number | writes `te_control.json`, audit |
 | `GET /api/calls?week=` | the week's calls per market, the price now, the call in use by the runner | `ContextBook`, `status.json` |
 | `PUT /api/calls/{market}` | `{week, side, draw, protected}` → the saved call, or 422 with the rule broken | `ContextBook.put`, audit |
@@ -149,19 +149,19 @@ No token is needed on a single-user machine (FE-D12). Multi-user auth is platfor
 
 This is the one change outside the Console, to `thesis_engine/`. The automatic kill switches of live-execution part 3 (daily loss, max trades, stale data) are meant to reuse the same file and states.
 
-### The control file: `data/live/te_control.json`
+### The control files: `data/live/te_control.json` and `te_control_ack.json`
+
+Two files, each with one writer. (The first design shared one file. A request written while the runner wrote its acknowledgement would then have been lost; task 475 split it.)
 
 ```json
-{
- "seq": 7,
- "request": {"action": "KILL", "at": "2026-12-01T14:02:11Z", "by": "console", "note": "news spike"},
- "ack":     {"seq": 7, "at": "2026-12-01T14:02:14Z", "mode": "HALTED",
-             "closed": ["te-XAUUSD-…"], "cancelled": [], "failed": []}
-}
+te_control.json      (the Console API)  {"seq": 7, "action": "KILL", "at": "2026-12-01T14:02:11Z", "by": "console", "note": "news spike"}
+te_control_ack.json  (the runner)       {"seq": 7, "action": "KILL", "at": "2026-12-01T14:02:14Z", "mode": "HALTED",
+                                         "closed": [{"trade_id": "101", "ticket": "101", "market": "XAUUSD"}],
+                                         "cancelled": [], "failed": [], "error": null}
 ```
 
-- **Writers.** The API writes `seq` and `request`; the runner writes `ack`. Each write is write-then-rename. The API increments `seq` under a file lock and never touches `ack`. The runner writes only `ack`, keyed to the `seq` it acted on.
-- **Mode.** `ack.mode` while `ack.seq == seq`. When they differ, the request is pending (Requirement 10.5).
+- **Writers.** The API writes the request, with `seq` one past the last, under a file lock. The runner writes only the acknowledgement, for the `seq` it acted on. Each write is write-then-rename.
+- **Mode.** The acknowledged `mode`. A request whose `seq` is past the acknowledged one is pending (Requirement 10.5). An unknown action is acknowledged with an `error` and changes nothing; a request file caught mid-write is read again at the next wake.
 - **Transitions:**
 
 ```
@@ -179,10 +179,11 @@ RUNNING ──PAUSE──► PAUSED ──RESUME──► RUNNING
 | PAUSED | runs | REFUSED `PAUSED` | followed | nothing else |
 | HALTED | runs | REFUSED `HALTED` | none: nothing is open | cancel each own pending order, close each own position at market; each result in `ack` |
 
-- **Polling.** `thesis_engine/control.py` holds the file's reader and writer, and the state table. `Runner.cycle` reads the mode before `bridge.step`. The command's wait loop wakes every 5 seconds to read the file, so a KILL is acted on within 5 seconds, not at the next cycle (Requirement 10.4).
-- **A failed close.** It is listed in `ack.failed` and retried each wake, until the ledger shows the trade closed. The mode stays HALTED.
-- **Restarts.** HALTED is read from the file at start, so it survives a restart (Requirement 10.7). A runner started with no control file is RUNNING.
-- **Status.** `status.json` gains `every`, `broker`, `pid` and `control: {mode, seq}`. These are additive, and `test_thesis_engine_live.py` keeps passing.
+- **Polling.** `thesis_engine/control.py` holds `Control` (the two files), `next_mode`, `flatten`, `obey` and `wait`. `Runner.cycle` obeys first, before the broker's sync and `bridge.step`. The command's `wait` wakes every 5 seconds to obey, so a KILL is acted on within 5 seconds, not at the next cycle (Requirement 10.4).
+- **Own trades only.** `flatten` walks `MT5BrokerAdapter.active_trades()`, the ledger's pending and open trades, ticket by ticket (a split trade's part and rest). Anything of another magic number isn't in the ledger, so it is never touched.
+- **A failed close.** It is listed in the acknowledgement's `failed` and retried at each wake until it goes through. The mode stays HALTED.
+- **Restarts.** HALTED is read from the acknowledgement at start, so it survives a restart (Requirement 10.7). A runner with no acknowledgement is RUNNING.
+- **Status.** `status.json` gains `every`, `broker`, `login_tail`, `version`, `pid` and `control: {mode, seq}`, and is written then renamed. The fields are additive: the Console API ignores what it doesn't model yet, and `test_thesis_engine_live.py` keeps passing.
 
 ## The Console (frontend/)
 

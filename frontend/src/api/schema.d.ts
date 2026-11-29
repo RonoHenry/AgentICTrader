@@ -72,6 +72,25 @@ export interface components {
             /** Trade Id */
             trade_id?: string | null;
         };
+        /**
+         * EngineClock
+         * @description The engine's clock as its settings define it (``thesis_engine.settings``, TE-D6 and TE-D11): the window it may
+         *     enter in, in New York hours, and when each market's trading day opens.
+         */
+        EngineClock: {
+            /** Version */
+            version: string;
+            /** Window Hours */
+            window_hours: number[];
+            /** Weekdays Only */
+            weekdays_only: boolean;
+            /** Day Open Hour */
+            day_open_hour: number;
+            /** Indices Day Open Hour */
+            indices_day_open_hour: number;
+            /** Indices */
+            indices: string[];
+        };
         /** Envelope[Meta] */
         Envelope_Meta_: {
             /**
@@ -144,6 +163,7 @@ export interface components {
             data_root: string;
             /** Markets */
             markets: string[];
+            engine: components["schemas"]["EngineClock"];
             runner: components["schemas"]["RunnerSettings"] | null;
             /** Noculus Url */
             noculus_url: string;

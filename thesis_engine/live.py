@@ -20,7 +20,7 @@ by side. Its files are its own (``data/live/te_*``, magic 990002, LX-D11).
 from __future__ import annotations
 
 import json
-import time
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -30,6 +30,8 @@ import pandas as pd
 
 from agent.brokers.mt5 import MT5BrokerAdapter
 from agent.context_calls import CALLS_FILE
+from thesis_engine.control import Control, wait
+from thesis_engine.control import obey as obey_control
 from thesis_engine.markets import MARKETS
 from thesis_engine.replay import prepare, run
 from thesis_engine.settings import V1, Settings
@@ -109,6 +111,12 @@ class Runner:
     bridge: Optional[Any] = None                               # thesis_engine.broker.BrokerBridge, or paper only
     before_cycle: Optional[Callable[[], List[dict]]] = None    # the broker's and the account's sync
     broker_trade: Optional[Callable[[str], Optional[dict]]] = None
+    # Pause and the kill switch (frontend-suite Requirement 10): obeyed first in each cycle, and between cycles by main.
+    control: Optional[Control] = None
+    # What the status reports for the Console's top bar (frontend-suite Requirements 1.2, 3.3).
+    every: Optional[int] = None
+    broker: Optional[str] = None
+    login_tail: Optional[str] = None
     _m1: Dict[str, pd.DataFrame] = field(default_factory=dict)
     _seen: Dict[str, int] = field(default_factory=dict)
 
@@ -128,6 +136,7 @@ class Runner:
         """Each market's state now, with what changed since the last cycle."""
         now = now or datetime.now(timezone.utc)
         t = int(pd.Timestamp(now).value)
+        self.obey()
         synced = self.before_cycle() if self.before_cycle is not None else []
         out = []
         for market in MARKETS:
@@ -156,12 +165,26 @@ class Runner:
                                  for e in self.bridge.step(market, j, now)]
                 row["broker_trade"] = self.broker_trade(market) if self.broker_trade is not None else None
             out.append(row)
-        self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "status.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), "source": self.source,
-                                                          "validated": self.validated, "broker_sync": synced,
-                                                          "markets": out},
-                                                         indent=1, default=str), encoding="utf-8")
+        control = {"mode": self.control.mode, "seq": self.control.seq} if self.control else {"mode": "RUNNING", "seq": 0}
+        self._write_status({"at": now.isoformat(timespec="seconds"), "source": self.source, "validated": self.validated,
+                            "every": self.every, "broker": self.broker, "login_tail": self.login_tail,
+                            "version": self.s.version, "pid": os.getpid(), "control": control,
+                            "broker_sync": synced, "markets": out})
         return out
+
+    def obey(self) -> Optional[dict]:
+        """Act on a pending pause, resume or kill, or retry a kill's failed closes (thesis_engine.control)."""
+        if self.control is None:
+            return None
+        return obey_control(self.control, self.bridge.broker if self.bridge is not None else None)
+
+    def _write_status(self, status: dict) -> None:
+        """Written, then renamed: the Console API never reads half a status."""
+        self.out.mkdir(parents=True, exist_ok=True)
+        path = self.out / "status.json"
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
+        os.replace(tmp, path)
 
 
 def _print(rows: List[dict], first: bool) -> None:
@@ -181,7 +204,21 @@ def _print(rows: List[dict], first: bool) -> None:
     print(flush=True)
 
 
-def mt5_hands(profile_name: str, risk: float, every: int, root: Path = LIVE):
+def _print_control(ack: Optional[dict]) -> None:
+    if ack is None:
+        return
+    if ack.get("error"):
+        print(f"control #{ack['seq']} {ack.get('action')}: {ack['error']}", flush=True)
+        return
+    done = f"closed {len(ack['closed'])}, cancelled {len(ack['cancelled'])}, failed {len(ack['failed'])}"
+    print(f"control #{ack['seq']} {ack['action']}: now {ack['mode']} ({done})", flush=True)
+    for failed in ack["failed"]:
+        print(f"  failed to close {failed['market']} ticket {failed['ticket']}: {failed['error']} (retried at each wake)",
+              flush=True)
+
+
+def mt5_hands(profile_name: str, risk: float, every: int, root: Path = LIVE,
+              mode: Callable[[], str] = lambda: "RUNNING"):
     """The MT5 adapter on ``profile_name`` with the bridge over it (live-execution part 2): the profile's symbols,
     specs and server clock; its own ledger, account, decisions and magic (LX-D11); market orders only, no partial
     (V1's exits are its stop, its target and its own TIME). Returns ``(bridge, before_cycle, broker_trade)``."""
@@ -212,26 +249,31 @@ def mt5_hands(profile_name: str, risk: float, every: int, root: Path = LIVE):
 
     bridge = BrokerBridge(adapter, RiskEngine(redis), refresh_exposure, user_id=USER_ID,
                           state_path=Path(root) / "te_bridge.json",
-                          max_lag=timedelta(seconds=every) + timedelta(minutes=2))
+                          max_lag=timedelta(seconds=every) + timedelta(minutes=2), mode=mode)
     return bridge, before_cycle, adapter.active_trade
 
 
 def main(once: bool = False, every: int = 300, broker: Optional[str] = None, source: str = "CALL",
          risk: float = 0.01, profile: str = "exness-standard-swapfree") -> None:
     from agent.broker_profiles import load_profile
-    specs = load_profile(profile).specs()
+    loaded = load_profile(profile)
+    specs = loaded.specs()
     theses, name, validated = theses_source(source)
-    hands = {}
+    control = Control(LIVE)                        # pause and the kill switch, from the Console (frontend-suite 475)
+    hands, login_tail = {}, None
     if broker == "mt5":
-        bridge, before_cycle, broker_trade = mt5_hands(profile, risk, every)
+        bridge, before_cycle, broker_trade = mt5_hands(profile, risk, every, mode=lambda: control.mode)
         bridge.broker._ensure_connected()          # the terminal on this account's login, before the bars are read
         hands = {"bridge": bridge, "before_cycle": before_cycle, "broker_trade": broker_trade}
+        login_tail = str(loaded.credentials()["login"])[-4:]
     terminal = Terminal(profile)
     runner = Runner(terminal.m1, slippage={m: specs[m].stop_slippage for m in MARKETS}, theses=theses, source=name,
-                    validated=validated, **hands)
+                    validated=validated, control=control, every=every, broker=broker, login_tail=login_tail, **hands)
     where = f"on the broker ({profile}, {risk:.2%} a trade)" if broker else "paper only"
     marked = "" if validated else " (unvalidated)"
     print(f"The Thesis Engine on the terminal, {where}. Side: {name}{marked}; journals in {runner.out}.")
+    print(f"Control: {control.mode}. Pause and the kill switch are read from {control.request_path} "
+          f"every cycle and every 5 s between cycles.", flush=True)
     first = True
     while True:
         rows = runner.cycle()
@@ -240,4 +282,4 @@ def main(once: bool = False, every: int = 300, broker: Optional[str] = None, sou
         first = False
         if once:
             return
-        time.sleep(every)
+        wait(every, lambda: _print_control(runner.obey()))
