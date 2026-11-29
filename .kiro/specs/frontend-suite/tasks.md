@@ -1,0 +1,314 @@
+# Implementation Plan
+
+**spec**: Frontend Suite: the Console, one system on one screen
+
+## Overview
+
+- **Numbering:** tasks continue the platform sequence from **469**. This spec supersedes platform task 40 (the dashboard rebuild and backtest visualiser): its trade replay is task 491.
+- **Order (FE-D15):**
+  1. The foundation.
+  2. The demo monitor: the runner's controls, Hands, Command and the Journal, which the demo week (live-execution 468) needs.
+  3. The Compass and the charts.
+  4. Learn and research.
+  5. Memory, settings and the hardening pass.
+- **TDD:** every code task is RED → GREEN → REFACTOR, with the failing tests committed in the task.
+  - Python tests are in `backend/tests/test_console_api_*.py` and `test_thesis_engine_control.py`.
+  - Frontend tests sit beside their component (`*.test.tsx`); the end-to-end tests are in `frontend/e2e/`.
+- **Done means:** `npm run verify` passes, and the task's Python tests pass, as does the rest of the suite they touch.
+- **Never on live data:** tests and end-to-end runs use fixture data roots and their own ports (3199, 8799). Nothing restarts or reads the trader's running servers.
+- **Pinned:** each new package is pinned exactly, to a release at least two weeks old, in the task that adds it.
+- **One commit per task**, ticking its box, pushed to the open PR.
+
+## Phase 1: the foundation
+
+- [x] 469. The spec (Requirements 1-23)
+  - The requirements, the design with decisions FE-D1 to D15 and the wireframes, and this plan.
+  - **Done 2026-11-29.** Platform task 40 is marked superseded.
+  - **Validates: the scope**
+
+- [ ] 470. The Console API: the skeleton, the envelope and the guard (Requirements 2.1, 3, 20, 21)
+  - **RED** (`test_console_api_core.py`):
+    - `/api/live/status` answers NO_DATA with the command that fixes it when `status.json` is missing; UNREADABLE with the parse error when it's broken; STALE past twice `every` plus 60 s; OK otherwise. It never answers 500.
+    - `/api/meta` names the data root, the markets and the runner's settings.
+    - The guard, one test per refusal: no JSON (415), no `X-Console` (403), a foreign Origin (403), a foreign Host (403), and CORS for a foreign origin.
+    - `app.openapi()` equals the committed `frontend/src/api/openapi.json`.
+  - **GREEN:**
+    - `console_api/` with `paths.py`, `envelope.py`, `security.py`, `schemas.py`, `app.py`, `routes/meta.py`, `routes/live.py`, `__main__.py` (127.0.0.1:8780, `--root`).
+    - `scripts/export_openapi.py` writes the schema.
+  - **Validates: Requirements 2.1, 3.1, 3.3, 20.1-20.3, 20.5-20.7, 21.1-21.4**
+
+- [ ] 471. The stream (Requirement 5.1)
+  - **RED** (`test_console_api_stream.py`):
+    - A write to a watched file emits its topic within 1 s.
+    - Two clients both receive it.
+    - A ping is sent every 15 s.
+    - A client that disconnects is dropped.
+    - An unwatched file emits nothing.
+  - **GREEN:** `stream.py`: the 250 ms mtime watcher, the per-client queues, `/api/stream`.
+  - **Validates: Requirement 5.1**
+
+- [ ] 472. The frontend's tooling (Requirements 20.6, 22)
+  - **Tests and tooling:**
+    - Vitest with MSW 2 and axe-core helpers (`src/test/`).
+    - Playwright (`frontend/e2e/`) with a fixture-root script, and the API and the build on 3199 and 8799.
+    - `openapi-typescript` generating `src/api/schema.d.ts`; `openapi-fetch` and TanStack Query 5 (`src/api/client.ts`, `queries.ts`).
+  - **Scripts:**
+    - `npm run verify`: tsc, lint, vitest, build, and the bundle budget (250 KB gzipped per route, Requirement 19.5).
+    - `npm run gen:api`.
+    - The dev and start scripts bind 127.0.0.1:3100.
+  - **RED:** a smoke test of the client against an MSW handler typed by the schema, and an e2e test that the build serves on 3199.
+  - The old pages stay until task 481. Their tests keep passing, or are removed with them.
+  - **Validates: Requirements 21.3, 22.3-22.5**
+
+- [ ] 473. The design system (Requirements 17, 18)
+  - **RED:**
+    - The token contrast test: every text token against every surface, in Dark, Light and Solarized Dark, at least 4.5:1, and the interface tokens at least 3:1.
+    - Each primitive in each of its states (design.md "Primitives"), with an axe check. `SideTag` always carries ▲/▼ and a word. `R` is signed with two decimals. `Price` uses the instrument's digits.
+  - **GREEN:**
+    - `src/ds/tokens.css` (the mock's tokens, three themes, the TradingView chart scope), mapped into Tailwind.
+    - `next/font` for Inter, JetBrains Mono and Newsreader.
+    - The primitives: Panel, Provenance, SideTag, StateChip, DecisionTag, R, Price, Money, Age, Meter, CIBar, DataTable, Timeline, Dialog, Tag, Kbd, Toast.
+    - `/design`, development only.
+  - **Validates: Requirements 17.1-17.5, 18.1, 18.3, 18.5**
+
+- [ ] 474. The shell (Requirements 1, 3, 5.2-5.3)
+  - **RED:**
+    - The top bar renders the heartbeat in each state (live, STALE, OFFLINE), the source with FILE marked unvalidated, the masked login, the NY clock and its session.
+    - The rail's badges.
+    - The keys: `1`-`9`, `/`, `?` and `Esc`, and no key that trades.
+    - The URL keeps the screen and the market.
+    - The theme boots without a flash.
+    - The stream hook: an event invalidates only its topic; a drop reconnects with backoff, polls at 15 s and shows its state.
+    - A panel waiting 10 s shows OFFLINE.
+  - **GREEN:** `app/(console)/layout.tsx`, TopBar, Rail, `api/stream.ts`, `lib/time.ts` (NY, the trading date, sessions and killzones, from the project's NY clock rules).
+  - **Validates: Requirements 1.1-1.5, 3.2, 5.2, 5.3, 16.1, 16.5**
+
+## Phase 2: the demo monitor
+
+- [ ] 475. The runner obeys the control file (Requirement 10, the runner's side)
+  - **RED** (`test_thesis_engine_control.py`, on the bridge tests' fake broker):
+    - PAUSED refuses fresh intents with PAUSED and still follows TIME and CHECK exits.
+    - KILL cancels each own pending order and closes each own position, and nothing of another magic number. It acknowledges with each result and moves to HALTED.
+    - HALTED refuses with HALTED, and survives a restart.
+    - Only RESUME leaves HALTED.
+    - A failed close is listed and retried at the next wake.
+    - The wait loop reads the file every 5 s.
+    - `status.json` carries `every`, `broker`, `pid` and `control`.
+    - `test_thesis_engine_live.py` and `test_thesis_engine_broker.py` unchanged.
+  - **GREEN:**
+    - `thesis_engine/control.py`.
+    - `BrokerBridge(mode=...)`: the PAUSED and HALTED refusals.
+    - `Runner.cycle` reads the mode.
+    - The command's wait loop.
+  - **Validates: Requirements 10.1, 10.2, 10.4, 10.5, 10.7**
+
+- [ ] 476. The API's hands and controls (Requirements 9, 10, 20.4)
+  - **RED** (`test_console_api_hands.py`, fixtures written by `MT5Ledger`, `LiveAccount` and `BrokerBridge`):
+    - The bridge's decisions, newest first.
+    - The ledger's trades with their tickets, break-even state and results.
+    - The account with its drawdowns, budget and open count; the limits from the run's configuration.
+    - DIVERGED in each of its cases (Requirement 9.4).
+    - `POST /api/control`: it increments `seq`, writes the request and never `ack`, appends the audit line, passes the guard, and refuses an unknown action.
+    - `GET /api/control`: the mode, and PENDING while `ack.seq < seq`.
+  - **GREEN:** `routes/hands.py`, `routes/control.py`, the audit writer.
+  - **Validates: Requirements 9.1-9.5, 10.4, 10.5, 10.8, 20.4**
+
+- [ ] 477. Command (Requirement 4)
+  - **RED:**
+    - The market rows in every machine state.
+    - FLAT with the runner's reason, shown as normal.
+    - The thesis in NY time.
+    - The paper and broker cells with DIVERGED.
+    - The broker sync.
+    - The calendar, with blackouts and its last date.
+    - The alerts feed linking to the Journal.
+    - The loop strip with each role's status.
+    - The announcements (polite for a state change).
+  - **GREEN:** `features/command/*`, and `/api/calendar` (with its API test).
+  - **Validates: Requirements 4.1-4.6, 18.2**
+
+- [ ] 478. Hands (Requirement 9)
+  - **RED:**
+    - The account meters at each threshold.
+    - The trades table with split tickets and break-even.
+    - The decisions with their filters.
+    - DIVERGED with the known divergences in its tooltip.
+    - The limits shown read-only.
+  - **GREEN:** `features/hands/*`.
+  - **Validates: Requirements 9.1-9.5**
+
+- [ ] 479. Pause and the kill switch in the Console (Requirement 10)
+  - **RED:**
+    - Pause is one press and announces.
+    - The kill dialog lists the open trades and pending orders from the ledger, focuses Cancel first, and acts only on Kill now.
+    - The states: requested, then done by the runner with each result, then the 15 s no-answer message.
+    - The halt banner on every screen, with Resume.
+    - The assertive announcements.
+    - No key presses either control.
+  - **GREEN:** `features/control/*` in the shell.
+  - **Validates: Requirements 1.2, 10.1-10.3, 10.5, 10.6, 18.2**
+
+- [ ] 480. The Journal (Requirement 11)
+  - **RED** (API, `test_console_api_journal.py`):
+    - The merged timeline is in time order across the machine's records, the bridge, the ledger's events and the audit log.
+    - The filters and the cursor pages work.
+    - The chain of a trade.
+  - **RED** (UI):
+    - The virtualised list past 500 rows.
+    - The filters in the URL.
+    - The chain pane.
+    - Open on chart.
+    - The CSV export of the filter.
+    - The memory panel's "off" state.
+  - **GREEN:** `routes/journal.py`, `features/journal/*`.
+  - **Validates: Requirements 11.1-11.6, 15.2**
+
+- [ ] 481. The old dashboard retires (Requirement 23)
+  - Remove the old pages and their components and hooks, the scaffold's leftovers, `socket.io-client` and `recharts`.
+  - The Docker frontend image builds the Console; otherwise the service is removed from `docker/docker-compose.yml`.
+  - `README.md` is rewritten for the Console.
+  - **Check:** `npm run verify` passes, and a search finds nothing importing what was removed.
+  - **Validates: Requirements 23.1-23.3**
+
+- [ ] 482. The demo monitor end to end (Requirements 5, 10, 19.2, 22.4)
+  - **Fixture root:** a script builds it from one recorded run (the runner on recorded bars with the fake broker, as in task 467).
+  - **Playwright, on the build and the API:**
+    - The status reaches Command.
+    - A file change reaches the screen in under 1 s through the proxy (else FE-D3's direct-stream fallback is switched on).
+    - A kill with a scripted acknowledgement, and one without (the 15 s message).
+    - The Journal's chain.
+    - axe on Command, Hands and the Journal.
+  - **Validates: Requirements 5.1-5.3, 10.5, 10.6, 18.5, 19.2**
+
+## Phase 3: the Compass and the charts
+
+- [ ] 483. The API's calls (Requirement 7)
+  - **RED** (`test_console_api_calls.py`):
+    - The week's calls, from `ContextBook`.
+    - `PUT` saves through `ContextBook.put` (every version kept), refuses each broken rule with 422 and its reason, passes the guard, and writes the audit line.
+    - The call the runner uses, from `status.json`, with PENDING when the two differ.
+    - The scorecard through `score_call`, with Wilson intervals.
+    - The others' sides, marked unvalidated.
+  - **GREEN:** `routes/calls.py`.
+  - **Validates: Requirements 7.1-7.3, 7.5-7.7, 10.8**
+
+- [ ] 484. Compass (Requirement 7)
+  - **RED:**
+    - The week's rows with the price now.
+    - The side's rules shown before the save.
+    - The "what this changes" line, and its form when a trade is open.
+    - PENDING, then in the runner.
+    - The history with its CIBar against the coin and the break-even.
+    - The others hidden until the trader's call is saved (FE-D13), with the setting to turn that off.
+  - **GREEN:** `features/compass/*`.
+  - **Validates: Requirements 7.1-7.7, 2.3, 2.5**
+
+- [ ] 485. The API's bars (Requirement 6.2-6.4)
+  - **RED** (`test_console_api_bars.py`):
+    - Closed bars with the forming bar apart.
+    - D1 as trading dates (the 17:00 NY close), as Noculus.
+    - The terminal when it answers within 3 s, else the snapshot, named in `source`.
+    - Market closed at the weekend.
+    - No `MetaTrader5` import at start.
+  - **GREEN:** `routes/bars.py` over the Noculus loaders.
+  - **Validates: Requirements 3.4, 6.2-6.4, 20.5**
+
+- [ ] 486. Charts (Requirement 6)
+  - **RED:**
+    - The layers as pure functions: machine, thesis, calls, killzones, calendar and broker, each from its fixture to the expected markers, lines and boxes.
+    - No layer receives the forming bar.
+    - The three chart styles under every theme.
+    - The side panel at the crosshair and at now.
+    - The deep link centring on a time and a trade.
+    - The markers as a table.
+  - **GREEN:**
+    - `charts/ChartPane.tsx` on Lightweight Charts 4.2.0, with the overlay for boxes and windows.
+    - `charts/layers/*`.
+    - `features/charts/*`.
+  - **Check:** a Playwright timing that 10,000 candles with every layer render within 300 ms.
+  - **Validates: Requirements 6.1-6.8, 18.4, 19.3**
+
+- [ ] 487. Map (Requirement 8)
+  - **RED:**
+    - API (`test_console_api_dis.py`): rows, transitions and the detail from `ChartView`, with UNVALIDATED naming H-AE and H-AF.
+    - UI: the strip, the card, the band, and Open on chart.
+  - **GREEN:** `routes/dis.py`, `features/map/*`.
+  - **Validates: Requirements 8.1-8.4, 2.5**
+
+## Phase 4: learn and research
+
+- [ ] 488. The API's scorecard (Requirement 12)
+  - **RED** (`test_console_api_scorecard.py`):
+    - Each row of Requirement 12.1 from its source, with n and its Wilson or bootstrap interval.
+    - "n too small" below 20 calls or 30 trades.
+    - The equity snapshots.
+    - The road from `config/research/road.toml`, and "no pre-registered bar yet" without it.
+    - No ranking or weights.
+  - **GREEN:** `routes/scorecard.py`.
+  - **Validates: Requirements 12.1-12.5, 2.4**
+
+- [ ] 489. Scorecard (Requirement 12)
+  - **RED:**
+    - The CIBar in each relation to the null.
+    - The wording check: a result at its null reads "no better than <null>" with both numbers, and the words of Requirement 2.6 appear only under a passed test's label.
+    - The equity curve.
+    - The road's stages.
+  - **GREEN:** `features/scorecard/*`.
+  - **Validates: Requirements 12.1-12.5, 2.3, 2.4, 2.6**
+
+- [ ] 490. The API's research (Requirement 13)
+  - **RED** (`test_console_api_research.py`):
+    - The runs from manifest and summary, with the commit and dirty flag.
+    - A run's breakdowns and R series.
+    - The trades paged from a large `journal.csv`, read once per mtime.
+    - The hypotheses, with committed or draft from git.
+    - No route starts a backtest.
+  - **GREEN:** `routes/research.py`.
+  - **Validates: Requirements 13.1-13.5**
+
+- [ ] 491. Research (Requirement 13, platform task 40)
+  - **RED:**
+    - The runs table with each run's CIBar against 0.
+    - A run's page: breakdowns, equity in R, histogram, trades, and the report link.
+    - A trade opening on the chart with its entry and exit.
+    - Two runs compared.
+    - The hypotheses list.
+  - **GREEN:** `features/research/*`.
+  - **Validates: Requirements 13.1-13.4, 6.8**
+
+- [ ] 492. Noculus from the Console (Requirement 14)
+  - **RED:**
+    - API: `/api/noculus/summary` from `algo_research.replay.weekly`, with NO_DATA when there's none.
+    - UI: the rail opens :8765 in its own tab, and the summary shows on the Scorecard.
+  - **GREEN:** `routes/noculus.py`, the rail entry.
+  - **Validates: Requirements 14.1, 14.2**
+
+## Phase 5: memory, settings and hardening
+
+- [ ] 493. Settings (Requirement 16)
+  - **RED:**
+    - Theme, chart style, time zone (NY, UTC, Nairobi, the browser's), density and the Compass's others setting all persist and fall back to the defaults without storage.
+    - The trading date stays NY in every zone.
+    - The API's address, version and data root, read-only.
+  - **GREEN:** `features/settings/*`.
+  - **Validates: Requirements 16.1-16.6**
+
+- [ ] 494. Memory in the Journal (Requirement 15) **(waits for live-execution part 4)**
+  - **RED:** the similar decisions when AlgoRAG answers; "memory off" when it doesn't; no recommendation wording.
+  - **GREEN:** `routes/memory.py` (AlgoRAG client, 3 s timeout), and the Journal's panel.
+  - **Validates: Requirements 15.1-15.3**
+
+- [ ] 495. The hardening pass (Requirements 18, 19)
+  - **Checks:**
+    - An 8-hour soak in Playwright, with a scripted runner writing every minute: the heap grows by less than 50 MB.
+    - A screen is usable within 2 s.
+    - The bundle budgets.
+    - axe on every screen in all three themes.
+    - 200% zoom on every screen.
+    - The keyboard-only paths: a call saved, a kill pressed.
+  - **Fixes:** whatever these find, each with its test.
+  - **Validates: Requirements 18.1-18.5, 19.1-19.5**
+
+- [ ] 496. The trader's review **(user action: watch the demo week in the Console)**
+  - The trader runs the Console beside `thesis_engine live --broker mt5` on the Exness demo (live-execution 468). Each change asked for becomes a task here.
+  - **Validates: the suite in use**

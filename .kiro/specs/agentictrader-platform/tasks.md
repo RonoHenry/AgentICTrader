@@ -543,6 +543,7 @@
 - [~] 40. Full web dashboard rebuild with analytics and backtesting visualiser
   - Extend frontend/ with: full analytics pages, backtesting visualiser with trade replay, performance comparison charts
   - Add backtesting visualiser: replay detected setups on historical chart with entry/exit markers
+  - **Superseded 2026-11-29** by `.kiro/specs/frontend-suite/` (the Console, tasks 469-496); the trade replay is its task 491.
 
 - [~] 41. React Native mobile app
   - Create mobile/ directory with React Native 0.76+, TypeScript, Expo
