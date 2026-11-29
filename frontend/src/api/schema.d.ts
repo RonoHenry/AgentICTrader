@@ -37,6 +37,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hands/bridge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bridge */
+        get: operations["get_bridge_api_hands_bridge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hands/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ledger */
+        get: operations["get_ledger_api_hands_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hands/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Account */
+        get: operations["get_account_api_hands_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hands/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Limits */
+        get: operations["get_limits_api_hands_limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Control */
+        get: operations["get_control_api_control_get"];
+        put?: never;
+        /** Post Control */
+        post: operations["post_control_api_control_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -59,6 +145,57 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Account
+         * @description The demo account as the runner last synced it (``data/live/te_mt5_account.json``).
+         */
+        Account: {
+            /** Balance */
+            balance: number;
+            /** Equity */
+            equity: number;
+            /** First Balance */
+            first_balance: number;
+            /** Open Trades */
+            open_trades: number;
+            /** Daily Dd Pct */
+            daily_dd_pct: number;
+            /** Weekly Dd Pct */
+            weekly_dd_pct: number;
+            /** Risk Per Trade */
+            risk_per_trade?: number | null;
+            /** Budget */
+            budget?: number | null;
+        };
+        /**
+         * BridgeDecision
+         * @description One intent the bridge decided (``data/live/te_bridge.json``), by its order id.
+         */
+        BridgeDecision: {
+            /** Order Id */
+            order_id: string;
+            /** Market */
+            market: string;
+            /** Event */
+            event: string;
+            /** Reason */
+            reason?: string | null;
+            /** Detail */
+            detail?: string | null;
+            /** Trade Id */
+            trade_id?: string | null;
+            /** At */
+            at?: string | null;
+            /** Followed */
+            followed?: string | null;
+        };
+        /** BrokerBook */
+        BrokerBook: {
+            /** Trades */
+            trades: components["schemas"]["BrokerTrade"][];
+            /** Paper Only */
+            paper_only: components["schemas"]["PaperOnly"][];
+        };
+        /**
          * BrokerEvent
          * @description What the bridge did on the market this cycle; written ``(event, reason, order_id, trade_id)``.
          */
@@ -71,6 +208,160 @@ export interface components {
             order_id?: string | null;
             /** Trade Id */
             trade_id?: string | null;
+        };
+        /**
+         * BrokerTrade
+         * @description One trade in the MT5 ledger (``data/live/te_mt5_ledger.json``), with how it differs from the paper.
+         */
+        BrokerTrade: {
+            /** Trade Id */
+            trade_id: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Market */
+            market: string;
+            /** Direction */
+            direction: string;
+            /** Kind */
+            kind?: string | null;
+            /** Tickets */
+            tickets: string[];
+            /** Split */
+            split: boolean;
+            /** Entry */
+            entry?: number | null;
+            /** Stop */
+            stop?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Lots */
+            lots?: number | null;
+            /** Status */
+            status: string;
+            /** Placed At */
+            placed_at?: string | null;
+            /** Filled At */
+            filled_at?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Fill */
+            fill?: number | null;
+            /** Exit Reason */
+            exit_reason?: string | null;
+            /** Break Even */
+            break_even?: boolean | null;
+            /** Result R */
+            result_r?: number | null;
+            /** Result Money */
+            result_money?: number | null;
+            /** Result Note */
+            result_note?: string | null;
+            /**
+             * Diverged
+             * @default []
+             */
+            diverged: components["schemas"]["Divergence"][];
+        };
+        /** ControlAck */
+        ControlAck: {
+            /** Seq */
+            seq: number;
+            /** Action */
+            action?: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Closed
+             * @default []
+             */
+            closed: components["schemas"]["ControlItem"][];
+            /**
+             * Cancelled
+             * @default []
+             */
+            cancelled: components["schemas"]["ControlItem"][];
+            /**
+             * Failed
+             * @default []
+             */
+            failed: components["schemas"]["ControlItem"][];
+            /** Error */
+            error?: string | null;
+        };
+        /** ControlItem */
+        ControlItem: {
+            /** Trade Id */
+            trade_id: string;
+            /** Ticket */
+            ticket: string;
+            /** Market */
+            market: string;
+            /** Error */
+            error?: string | null;
+        };
+        /** ControlMode */
+        ControlMode: {
+            /** Mode */
+            mode: string;
+            /** Seq */
+            seq: number;
+        };
+        /** ControlRequest */
+        ControlRequest: {
+            /** Seq */
+            seq: number;
+            /** Action */
+            action: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ControlSend
+         * @description What the Console asks the runner to do.
+         */
+        ControlSend: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "PAUSE" | "RESUME" | "KILL";
+            /** Note */
+            note?: string | null;
+        };
+        /** ControlState */
+        ControlState: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "RUNNING" | "PAUSED" | "HALTED";
+            /** Seq */
+            seq: number;
+            pending: components["schemas"]["ControlRequest"] | null;
+            request: components["schemas"]["ControlRequest"] | null;
+            ack: components["schemas"]["ControlAck"] | null;
+        };
+        /** Divergence */
+        Divergence: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "NO_PAPER" | "DIRECTION" | "FILL" | "EXIT";
+            /** Detail */
+            detail: string;
         };
         /**
          * EngineClock
@@ -90,6 +381,109 @@ export interface components {
             indices_day_open_hour: number;
             /** Indices */
             indices: string[];
+        };
+        /** Envelope[Account] */
+        Envelope_Account_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Account"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[BrokerBook] */
+        Envelope_BrokerBook_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["BrokerBook"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[ControlRequest] */
+        Envelope_ControlRequest_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["ControlRequest"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[ControlState] */
+        Envelope_ControlState_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["ControlState"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[Limits] */
+        Envelope_Limits_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Limits"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[List[BridgeDecision]] */
+        Envelope_List_BridgeDecision__: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            /** Data */
+            data?: components["schemas"]["BridgeDecision"][] | null;
+            /** Error */
+            error?: string | null;
         };
         /** Envelope[Meta] */
         Envelope_Meta_: {
@@ -124,6 +518,27 @@ export interface components {
             data?: components["schemas"]["RunnerStatus"] | null;
             /** Error */
             error?: string | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Limits
+         * @description The risk gate's limits, from its own code (``services.risk_engine.main``).
+         */
+        Limits: {
+            /** Daily Dd Pct */
+            daily_dd_pct: number;
+            /** Weekly Dd Pct */
+            weekly_dd_pct: number;
+            /** Max Open Trades */
+            max_open_trades: number;
+            /** One Per Market */
+            one_per_market: boolean;
+            /** Risk Per Trade */
+            risk_per_trade?: number | null;
         };
         /** MarketStatus */
         MarketStatus: {
@@ -169,6 +584,30 @@ export interface components {
             noculus_url: string;
             /** Console Origins */
             console_origins: string[];
+        };
+        /**
+         * PaperOnly
+         * @description A trade the machine made on paper that the broker never got.
+         */
+        PaperOnly: {
+            /** Order Id */
+            order_id: string;
+            /** Market */
+            market: string;
+            /** Direction */
+            direction?: string | null;
+            /** Fill */
+            fill?: number | null;
+            /** State */
+            state: string;
+            /** Net R */
+            net_r?: number | null;
+            /** Decision */
+            decision: string;
+            /** Reason */
+            reason?: string | null;
+            /** Detail */
+            detail?: string | null;
         };
         /**
          * PaperTrade
@@ -221,6 +660,15 @@ export interface components {
             every_s?: number | null;
             /** Broker */
             broker?: string | null;
+            /** Login Tail */
+            login_tail?: string | null;
+            /** Version */
+            version?: string | null;
+            /** Pid */
+            pid?: number | null;
+            control?: components["schemas"]["ControlMode"] | null;
+            /** Risk Per Trade */
+            risk_per_trade?: number | null;
             /**
              * Broker Sync
              * @default []
@@ -290,6 +738,19 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
     };
     responses: never;
     parameters: never;
@@ -335,6 +796,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RunnerStatus_"];
+                };
+            };
+        };
+    };
+    get_bridge_api_hands_bridge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_List_BridgeDecision__"];
+                };
+            };
+        };
+    };
+    get_ledger_api_hands_ledger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_BrokerBook_"];
+                };
+            };
+        };
+    };
+    get_account_api_hands_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Account_"];
+                };
+            };
+        };
+    };
+    get_limits_api_hands_limits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Limits_"];
+                };
+            };
+        };
+    };
+    get_control_api_control_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ControlState_"];
+                };
+            };
+        };
+    };
+    post_control_api_control_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ControlRequest_"];
+                };
+            };
+            /** @description A PAUSE or RESUME while another request is pending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

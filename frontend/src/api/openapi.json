@@ -47,6 +47,153 @@
         }
       }
     },
+    "/api/hands/bridge": {
+      "get": {
+        "tags": [
+          "hands"
+        ],
+        "summary": "Get Bridge",
+        "operationId": "get_bridge_api_hands_bridge_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_List_BridgeDecision__"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hands/ledger": {
+      "get": {
+        "tags": [
+          "hands"
+        ],
+        "summary": "Get Ledger",
+        "operationId": "get_ledger_api_hands_ledger_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BrokerBook_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hands/account": {
+      "get": {
+        "tags": [
+          "hands"
+        ],
+        "summary": "Get Account",
+        "operationId": "get_account_api_hands_account_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Account_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hands/limits": {
+      "get": {
+        "tags": [
+          "hands"
+        ],
+        "summary": "Get Limits",
+        "operationId": "get_limits_api_hands_limits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Limits_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/control": {
+      "get": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Get Control",
+        "operationId": "get_control_api_control_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ControlState_"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Post Control",
+        "operationId": "post_control_api_control_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlSend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ControlRequest_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A PAUSE or RESUME while another request is pending."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -67,6 +214,171 @@
   },
   "components": {
     "schemas": {
+      "Account": {
+        "properties": {
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "first_balance": {
+            "type": "number",
+            "title": "First Balance"
+          },
+          "open_trades": {
+            "type": "integer",
+            "title": "Open Trades"
+          },
+          "daily_dd_pct": {
+            "type": "number",
+            "title": "Daily Dd Pct"
+          },
+          "weekly_dd_pct": {
+            "type": "number",
+            "title": "Weekly Dd Pct"
+          },
+          "risk_per_trade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Per Trade"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance",
+          "equity",
+          "first_balance",
+          "open_trades",
+          "daily_dd_pct",
+          "weekly_dd_pct"
+        ],
+        "title": "Account",
+        "description": "The demo account as the runner last synced it (``data/live/te_mt5_account.json``)."
+      },
+      "BridgeDecision": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "trade_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Id"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "followed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "market",
+          "event"
+        ],
+        "title": "BridgeDecision",
+        "description": "One intent the bridge decided (``data/live/te_bridge.json``), by its order id."
+      },
+      "BrokerBook": {
+        "properties": {
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerTrade"
+            },
+            "type": "array",
+            "title": "Trades"
+          },
+          "paper_only": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOnly"
+            },
+            "type": "array",
+            "title": "Paper Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "paper_only"
+        ],
+        "title": "BrokerBook"
+      },
       "BrokerEvent": {
         "properties": {
           "event": {
@@ -114,6 +426,504 @@
         "title": "BrokerEvent",
         "description": "What the bridge did on the market this cycle; written ``(event, reason, order_id, trade_id)``."
       },
+      "BrokerTrade": {
+        "properties": {
+          "trade_id": {
+            "type": "string",
+            "title": "Trade Id"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "tickets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tickets"
+          },
+          "split": {
+            "type": "boolean",
+            "title": "Split"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "lots": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lots"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "placed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placed At"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "exit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit Reason"
+          },
+          "break_even": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even"
+          },
+          "result_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result R"
+          },
+          "result_money": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Money"
+          },
+          "result_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Note"
+          },
+          "diverged": {
+            "items": {
+              "$ref": "#/components/schemas/Divergence"
+            },
+            "type": "array",
+            "title": "Diverged",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_id",
+          "order_id",
+          "market",
+          "direction",
+          "tickets",
+          "split",
+          "status"
+        ],
+        "title": "BrokerTrade",
+        "description": "One trade in the MT5 ledger (``data/live/te_mt5_ledger.json``), with how it differs from the paper."
+      },
+      "ControlAck": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/ControlItem"
+            },
+            "type": "array",
+            "title": "Closed",
+            "default": []
+          },
+          "cancelled": {
+            "items": {
+              "$ref": "#/components/schemas/ControlItem"
+            },
+            "type": "array",
+            "title": "Cancelled",
+            "default": []
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/ControlItem"
+            },
+            "type": "array",
+            "title": "Failed",
+            "default": []
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "mode"
+        ],
+        "title": "ControlAck"
+      },
+      "ControlItem": {
+        "properties": {
+          "trade_id": {
+            "type": "string",
+            "title": "Trade Id"
+          },
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_id",
+          "ticket",
+          "market"
+        ],
+        "title": "ControlItem"
+      },
+      "ControlMode": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "seq"
+        ],
+        "title": "ControlMode"
+      },
+      "ControlRequest": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "action",
+          "at"
+        ],
+        "title": "ControlRequest"
+      },
+      "ControlSend": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "PAUSE",
+              "RESUME",
+              "KILL"
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "ControlSend",
+        "description": "What the Console asks the runner to do."
+      },
+      "ControlState": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "PAUSED",
+              "HALTED"
+            ],
+            "title": "Mode"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlAck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "seq",
+          "pending",
+          "request",
+          "ack"
+        ],
+        "title": "ControlState"
+      },
+      "Divergence": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NO_PAPER",
+              "DIRECTION",
+              "FILL",
+              "EXIT"
+            ],
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "Divergence"
+      },
       "EngineClock": {
         "properties": {
           "version": {
@@ -158,6 +968,418 @@
         ],
         "title": "EngineClock",
         "description": "The engine's clock as its settings define it (``thesis_engine.settings``, TE-D6 and TE-D11): the window it may\nenter in, in New York hours, and when each market's trading day opens."
+      },
+      "Envelope_Account_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Account"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[Account]"
+      },
+      "Envelope_BrokerBook_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrokerBook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[BrokerBook]"
+      },
+      "Envelope_ControlRequest_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[ControlRequest]"
+      },
+      "Envelope_ControlState_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[ControlState]"
+      },
+      "Envelope_Limits_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Limits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[Limits]"
+      },
+      "Envelope_List_BridgeDecision__": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BridgeDecision"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[List[BridgeDecision]]"
       },
       "Envelope_Meta_": {
         "properties": {
@@ -295,6 +1517,59 @@
         ],
         "title": "Envelope[RunnerStatus]"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Limits": {
+        "properties": {
+          "daily_dd_pct": {
+            "type": "number",
+            "title": "Daily Dd Pct"
+          },
+          "weekly_dd_pct": {
+            "type": "number",
+            "title": "Weekly Dd Pct"
+          },
+          "max_open_trades": {
+            "type": "integer",
+            "title": "Max Open Trades"
+          },
+          "one_per_market": {
+            "type": "boolean",
+            "title": "One Per Market"
+          },
+          "risk_per_trade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Per Trade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "daily_dd_pct",
+          "weekly_dd_pct",
+          "max_open_trades",
+          "one_per_market"
+        ],
+        "title": "Limits",
+        "description": "The risk gate's limits, from its own code (``services.risk_engine.main``)."
+      },
       "MarketStatus": {
         "properties": {
           "market": {
@@ -428,6 +1703,90 @@
           "console_origins"
         ],
         "title": "Meta"
+      },
+      "PaperOnly": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "net_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net R"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "market",
+          "state",
+          "decision"
+        ],
+        "title": "PaperOnly",
+        "description": "A trade the machine made on paper that the broker never got."
       },
       "PaperTrade": {
         "properties": {
@@ -629,6 +1988,60 @@
             ],
             "title": "Broker"
           },
+          "login_tail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Tail"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pid"
+          },
+          "control": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "risk_per_trade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Per Trade"
+          },
           "broker_sync": {
             "items": {
               "$ref": "#/components/schemas/SyncEvent"
@@ -802,6 +2215,46 @@
         ],
         "title": "Transition",
         "description": "A move of the machine since the runner's last cycle; written ``(t, frm, to, reason)``."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     }
   }

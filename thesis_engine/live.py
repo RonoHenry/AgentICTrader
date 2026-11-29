@@ -117,6 +117,7 @@ class Runner:
     every: Optional[int] = None
     broker: Optional[str] = None
     login_tail: Optional[str] = None
+    risk: Optional[float] = None                               # the share of the balance a trade risks (--risk)
     _m1: Dict[str, pd.DataFrame] = field(default_factory=dict)
     _seen: Dict[str, int] = field(default_factory=dict)
 
@@ -168,6 +169,7 @@ class Runner:
         control = {"mode": self.control.mode, "seq": self.control.seq} if self.control else {"mode": "RUNNING", "seq": 0}
         self._write_status({"at": now.isoformat(timespec="seconds"), "source": self.source, "validated": self.validated,
                             "every": self.every, "broker": self.broker, "login_tail": self.login_tail,
+                            "risk_per_trade": self.risk,
                             "version": self.s.version, "pid": os.getpid(), "control": control,
                             "broker_sync": synced, "markets": out})
         return out
@@ -268,7 +270,8 @@ def main(once: bool = False, every: int = 300, broker: Optional[str] = None, sou
         login_tail = str(loaded.credentials()["login"])[-4:]
     terminal = Terminal(profile)
     runner = Runner(terminal.m1, slippage={m: specs[m].stop_slippage for m in MARKETS}, theses=theses, source=name,
-                    validated=validated, control=control, every=every, broker=broker, login_tail=login_tail, **hands)
+                    validated=validated, control=control, every=every, broker=broker, login_tail=login_tail,
+                    risk=risk if broker else None, **hands)
     where = f"on the broker ({profile}, {risk:.2%} a trade)" if broker else "paper only"
     marked = "" if validated else " (unvalidated)"
     print(f"The Thesis Engine on the terminal, {where}. Side: {name}{marked}; journals in {runner.out}.")

@@ -64,10 +64,14 @@ function sourceOf(data?: Schemas['RunnerStatus'] | null) {
   return { text, unvalidated: data.validated === false || data.source.startsWith('FILE:') }
 }
 
-function brokerOf(data?: Schemas['RunnerStatus'] | null): string {
-  if (!data) return '—'
+function brokerOf(data?: Schemas['RunnerStatus'] | null): { text: string; label: string } {
+  if (!data) return { text: '—', label: 'Broker: not known' }
   const toBroker = data.broker === 'mt5' || data.markets.some((m: MarketStatus) => m.broker_events !== null && m.broker_events !== undefined)
-  return toBroker ? 'MT5' : 'paper'
+  if (!toBroker) return { text: 'paper', label: 'Broker: paper only' }
+  // The login is never shown whole: its last four digits are enough to tell the demo from another account.
+  return data.login_tail
+    ? { text: `MT5 ••${data.login_tail}`, label: `Broker: MT5, login ending ${data.login_tail}` }
+    : { text: 'MT5', label: 'Broker: MT5' }
 }
 
 function ThemeSelect() {
@@ -108,7 +112,9 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
         Side: <span className="text-ink">{source.text}</span>
         {source.unvalidated && <Tag tone="warn">unvalidated</Tag>}
       </span>
-      <span data-testid="broker">Broker: <span className="text-ink">{brokerOf(data)}</span></span>
+      <span data-testid="broker" role="group" aria-label={brokerOf(data).label}>
+        Broker: <span className="font-num text-ink">{brokerOf(data).text}</span>
+      </span>
       <span data-testid="clock" className="font-num tabular-nums">
         <span className="text-ink">{formatNy(at.toISOString(), { seconds: false })} NY</span> · trading day {formatTradingDate(tradingDate(at, engine?.day_open_hour ?? 17))}
       </span>

@@ -12,8 +12,9 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-__all__ = ["MACHINE_STATES", "BrokerEvent", "EngineClock", "MachineState", "MarketStatus", "Meta", "PaperTrade",
-           "RunnerSettings",
+__all__ = ["MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade", "ControlAck",
+           "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
+           "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
 
 #: The Thesis Engine's states (``thesis_engine.machine.STATES``, pinned by test): an unknown one is UNREADABLE,
@@ -126,13 +127,24 @@ class MarketStatus(_Model):
     broker_trade: Optional[Dict[str, Any]] = None
 
 
+class ControlMode(BaseModel):
+    mode: str
+    seq: int
+
+
 class RunnerStatus(_Model):
     """``status.json``, as ``thesis_engine.live.Runner.cycle`` writes it each cycle."""
     at: Time
     source: Optional[str] = None            # CALL, FILE:<path> or NONE; absent before live-execution task 463
     validated: Optional[bool] = None
-    every_s: Optional[int] = Field(default=None, validation_alias="every")    # from task 475
-    broker: Optional[str] = None                                               # from task 475
+    # From frontend-suite task 475; absent in a status written before it.
+    every_s: Optional[int] = Field(default=None, validation_alias="every")
+    broker: Optional[str] = None
+    login_tail: Optional[str] = None        # the MT5 login's last 4 digits
+    version: Optional[str] = None           # the engine's settings (v1)
+    pid: Optional[int] = None
+    control: Optional[ControlMode] = None
+    risk_per_trade: Num = None
     broker_sync: List[SyncEvent] = []
     markets: List[MarketStatus]
 
@@ -142,6 +154,132 @@ class RunnerSettings(BaseModel):
     validated: Optional[bool]
     every_s: Optional[int]
     broker: Optional[str]
+
+
+# ── the hands (frontend-suite Requirement 9) ─────────────────────────────────────────────────────────────────────────
+
+class BridgeDecision(BaseModel):
+    """One intent the bridge decided (``data/live/te_bridge.json``), by its order id."""
+    order_id: str
+    market: str
+    event: str                              # SENT, REFUSED or MISSED
+    reason: Optional[str] = None            # IN_TRADE, RISK, PAUSED, HALTED, STALE, a broker's code...
+    detail: Optional[str] = None
+    trade_id: Optional[str] = None
+    at: OptTime = None
+    followed: Optional[str] = None          # the machine's exit copied to the broker: TIME, CHECK, CANCELLED...
+
+
+class Divergence(BaseModel):
+    code: Literal["NO_PAPER", "DIRECTION", "FILL", "EXIT"]
+    detail: str
+
+
+class BrokerTrade(BaseModel):
+    """One trade in the MT5 ledger (``data/live/te_mt5_ledger.json``), with how it differs from the paper."""
+    trade_id: str
+    order_id: Optional[str]                 # the machine's order (the ledger's setup_id)
+    market: str
+    direction: str
+    kind: Optional[str] = None
+    tickets: List[str]
+    split: bool                             # a part and a rest (the partial)
+    entry: Num = None
+    stop: Num = None
+    target: Num = None
+    lots: Num = None
+    status: str                             # PENDING, OPEN or CLOSED
+    placed_at: OptTime = None
+    filled_at: OptTime = None
+    closed_at: OptTime = None
+    fill: Num = None
+    exit_reason: Optional[str] = None
+    break_even: Optional[bool] = None       # the rest's stop moved to its fill; None without a partial
+    result_r: Num = None
+    result_money: Num = None
+    result_note: Optional[str] = None       # why there is no result yet
+    diverged: List[Divergence] = []
+
+
+class PaperOnly(BaseModel):
+    """A trade the machine made on paper that the broker never got."""
+    order_id: str
+    market: str
+    direction: Optional[str] = None
+    fill: Num = None
+    state: str                              # OPEN or CLOSED on paper
+    net_r: Num = None
+    decision: str                           # the bridge's: REFUSED or MISSED
+    reason: Optional[str] = None
+    detail: Optional[str] = None
+
+
+class BrokerBook(BaseModel):
+    trades: List[BrokerTrade]
+    paper_only: List[PaperOnly]
+
+
+class Account(BaseModel):
+    """The demo account as the runner last synced it (``data/live/te_mt5_account.json``)."""
+    balance: float
+    equity: float
+    first_balance: float                    # the balance at the first sync: the budget's base (LX-D3)
+    open_trades: int
+    daily_dd_pct: float
+    weekly_dd_pct: float
+    risk_per_trade: Num = None
+    budget: Num = None                      # first_balance x risk_per_trade; None without the runner's risk
+
+
+class Limits(BaseModel):
+    """The risk gate's limits, from its own code (``services.risk_engine.main``)."""
+    daily_dd_pct: float
+    weekly_dd_pct: float
+    max_open_trades: int
+    one_per_market: bool
+    risk_per_trade: Num = None
+
+
+# ── the controls (frontend-suite Requirement 10) ─────────────────────────────────────────────────────────────────────
+
+class ControlSend(BaseModel):
+    """What the Console asks the runner to do."""
+    action: Literal["PAUSE", "RESUME", "KILL"]
+    note: Optional[str] = Field(default=None, max_length=200)
+
+
+class ControlRequest(BaseModel):
+    seq: int
+    action: str
+    at: Time
+    by: Optional[str] = None
+    note: Optional[str] = None
+
+
+class ControlItem(BaseModel):
+    trade_id: str
+    ticket: str
+    market: str
+    error: Optional[str] = None
+
+
+class ControlAck(BaseModel):
+    seq: int
+    action: Optional[str] = None
+    at: Time
+    mode: str
+    closed: List[ControlItem] = []
+    cancelled: List[ControlItem] = []
+    failed: List[ControlItem] = []
+    error: Optional[str] = None
+
+
+class ControlState(BaseModel):
+    mode: Literal["RUNNING", "PAUSED", "HALTED"]   # the runner's acknowledged mode
+    seq: int                                       # the last request it acted on
+    pending: Optional[ControlRequest]              # a request it hasn't acted on yet
+    request: Optional[ControlRequest]
+    ack: Optional[ControlAck]
 
 
 class EngineClock(BaseModel):
