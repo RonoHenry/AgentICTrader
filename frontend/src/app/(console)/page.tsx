@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/features/shell/ScreenPlaceholder'
+import { CommandScreen } from '@/features/command/CommandScreen'
 
 export default function Page() {
-  return <ScreenPlaceholder screen="command" />
+  return <CommandScreen />
 }

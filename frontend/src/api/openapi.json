@@ -194,6 +194,56 @@
         }
       }
     },
+    "/api/calendar": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Get Calendar",
+        "operationId": "get_calendar_api_calendar_get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CalendarDay_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -644,6 +694,129 @@
         ],
         "title": "BrokerTrade",
         "description": "One trade in the MT5 ledger (``data/live/te_mt5_ledger.json``), with how it differs from the paper."
+      },
+      "CalendarDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "first_date": {
+            "type": "string",
+            "title": "First Date"
+          },
+          "last_date": {
+            "type": "string",
+            "title": "Last Date"
+          },
+          "covered": {
+            "type": "boolean",
+            "title": "Covered"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "engine_note": {
+            "type": "string",
+            "title": "Engine Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "first_date",
+          "last_date",
+          "covered",
+          "events",
+          "engine_note"
+        ],
+        "title": "CalendarDay",
+        "description": "A New York day's high-impact, exact-time releases (``algo_research.calendar``, AR-D34)."
+      },
+      "CalendarEvent": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "importance": {
+            "type": "string",
+            "title": "Importance"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "markets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Markets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "currency",
+          "event",
+          "importance",
+          "markets"
+        ],
+        "title": "CalendarEvent"
       },
       "ControlAck": {
         "properties": {
@@ -1104,6 +1277,74 @@
           "source"
         ],
         "title": "Envelope[BrokerBook]"
+      },
+      "Envelope_CalendarDay_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[CalendarDay]"
       },
       "Envelope_ControlRequest_": {
         "properties": {
@@ -1608,6 +1849,16 @@
             "title": "New",
             "default": []
           },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Transition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "paper_trades": {
             "items": {
               "$ref": "#/components/schemas/PaperTrade"
@@ -1667,6 +1918,13 @@
             "type": "array",
             "title": "Markets"
           },
+          "digits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Digits"
+          },
           "engine": {
             "$ref": "#/components/schemas/EngineClock"
           },
@@ -1697,6 +1955,7 @@
           "version",
           "data_root",
           "markets",
+          "digits",
           "engine",
           "runner",
           "noculus_url",

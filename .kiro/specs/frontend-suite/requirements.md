@@ -105,7 +105,7 @@ This spec designs the whole suite. It is built in phases, and the first phase se
    - the paper trade and the broker trade side by side, with a DIVERGED flag when they differ (Requirement 9.4).
 2. A market with no thesis SHALL read FLAT with the runner's reason ("no call live: with no thesis nothing runs"). That is a normal state, not an error.
 3. THE screen SHALL show the broker's sync events from the last cycle (`broker_sync`).
-4. THE screen SHALL show the day's high-impact calendar events, with their blackout window, from the imported MT5 calendar (`data/research/calendar/`). Past the calendar's last date it SHALL say so.
+4. THE screen SHALL show the day's high-impact calendar events, from the imported MT5 calendar (`data/research/calendar/`), with the engine's rule for them. V1 applies no news blackout, so the screen says so rather than draw a window nothing enforces (found in task 477). Past the calendar's last date it SHALL say so.
 5. THE screen SHALL keep an alerts feed: each state change, each REFUSED or MISSED decision, CLOSE_FAILED, a STALE runner and each control action. Each alert SHALL link to its row in the Journal.
 6. THE loop SHALL be drawn as one strip: map → compass → hands → memory → learn. Each role SHALL carry its status (live, unvalidated, off, not built), so a role that isn't running shows as not running.
 

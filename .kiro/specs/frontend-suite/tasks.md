@@ -248,7 +248,7 @@
       - `npm run verify` passes all 5 steps (265 tests); `npm run e2e` passes 14.
   - **Validates: Requirements 9.1-9.5, 10.4, 10.5, 10.8, 20.4, 1.2**
 
-- [ ] 477. Command (Requirement 4)
+- [x] 477. Command (Requirement 4)
   - **RED:**
     - The market rows in every machine state.
     - FLAT with the runner's reason, shown as normal.
@@ -260,7 +260,27 @@
     - The loop strip with each role's status.
     - The announcements (polite for a state change).
   - **GREEN:** `features/command/*`, and `/api/calendar` (with its API test).
-  - **Validates: Requirements 4.1-4.6, 18.2**
+  - **Done 2026-11-29.**
+    - **The API:**
+      - `/api/calendar?day=`: a New York day's HIGH, exact-time releases, read through `algo_research.calendar.load_calendar`, which checks the manifest. Each release lists the markets its currency moves. Pinned by test to `releases()` and to AR-D35's currencies (`algo_research.config` loads MetaTrader5, so the API keeps a copy). The day also carries the calendar's span, `covered`, and the engine's rule.
+      - The calendar ends 2026-10-16, so today is past it. The panel says so and names the export and import.
+      - **Neither V1 nor its bridge applies a news blackout.** Requirement 4.4 now says so, instead of promising a window nothing enforces.
+      - `/api/meta` gives each market's digits from its `point` in the runner's profile spec file, read with tomllib. `agent.*` and `agent.broker_profiles` load MetaTrader5 (~5 s), so neither is imported. Pinned by test to `load_profile().specs()`. `--profile` sets the profile.
+      - Each status row carries the machine's `last` transition with its time (`thesis_engine.live.Runner`, additive). `MarketStatus.last` models it.
+    - **The stream:** `topicKeys`. A `status`, `bridge` or `journal:*` event also refreshes the ledger, because its divergence reads them.
+    - **The screen** (`src/features/command/`):
+      - `LoopStrip`: map unvalidated; compass with N of M markets called; hands live, paused or halted, MT5 ••tail or paper; memory and learn not built.
+      - `MarketsTable`: state and why, the thesis at the market's digits until its NY time, the last move, paper beside broker, and DIVERGED with every reason and the known divergences in its tooltip. A row opens its chart.
+      - `BrokerSync`, and `CalendarDayView`.
+      - `alerts.ts` and `AlertsFeed`: a polite `role="log"`, each alert linking to the Journal. Alerts come from the answers on screen, so they hold what the Console has seen since it opened; the Journal (480) holds the history.
+      - `formatTradingDate({year})` builds from parts: en-GB inserts a comma once the year is in.
+    - **Found:** a FILL divergence can only be measured once the paper trade closes. The paper replay's spread is on the trade record, not on its fill.
+    - **Tests:**
+      - `test_console_api_command.py` (14); the API and runner suites: 149 pass.
+      - `npm run verify` passes all 5 steps: 287 tests; Command is 158 KB.
+      - `npm run e2e` passes 20, 6 of them new: a status becomes the markets, alerts and loop; with no calendar the import is named; a row opens its chart; axe with every rule passes on Command in Dark, Light and Solarized.
+    - **Seen by eye:** a scratch root with 8 markets in different states, a broker trade, a PAUSE acknowledgement and the real calendar.
+  - **Validates: Requirements 4.1-4.6, 18.2, 17.4**
 
 - [ ] 478. Hands (Requirement 9)
   - **RED:**

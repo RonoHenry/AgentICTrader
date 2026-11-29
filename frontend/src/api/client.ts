@@ -14,6 +14,13 @@ export type Schemas = components['schemas']
 export type StatusEnvelope = Schemas['Envelope_RunnerStatus_']
 export type MetaEnvelope = Schemas['Envelope_Meta_']
 export type MarketStatus = Schemas['MarketStatus']
+export type RunnerStatus = Schemas['RunnerStatus']
+export type LedgerEnvelope = Schemas['Envelope_BrokerBook_']
+export type BrokerBook = Schemas['BrokerBook']
+export type CalendarEnvelope = Schemas['Envelope_CalendarDay_']
+export type CalendarDay = Schemas['CalendarDay']
+export type ControlEnvelope = Schemas['Envelope_ControlState_']
+export type SyncEvent = Schemas['SyncEvent']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

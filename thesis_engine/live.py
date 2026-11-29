@@ -145,7 +145,7 @@ class Runner:
             theses = [th for th in held if th.until > t - 86400 * 10**9 and th.since <= t]
             if not theses:
                 out.append({"market": market, "state": "FLAT", "why": "no call live: with no thesis nothing runs",
-                            "new": [], "trades": []})
+                            "last": None, "new": [], "trades": []})
                 continue
             m1 = self._closed_m1(market, now)
             j = run(prepare(market, m1, self.s), theses, self.s, slippage=self.slippage.get(market, 0.0))
@@ -156,6 +156,8 @@ class Runner:
             last = moves[-1] if moves else None
             row = {"market": market, "state": last["to"] if last else "FLAT",
                    "why": last["reason"] if last else "no move yet",
+                   # The last move ever, with its time, for the Console's Command screen (frontend-suite 477).
+                   "last": (last["t"], last["frm"], last["to"], last["reason"]) if last else None,
                    "new": [(m["t"], m["frm"], m["to"], m["reason"]) for m in new],
                    "trades": [{k: tr[k] for k in ("direction", "fill", "stop", "target", "reason", "net_r",
                                                  "filled_at", "closed_at")} for tr in j.of("trade")],

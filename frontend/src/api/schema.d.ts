@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendar */
+        get: operations["get_calendar_api_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -261,6 +278,48 @@ export interface components {
              * @default []
              */
             diverged: components["schemas"]["Divergence"][];
+        };
+        /**
+         * CalendarDay
+         * @description A New York day's high-impact, exact-time releases (``algo_research.calendar``, AR-D34).
+         */
+        CalendarDay: {
+            /** Day */
+            day: string;
+            /** First Date */
+            first_date: string;
+            /** Last Date */
+            last_date: string;
+            /** Covered */
+            covered: boolean;
+            /** Events */
+            events: components["schemas"]["CalendarEvent"][];
+            /** Engine Note */
+            engine_note: string;
+        };
+        /** CalendarEvent */
+        CalendarEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Currency */
+            currency: string;
+            /** Country */
+            country?: string | null;
+            /** Event */
+            event: string;
+            /** Importance */
+            importance: string;
+            /** Actual */
+            actual?: number | null;
+            /** Forecast */
+            forecast?: number | null;
+            /** Previous */
+            previous?: number | null;
+            /** Markets */
+            markets: string[];
         };
         /** ControlAck */
         ControlAck: {
@@ -416,6 +475,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[CalendarDay] */
+        Envelope_CalendarDay_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["CalendarDay"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[ControlRequest] */
         Envelope_ControlRequest_: {
             /**
@@ -561,6 +637,7 @@ export interface components {
              * @default []
              */
             new: components["schemas"]["Transition"][];
+            last?: components["schemas"]["Transition"] | null;
             /** Paper Trades */
             paper_trades?: components["schemas"]["PaperTrade"][];
             /** Broker Events */
@@ -578,6 +655,10 @@ export interface components {
             data_root: string;
             /** Markets */
             markets: string[];
+            /** Digits */
+            digits: {
+                [key: string]: number;
+            };
             engine: components["schemas"]["EngineClock"];
             runner: components["schemas"]["RunnerSettings"] | null;
             /** Noculus Url */
@@ -928,6 +1009,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_api_calendar_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CalendarDay_"];
+                };
             };
             /** @description Validation Error */
             422: {
