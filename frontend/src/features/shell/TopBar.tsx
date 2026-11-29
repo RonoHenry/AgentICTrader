@@ -18,7 +18,7 @@ import { engineWindow, formatNy, formatTradingDate, tradingDate } from '@/lib/ti
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
-import { readTheme, saveTheme, THEME_CHOICES, type ThemeChoice } from './theme'
+import { applyTheme, readTheme, saveTheme, THEME_CHOICES, type ThemeChoice } from './theme'
 
 type Beat = 'LOADING' | 'OFFLINE' | 'OK' | 'STALE' | 'NO_DATA' | 'UNREADABLE'
 const DOT: Record<Beat, string> = {
@@ -31,13 +31,13 @@ function beatOf(status: ReturnType<typeof useStatus>): Beat {
   return status.data.state
 }
 
-function Heartbeat({ beat, envelope, now }: { beat: Beat; envelope?: StatusEnvelope; now: Date }) {
+function Heartbeat({ beat, envelope, now }: { beat: Beat; envelope?: StatusEnvelope; now: Date | null }) {
   const at = envelope?.data?.at ?? envelope?.as_of ?? null
   const text = {
     LOADING: <>Runner …</>,
     OFFLINE: <>API offline</>,
-    OK: <>Runner · cycle {formatNy(at)} · <Age asOf={at} now={now} /> ago</>,
-    STALE: <>Runner stale · last cycle {formatNy(at)} · <Age asOf={at} now={now} /> ago</>,
+    OK: <>Runner · cycle {formatNy(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
+    STALE: <>Runner stale · last cycle {formatNy(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
     NO_DATA: <>No runner yet</>,
     UNREADABLE: <>Runner status unreadable</>,
   }[beat]
@@ -77,7 +77,9 @@ function brokerOf(data?: Schemas['RunnerStatus'] | null): { text: string; label:
 function ThemeSelect() {
   const id = useId()
   const [choice, setChoice] = useState<ThemeChoice>('system')
-  useEffect(() => setChoice(readTheme()), [])
+  // Re-applied once mounted as well: the boot script set it before paint, and a render React had to redo from scratch
+  // would have dropped it from <html>.
+  useEffect(() => { const saved = readTheme(); setChoice(saved); applyTheme(saved) }, [])
   const names: Record<ThemeChoice, string> = { system: 'System', dark: 'Dark', light: 'Light', solarized: 'Solarized Dark' }
   return (
     <span className="inline-flex items-center">
@@ -100,7 +102,7 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
   const data = status.data?.data
   const source = sourceOf(data)
   const engine = meta.data?.data?.engine
-  const entry = engine ? engineWindow(at, [engine.window_hours[0], engine.window_hours[1]], engine.weekdays_only) : null
+  const entry = engine && at ? engineWindow(at, [engine.window_hours[0], engine.window_hours[1]], engine.weekdays_only) : null
   const announce = beat === 'STALE' ? 'The runner\'s status is stale.' : beat === 'OFFLINE' ? 'The Console API isn\'t answering.' : ''
 
   return (
@@ -116,7 +118,9 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
         Broker: <span className="font-num text-ink">{brokerOf(data).text}</span>
       </span>
       <span data-testid="clock" className="font-num tabular-nums">
-        <span className="text-ink">{formatNy(at.toISOString(), { seconds: false })} NY</span> · trading day {formatTradingDate(tradingDate(at, engine?.day_open_hour ?? 17))}
+        {at ? (
+          <><span className="text-ink">{formatNy(at.toISOString(), { seconds: false })} NY</span> · trading day {formatTradingDate(tradingDate(at, engine?.day_open_hour ?? 17))}</>
+        ) : <span className="text-ink-3">NY clock …</span>}
       </span>
       <span data-testid="window" className={cn(entry?.open ? 'text-ink' : 'text-ink-3')}>
         {engine && entry ? `${engine.version.toUpperCase()} window ${entry.open ? 'open' : 'shut'} · ${entry.next}` : ''}

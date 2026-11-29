@@ -11,7 +11,10 @@ import { api, unwrap } from './client'
 export const queryKeys = {
   status: ['status'] as const,
   meta: ['status', 'meta'] as const,
+  limits: ['status', 'limits'] as const,          // the risk per trade comes from the runner's status
   ledger: ['ledger'] as const,
+  bridge: ['bridge'] as const,
+  account: ['account'] as const,
   control: ['control'] as const,
   calendar: (day?: string) => ['calendar', day ?? 'today'] as const,
 }
@@ -35,6 +38,30 @@ export function useLedger() {
   return useQuery({
     queryKey: queryKeys.ledger,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/hands/ledger', { signal })),
+  })
+}
+
+/** What the bridge decided for each intent, newest first (Requirement 9.1). */
+export function useBridge() {
+  return useQuery({
+    queryKey: queryKeys.bridge,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/hands/bridge', { signal })),
+  })
+}
+
+/** The demo account as the runner last synced it (Requirement 9.3). */
+export function useAccount() {
+  return useQuery({
+    queryKey: queryKeys.account,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/hands/account', { signal })),
+  })
+}
+
+/** The risk gate's limits, read-only (Requirement 9.5). */
+export function useLimits() {
+  return useQuery({
+    queryKey: queryKeys.limits,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/hands/limits', { signal })),
   })
 }
 

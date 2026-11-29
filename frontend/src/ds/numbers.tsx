@@ -45,8 +45,9 @@ export function Money({ value, currency = 'USD', className }: { value: number | 
 /** How long ago `asOf` was: from `now`, else live, ticking each second. */
 export function Age({ asOf, now, className }: { asOf: string | null | undefined; now?: Date; className?: string }) {
   const live = useNow(1000, now === undefined && Boolean(asOf))
-  if (!asOf) return <Missing what="unknown" />
-  const seconds = ((now ?? live).getTime() - new Date(asOf).getTime()) / 1000
+  const ref = now ?? live
+  if (!asOf || !ref) return <Missing what={asOf ? 'counting' : 'unknown'} />
+  const seconds = (ref.getTime() - new Date(asOf).getTime()) / 1000
   return (
     <time dateTime={asOf} suppressHydrationWarning className={cn(NUM, className)}>
       {formatAge(seconds)}

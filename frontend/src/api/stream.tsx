@@ -31,7 +31,11 @@ export function topicKey(topic: string): string[] {
 }
 
 /** Queries read from more than one file: the broker book's divergence reads the journals and the bridge too. */
-const FEEDS: Record<string, string[][]> = { status: [['ledger']], bridge: [['ledger']], journal: [['ledger']] }
+const FEEDS: Record<string, string[][]> = {
+  status: [['ledger'], ['account']],     // the ledger's divergence reads the journals; the budget reads the runner's risk
+  bridge: [['ledger']],
+  journal: [['ledger']],
+}
 
 /** Every query key a topic's event refreshes: its own, and what it feeds. */
 export function topicKeys(topic: string): string[][] {

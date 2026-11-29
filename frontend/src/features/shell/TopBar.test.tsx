@@ -121,6 +121,14 @@ describe('the stream and the controls', () => {
     expect(screen.getByText(/no kill switch yet/i)).toBeInTheDocument()
   })
 
+  it('re-applies the saved theme once mounted, in case a render from scratch dropped it from <html>', async () => {
+    localStorage.setItem('ait-theme', 'light')
+    meta(); status(okStatus)
+    bar()
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'light'))
+    expect(screen.getByRole('combobox', { name: 'Theme' })).toHaveValue('light')
+  })
+
   it('switches the theme and keeps it', async () => {
     const user = userEvent.setup()
     meta(); status(okStatus)

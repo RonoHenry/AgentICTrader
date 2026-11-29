@@ -52,7 +52,7 @@ test('the keys open the screens and list themselves', async ({ page }) => {
   await page.getByRole('main').click()
   await page.keyboard.press('5')
   await expect(page).toHaveURL(/\/hands$/)
-  await expect(page.getByText('Hands arrives with task 478.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hands' })).toBeVisible()
   await page.keyboard.press('2')
   await expect(page).toHaveURL(/\/charts\/XAUUSD$/)
   await page.keyboard.press('?')
@@ -63,10 +63,24 @@ test('the keys open the screens and list themselves', async ({ page }) => {
 
 test('a chosen theme holds across a reload, set before the page paints', async ({ page }) => {
   await page.goto('/')
+  // Hydrated first: a choice made before React attaches its handlers is lost (the stream only connects once it has).
+  await expect(page.getByTestId('stream')).toHaveText('Stream live', { timeout: 10_000 })
   await page.getByRole('combobox', { name: 'Theme' }).selectOption('solarized')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ait-theme'))).toBe('solarized')
   await page.reload({ waitUntil: 'commit' })
   await page.waitForSelector('html[data-theme]', { state: 'attached' })
   expect(await page.locator('html').getAttribute('data-theme')).toBe('solarized')
+})
+
+test('the server\'s HTML hydrates as it is: no hydration error, so React never re-renders <html> from scratch', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('pageerror', (e) => errors.push(e.message))
+  for (const path of ['/', '/hands']) {
+    await page.goto(path)
+    await expect(page.getByTestId('stream')).toHaveText('Stream live', { timeout: 10_000 })
+  }
+  expect(errors.filter((e) => /hydrat|#418|#423|#425/i.test(e))).toEqual([])
 })
 
 for (const theme of ['dark', 'light', 'solarized'] as const) {

@@ -120,7 +120,7 @@ describe('the stream client', () => {
   })
 
   it('also refreshes what a topic feeds: the broker book reads the journals and the bridge', () => {
-    expect(topicKeys('status')).toEqual([['status'], ['ledger']])
+    expect(topicKeys('status')).toEqual([['status'], ['ledger'], ['account']])   // the budget reads the runner's risk
     expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger']])
     expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger']])
     expect(topicKeys('ledger')).toEqual([['ledger']])

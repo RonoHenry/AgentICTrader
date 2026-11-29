@@ -9,11 +9,9 @@ import { Price, R } from '@/ds/numbers'
 import { SideTag } from '@/ds/SideTag'
 import { StateChip } from '@/ds/StateChip'
 import { Tag } from '@/ds/Tag'
+import { divergedTitle } from '@/features/hands/divergence'
 import { formatNy } from '@/lib/time'
 
-/** The known divergences of live-execution's design: what a small FILL usually is. */
-const KNOWN = 'Known divergences: break-even moves up to a minute after the partial; a market order fills at the '
-  + 'tick live and at the next bar\'s open on paper.'
 
 /** A level's digits: the market's own, else a guess by size (shown the same way the chart would round it). */
 function digitsOf(market: string, digits: Record<string, number>, value: number): number {
@@ -59,7 +57,7 @@ function Broker({ m, book }: { m: MarketStatus; book?: BrokerBook }) {
         </>
       ) : <span className="text-ink-3">—</span>}
       {reasons.length > 0 && (
-        <span title={`${reasons.join('\n')}\n\n${KNOWN}`}><Tag tone="crit">DIVERGED</Tag></span>
+        <span title={divergedTitle(reasons)}><Tag tone="crit">DIVERGED</Tag></span>
       )}
     </span>
   )

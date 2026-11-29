@@ -21,6 +21,14 @@ export type CalendarEnvelope = Schemas['Envelope_CalendarDay_']
 export type CalendarDay = Schemas['CalendarDay']
 export type ControlEnvelope = Schemas['Envelope_ControlState_']
 export type SyncEvent = Schemas['SyncEvent']
+export type BridgeEnvelope = Schemas['Envelope_List_BridgeDecision__']
+export type BridgeDecision = Schemas['BridgeDecision']
+export type AccountEnvelope = Schemas['Envelope_Account_']
+export type Account = Schemas['Account']
+export type LimitsEnvelope = Schemas['Envelope_Limits_']
+export type Limits = Schemas['Limits']
+export type BrokerTrade = Schemas['BrokerTrade']
+export type PaperOnly = Schemas['PaperOnly']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

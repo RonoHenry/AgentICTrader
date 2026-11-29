@@ -282,7 +282,7 @@
     - **Seen by eye:** a scratch root with 8 markets in different states, a broker trade, a PAUSE acknowledgement and the real calendar.
   - **Validates: Requirements 4.1-4.6, 18.2, 17.4**
 
-- [ ] 478. Hands (Requirement 9)
+- [x] 478. Hands (Requirement 9)
   - **RED:**
     - The account meters at each threshold.
     - The trades table with split tickets and break-even.
@@ -290,7 +290,21 @@
     - DIVERGED with the known divergences in its tooltip.
     - The limits shown read-only.
   - **GREEN:** `features/hands/*`.
-  - **Validates: Requirements 9.1-9.5**
+  - **Done 2026-11-29.**
+    - **The screen** (`src/features/hands/`):
+      - `AccountView`: balance, equity, the budget a trade with its share of the first balance (or "not known" without the runner's `--risk`), and the drawdown and open-trade meters against the limits.
+      - `LimitsView`: read-only, no control at all.
+      - `TradesTable`: part + rest or single with their tickets; fill, stop and target at the market's digits; break-even moved, not yet or no partial; status and time; the result, or "no result yet" with the ledger's reason (task 497); `=` or DIVERGED with each reason.
+      - `PaperOnlyList`.
+      - `DecisionsTable`: newest first, filtered by decision and by reason (kept in the URL), the first filter marked for `/`, and "no decision matches" when nothing does.
+      - `divergence.ts`: the known divergences, shared with Command.
+      - Queries: `useBridge`, `useAccount`, `useLimits` (keyed under `status`, since it reads the runner's risk). A `status` event also refreshes the account.
+    - **Found by the e2e tests and fixed: a saved theme was lost on every reload.** The boot script set `data-theme`, then React threw away the server's HTML, because the top bar's clock and ages were rendered at build time and differed in the browser. Rendering from scratch reset `<html>`'s attributes. `useNow` is now null until mounted, so the clock and ages render a dash first and their time once mounted. The theme menu also re-applies the saved theme on mount. An e2e test now fails on any hydration error on `/` or `/hands`.
+    - **Tests:**
+      - `npm run verify` passes all 5 steps: 305 tests, 18 of them new for Hands, plus the re-applied theme. Hands is 158 KB.
+      - `npm run e2e` passes 21: the theme across a reload, and no hydration error.
+    - **Seen by eye:** the scratch root with an account, a split trade with break-even moved, and four bridge decisions.
+  - **Validates: Requirements 9.1-9.5, 16.1**
 
 - [ ] 479. Pause and the kill switch in the Console (Requirement 10)
   - **RED:**
