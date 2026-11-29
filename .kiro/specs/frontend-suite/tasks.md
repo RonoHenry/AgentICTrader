@@ -211,7 +211,7 @@
     - **Not run:** the command against a real terminal. It would read the MT5 terminal and write the live status. That run is the trader's, with the demo checks (live-execution 461, 468).
   - **Validates: Requirements 10.1, 10.2, 10.4, 10.5, 10.7**
 
-- [ ] 476. The API's hands and controls (Requirements 9, 10, 20.4)
+- [x] 476. The API's hands and controls (Requirements 9, 10, 20.4)
   - **RED** (`test_console_api_hands.py`, fixtures written by `MT5Ledger`, `LiveAccount` and `BrokerBridge`):
     - The bridge's decisions, newest first.
     - The ledger's trades with their tickets, break-even state and results.
@@ -221,7 +221,32 @@
     - `GET /api/control`: the mode from the acknowledgement, and PENDING while the request's `seq` is past it.
     - The status model gains `login_tail`, `version` and `control`. The stream watches `te_control_ack.json` under the `control` topic.
   - **GREEN:** `routes/hands.py`, `routes/control.py`, the audit writer.
-  - **Validates: Requirements 9.1-9.5, 10.4, 10.5, 10.8, 20.4**
+  - **Done 2026-11-29.**
+    - **Hands** (`console_api/routes/hands.py`):
+      - `/api/hands/bridge`: the decisions, newest first.
+      - `/api/hands/ledger`: the broker's trades with tickets, split, break-even and their divergence, plus `paper_only` (paper trades the bridge REFUSED or MISSED).
+      - `/api/hands/account`: balance, equity, the first balance, drawdowns and the budget. `algo_backtester.account` loads MetaTrader5 and takes about 5 s to import, so the API reads the saved state itself; a test pins the drawdowns to `LiveAccount`'s own.
+      - `/api/hands/limits`: from `services.risk_engine.main`, imported lazily.
+    - **Divergence** (`console_api/divergence.py`, pure functions):
+      - NO_PAPER;
+      - DIRECTION;
+      - FILL, against the spread the paper replay used (risk ÷ risk_spreads);
+      - EXIT: one side closed and the other open, or a TIME or CHECK exit the broker didn't follow.
+    - **Controls** (`routes/control.py`):
+      - `GET /api/control`: the acknowledged mode, the pending request, the last request and the acknowledgement.
+      - `POST /api/control` writes through `thesis_engine.control.Control.send` (seq one past both files, written then renamed), never the acknowledgement. A malformed body is a 422; the guard applies.
+      - **Safety rule:** while a request is pending, only a KILL may replace it. A PAUSE or RESUME gets 409 PENDING, so a quick Resume can never cancel a Kill the runner hasn't read.
+      - Every request, sent or refused, is appended to `console_audit.jsonl`.
+    - **Also:**
+      - `status.json` carries `risk_per_trade` (`Runner(risk=...)`; main passes `--risk` with a broker). `RunnerStatus` models `login_tail`, `version`, `pid`, `control` and `risk_per_trade`.
+      - The stream watches `te_control_ack.json` under `control`.
+      - The top bar shows the masked login, `MT5 ••4821` (Requirement 1.2).
+    - **Found:** the ledger records how a trade closed but not its exit price or profit. A closed trade's `result_r` and `result_money` are null with `result_note` until task 497.
+    - **Tests:**
+      - `test_console_api_hands.py` (22). Fixtures are written by `MT5Ledger`, `LiveAccount`, `BrokerBridge`, the machine's `Journal` and `Control`.
+      - The API, runner and control suites: 138 pass.
+      - `npm run verify` passes all 5 steps (265 tests); `npm run e2e` passes 14.
+  - **Validates: Requirements 9.1-9.5, 10.4, 10.5, 10.8, 20.4, 1.2**
 
 - [ ] 477. Command (Requirement 4)
   - **RED:**
@@ -418,6 +443,14 @@
     - The keyboard-only paths: a call saved, a kill pressed.
   - **Fixes:** whatever these find, each with its test.
   - **Validates: Requirements 18.1-18.5, 19.1-19.5**
+
+- [ ] 497. The ledger records each close's price and profit (Requirement 9.2; found in task 476)
+  - When `MT5BrokerAdapter.sync` sees a trade gone from the terminal, it reads the closing deals (`history_deals_get` by position) and records `exit_price` and `profit` in the ledger, per ticket and summed for a split trade.
+  - **RED:** on the patched `mt5` module, as `test_live_execution_mt5.py` does:
+    - a stop, a target, a manual close and a split trade each record their exit and profit;
+    - a ledger from before stays readable.
+  - **GREEN:** `agent/brokers/mt5.py` (`_sync_trade`). The API's `result_r` and `result_money` fill in with no change of their own.
+  - **Validates: Requirement 9.2**
 
 - [ ] 496. The trader's review **(user action: watch the demo week in the Console)**
   - The trader runs the Console beside `thesis_engine live --broker mt5` on the Exness demo (live-execution 468). Each change asked for becomes a task here.

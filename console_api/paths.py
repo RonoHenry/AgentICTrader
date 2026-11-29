@@ -50,8 +50,13 @@ class Paths:
 
     @property
     def control(self) -> Path:
-        """Pause and the kill switch: the Console writes the request, the runner its acknowledgement (task 475)."""
+        """Pause and the kill switch: the Console's request (``thesis_engine.control.REQUEST_FILE``)."""
         return self.data_live / "te_control.json"
+
+    @property
+    def control_ack(self) -> Path:
+        """The runner's acknowledgement of the last request it acted on (``thesis_engine.control.ACK_FILE``)."""
+        return self.data_live / "te_control_ack.json"
 
     @property
     def audit(self) -> Path:

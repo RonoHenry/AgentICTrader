@@ -85,10 +85,26 @@ class Control:
         ack = self.ack()
         return int(ack.get("seq", 0)) if ack else 0
 
+    def request(self) -> Optional[dict]:
+        """The latest request, whether or not it was acted on."""
+        return _read(self.request_path)
+
     def pending(self) -> Optional[dict]:
-        request = _read(self.request_path)
+        request = self.request()
         if request is None or not isinstance(request.get("seq"), int) or request["seq"] <= self.seq:
             return None
+        return request
+
+    def send(self, action: str, note: Optional[str] = None, by: str = "console") -> dict:
+        """Write a request: the Console API's side (frontend-suite task 476), never the runner's. Its ``seq`` is one
+        past both files', so it is pending until the runner acknowledges it. Written, then renamed."""
+        last = self.request()
+        seq = max(int(last.get("seq", 0)) if last else 0, self.seq) + 1
+        request = {"seq": seq, "action": action, "at": self.now().isoformat(), "by": by, "note": note}
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.request_path.with_name(self.request_path.name + ".tmp")
+        tmp.write_text(json.dumps(request, indent=1), encoding="utf-8")
+        os.replace(tmp, self.request_path)
         return request
 
     def acknowledge(self, ack: dict) -> None:

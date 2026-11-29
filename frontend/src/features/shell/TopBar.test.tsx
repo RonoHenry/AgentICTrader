@@ -87,6 +87,13 @@ describe('the side, the broker and the clock', () => {
     await waitFor(() => expect(screen.getByTestId('broker')).toHaveTextContent(/paper/i))
   })
 
+  it('masks the MT5 login to its last four digits', async () => {
+    meta(); status({ ...okStatus, data: { ...okStatus.data!, login_tail: '4821' } })
+    bar()
+    await waitFor(() => expect(screen.getByTestId('broker')).toHaveTextContent('MT5 ••4821'))
+    expect(screen.getByTestId('broker')).toHaveAccessibleName(/login ending 4821/)
+  })
+
   it('shows the NY clock, the trading day and the engine\'s window', async () => {
     meta(); status(okStatus)
     bar()

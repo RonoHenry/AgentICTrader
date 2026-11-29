@@ -313,12 +313,12 @@ def test_the_runner_obeys_a_pending_control_first_and_its_status_says_so(walk, t
     control = Control(root, clock=lambda: NOW)
     request(root, 1, "PAUSE")
     runner = Runner(_bars(walk), calls=tmp_path / "none.json", out=tmp_path / "out", control=control, every=60,
-                    broker="mt5", login_tail="4821")
+                    broker="mt5", login_tail="4821", risk=0.01)
     runner.cycle(datetime(2022, 2, 8, 15, 30, tzinfo=UTC))
     status = json.loads((tmp_path / "out" / "status.json").read_text(encoding="utf-8"))
     assert status["control"] == {"mode": "PAUSED", "seq": 1}
     assert (status["every"], status["broker"], status["login_tail"], status["version"]) == (60, "mt5", "4821", "v1")
-    assert isinstance(status["pid"], int)
+    assert isinstance(status["pid"], int) and status["risk_per_trade"] == 0.01
     assert not list((tmp_path / "out").glob("*.tmp"))          # written, then renamed
 
 

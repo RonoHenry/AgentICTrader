@@ -35,7 +35,7 @@ router = APIRouter(tags=["stream"])
 def watched(paths: Paths) -> Dict[Path, str]:
     """Each watched file and its topic (design.md "The stream")."""
     files = {paths.status: "status", paths.bridge: "bridge", paths.ledger: "ledger", paths.account: "account",
-             paths.control: "control", paths.calls: "calls"}
+             paths.control: "control", paths.control_ack: "control", paths.calls: "calls"}
     files.update({paths.journal(market): f"journal:{market}" for market in MARKETS})
     return files
 
