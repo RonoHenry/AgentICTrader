@@ -3,7 +3,8 @@
  * screen shows it. Fixtures exist only in tests (frontend-suite Requirement 2.2): the numbers are made up.
  */
 import type {
-  CalendarDay, CalendarEnvelope, ControlEnvelope, LedgerEnvelope, MetaEnvelope, StatusEnvelope,
+  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, ControlEnvelope, LedgerEnvelope, LimitsEnvelope, MetaEnvelope,
+  StatusEnvelope,
 } from '@/api/client'
 
 export const okStatus: StatusEnvelope = {
@@ -128,4 +129,39 @@ export const okControl: ControlEnvelope = {
     ack: { seq: 1, action: 'KILL', at: '2026-12-01T14:02:14Z', mode: 'HALTED',
            closed: [{ trade_id: '555', ticket: '555', market: 'XAUUSD', error: null }], cancelled: [], failed: [], error: null },
   },
+}
+
+export const okBridge: BridgeEnvelope = {
+  state: 'OK',
+  as_of: '2026-12-01T13:55:00Z',
+  source: 'data/live/te_bridge.json',
+  age_s: 600,
+  error: null,
+  data: [
+    { order_id: 'o3', market: 'EURUSD', event: 'MISSED', reason: 'STALE', detail: 'placed 2026-12-01T13:15:00+00:00',
+      trade_id: null, at: '2026-12-01T13:55:00Z', followed: null },
+    { order_id: 'o2', market: 'XAUUSD', event: 'REFUSED', reason: 'IN_TRADE', detail: '555 is open', trade_id: null,
+      at: '2026-12-01T13:45:00Z', followed: null },
+    { order_id: 'o1', market: 'XAUUSD', event: 'SENT', reason: null, detail: null, trade_id: '555',
+      at: '2026-12-01T13:35:00Z', followed: null },
+  ],
+}
+
+export const okAccount: AccountEnvelope = {
+  state: 'OK',
+  as_of: '2026-12-01T14:02:00Z',
+  source: 'data/live/te_mt5_account.json',
+  age_s: 11,
+  error: null,
+  data: { balance: 9950, equity: 9890, first_balance: 10000, open_trades: 1, daily_dd_pct: 1.1, weekly_dd_pct: 1.1,
+          risk_per_trade: 0.01, budget: 100 },
+}
+
+export const okLimits: LimitsEnvelope = {
+  state: 'OK',
+  as_of: '2026-12-01T14:02:11Z',
+  source: 'services.risk_engine.main',
+  age_s: 0,
+  error: null,
+  data: { daily_dd_pct: 3, weekly_dd_pct: 6, max_open_trades: 3, one_per_market: true, risk_per_trade: 0.01 },
 }

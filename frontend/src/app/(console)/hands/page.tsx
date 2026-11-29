@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/features/shell/ScreenPlaceholder'
+import { HandsScreen } from '@/features/hands/HandsScreen'
 
 export default function Page() {
-  return <ScreenPlaceholder screen="hands" />
+  return <HandsScreen />
 }
