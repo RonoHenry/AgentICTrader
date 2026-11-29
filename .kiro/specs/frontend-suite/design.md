@@ -245,7 +245,7 @@ useBridge() = useQuery({queryKey:['bridge'], queryFn: GET /api/hands/bridge})  â
 
 ## The design system
 
-The tokens are the mock's (`data/research/ui_preview/styles.css`), with their names kept so the mock and the Console read the same. They are checked by test: every text token against every surface token, in each theme (Requirement 18.1). The dimmest text (`--ink-3`) is about 5:1 on its panel in all three themes.
+The tokens are the mock's (`data/research/ui_preview/styles.css`), with their names kept so the mock and the Console read the same. `tokens.test.ts` checks them in each theme: every text token at 4.5:1 and every interface token at 3:1 on every surface (Requirement 18.1). The mock's palette failed in 39 places, mostly on the raised surfaces and all of Solarized's accents. Each failing colour was shifted in lightness along its own hue, just far enough to pass (task 473); the table holds the values that pass.
 
 ### Colour tokens
 
@@ -253,14 +253,16 @@ The tokens are the mock's (`data/research/ui_preview/styles.css`), with their na
 |---|---|---|---|---|
 | `--ground` | #0B111B | #F3F5F9 | #00212B | the page |
 | `--panel` / `-2` / `-3` | #111927 / #172133 / #1F2B42 | #FFFFFF / #F2F5FA / #E6EBF3 | #002B36 / #073642 / #0E4352 | surfaces, raised, selected |
-| `--line` / `-2` | #223049 / #31425F | #DCE2EC / #C4CDDB | #0D3F4B / #24535F | borders, dividers |
-| `--ink` / `-2` / `-3` | #E7ECF4 / #A9B4C7 / #7D8AA1 | #121A2A / #3C4A61 / #5A6880 | #EEE8D5 / #93A1A1 / #839496 | text: primary, secondary, tertiary |
-| `--long` | #3B8BDA | #0B6BCB | #268BD2 | long side, bullish call |
-| `--short` | #DD6F2C | #B8500F | #CB4B16 | short side, bearish call |
-| `--agent` | #CC58B8 | #B0279A | #D33682 | the machine's own marks and voice |
-| `--warn` | #E8B949 | #8A5A00 | #B58900 | STALE, pending, near a limit |
-| `--crit` | #F25A5A | #C42B2B | #DC322F | HALTED, kill, UNREADABLE, OFFLINE |
-| `--*-soft` | the same at 9-18% | | | fills behind tags and flashes |
+| `--line` / `-2` | #223049 / #31425F | #DCE2EC / #C4CDDB | #0D3F4B / #24535F | dividers only (decorative: no contrast rule) |
+| `--edge` | #6B7A94 | #717E93 | #6A969E | a control's border, 3:1 on every surface |
+| `--focus` | #7FB2EA | #0B68C6 | #6CA8E0 | the focus ring, 3:1 on every surface |
+| `--ink` / `-2` / `-3` | #E7ECF4 / #A9B4C7 / #8793A8 | #121A2A / #3C4A61 / #5A6880 | #EEE8D5 / #B4BFBF / #9FACAD | text: primary, secondary, tertiary |
+| `--long` | #4E96DE | #0B68C6 | #66B0E3 | long side, bullish call |
+| `--short` | #DF7637 | #AF4C0E | #EF916A | short side, bearish call |
+| `--agent` | #D36FC2 | #B0279A | #E68EB9 | the machine's own marks and voice |
+| `--warn` | #E8B949 | #8A5A00 | #D6A200 | STALE, pending, near a limit |
+| `--crit` | #F36363 | #C42B2B | #EC8F8D | HALTED, kill, UNREADABLE, OFFLINE |
+| `--*-soft` | the same at 9-16% | | | fills behind a tag's `--ink` text (4.5:1 over every surface) |
 
 - **Profit and loss.** Shown in ink with a sign, never in the side's colours. +1.23R and âˆ’1.00R are told apart by their sign and weight, so a short that won is never painted as "red".
 - **The chart.** The TradingView chart scope (`[data-chart="tv"]`: white, #089981 up, #000000 down) overrides the tokens inside the chart only, as in the mock.
@@ -269,7 +271,7 @@ The tokens are the mock's (`data/research/ui_preview/styles.css`), with their na
 
 | Token | Value |
 |---|---|
-| Families | `--f-ui` Inter; `--f-num` JetBrains Mono (`font-variant-numeric: tabular-nums`); `--f-voice` Newsreader |
+| Families | `--f-ui` Inter; `--f-num` JetBrains Mono (`font-variant-numeric: tabular-nums`); `--f-voice` Newsreader. Self-hosted with `next/font/local` from the pinned @fontsource-variable packages (OFL 1.1): no network at build time, no call to Google |
 | Scale | 11 (labels, uppercase +0.04em), 12 (secondary), **13 (base)**, 15 (panel titles), 18 (screen titles), 24 (key figures); line height 1.45 |
 | Space | a 4 px grid: 4, 8, 12, 16, 24, 32 |
 | Radius | 6 (controls), 8 (panels) |

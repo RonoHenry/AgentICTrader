@@ -93,7 +93,7 @@
       - The lint has two warnings, both in old code (an `<img>` without alt). They go with task 481.
   - **Validates: Requirements 21.3, 22.3-22.5**
 
-- [ ] 473. The design system (Requirements 17, 18)
+- [x] 473. The design system (Requirements 17, 18)
   - **RED:**
     - The token contrast test: every text token against every surface, in Dark, Light and Solarized Dark, at least 4.5:1, and the interface tokens at least 3:1.
     - Each primitive in each of its states (design.md "Primitives"), with an axe check. `SideTag` always carries ▲/▼ and a word. `R` is signed with two decimals. `Price` uses the instrument's digits.
@@ -102,7 +102,31 @@
     - `next/font` for Inter, JetBrains Mono and Newsreader.
     - The primitives: Panel, Provenance, SideTag, StateChip, DecisionTag, R, Price, Money, Age, Meter, CIBar, DataTable, Timeline, Dialog, Tag, Kbd, Toast.
     - `/design`, development only.
-  - **Validates: Requirements 17.1-17.5, 18.1, 18.3, 18.5**
+  - **Done 2026-11-29.**
+    - **Tokens:**
+      - `src/ds/tokens.css` is the one definition: dark (default), light (also the system default under a light preference), Solarized Dark and the TradingView chart scope. A `data-theme` on any element scopes a theme. `src/ds/tokens.ts` names their roles.
+      - `tokens.test.ts` parses the CSS and checks every theme: text at 4.5:1 and interface parts at 3:1 on every surface, a tag's `--ink` on each soft fill, and the candles at 3:1.
+      - The mock's palette failed in 39 places. Each colour was shifted in lightness along its own hue, just enough to pass: Dark's raised surfaces, Light's long and short, and all of Solarized's accents and secondary text. The values are in design.md.
+      - `--edge` (control borders) and `--focus` (the global `:focus-visible` ring) are new; `--line` stays a decorative divider.
+    - **Fonts:** `next/font/google` waited more than 10 min at build on this connection (Google Fonts answered 229 bytes in 6 s). `src/app/fonts.ts` uses `next/font/local` on the pinned @fontsource-variable packages instead (Inter, JetBrains Mono, Newsreader 5.3.0, OFL 1.1, dev dependencies): no network at build and no call to Google.
+    - **Primitives** (`src/ds/`, 14 modules plus `index.ts`):
+      - Panel: renders the six states itself, and goes OFFLINE after 10 s, which covers Requirement 3.2 here, ahead of task 474.
+      - Provenance, SideTag, StateChip (with the stage pips), DecisionTag, Tag, Kbd.
+      - R, Price, Money, Age (live), Meter (`role="meter"`), CIBar (estimate, interval and n; "no better than" when the interval crosses a null; no number under the minimum n).
+      - DataTable: sort, keyboard rows, virtualised past 500 with @tanstack/react-virtual 3.14.26, falling back to its height in a box not laid out yet.
+      - Timeline, Dialog (focus trap, Escape, focus returned), ToastRegion (polite and assertive).
+      - `src/lib/format.ts`, `src/lib/time.ts` (`formatNy`) and `src/lib/useNow.ts`.
+    - **The style guide:** `src/features/design/StyleGuide.tsx`, every primitive in its states in each theme. It is served at `/design` from `app/design/page.dev.tsx`; `next.config.ts` adds `dev.tsx` to `pageExtensions` only under `next dev`, so no production build has the route or its samples.
+    - **Layout:**
+      - The root layout carries only the fonts and the tokens.
+      - The old pages moved into `app/(legacy)/` with their sidebar layout, at the same URLs.
+      - `globals.css` lost its old body rule, and Tailwind maps the tokens, faces, type scale, radii and the shadow.
+    - **Found and fixed:** `vitest.setup.ts` replaced `window.SVGElement` (a Recharts stub), so no real `<svg>` passed jest-dom's checks. It now stubs only the two methods Recharts calls. Also, `verify` now clears every build folder's route types, since the e2e build still held the old page paths.
+    - **Results:**
+      - `npm run verify` passed all 5 steps in 64 s: 214 tests, of which 120 are new.
+      - `npm run e2e` passed 6: there is no `/design` in production, the three faces load, and with no theme set the system preference picks dark or light.
+      - Under `next dev` on a scratch port (3198, the e2e build folder), `/design` served 200. Screenshots of the three themes were checked by eye.
+  - **Validates: Requirements 17.1-17.5, 18.1, 18.3, 18.5, 3.2**
 
 - [ ] 474. The shell (Requirements 1, 3, 5.2-5.3)
   - **RED:**

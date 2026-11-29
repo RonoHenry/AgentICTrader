@@ -2,15 +2,16 @@
  * npm run verify: what "done" means for a frontend task (frontend-suite Requirement 22.5). The type check, the lint,
  * the tests, the production build and its bundle budget, in that order, stopping at the first that fails.
  *
- * The build goes to .next-verify, so it never overwrites a dev server's .next. Its route types from the last build
- * are cleared first: a page removed since would leave types the type check fails on. Next's telemetry is off.
+ * The build goes to .next-verify, so it never overwrites a dev server's .next. Every build folder's route types are
+ * cleared first: a page moved or removed since a build leaves types the type check fails on, and Next writes them
+ * again at its next build or dev compile. Next's telemetry is off.
  */
 import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 
 const DIST = '.next-verify'
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: '1', NEXT_DIST_DIR: DIST }
-rmSync(`${DIST}/types`, { recursive: true, force: true })
+for (const dist of ['.next', DIST, '.next-e2e']) rmSync(`${dist}/types`, { recursive: true, force: true })
 const steps = [
   ['types', 'npx', ['tsc', '--noEmit']],
   ['lint', 'npx', ['next', 'lint']],

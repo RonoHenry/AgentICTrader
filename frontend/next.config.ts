@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   // npm run verify and the e2e tests build into their own folders, so neither overwrites a dev server's .next.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
+  // A `page.dev.tsx` (the style guide at /design) is a page under `next dev` only: no production build has the route
+  // or its made-up samples (Requirements 2.2, 17.5).
+  pageExtensions: process.env.NODE_ENV === 'development' ? ['dev.tsx', 'tsx', 'ts', 'jsx', 'js'] : ['tsx', 'ts', 'jsx', 'js'],
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }]
   },

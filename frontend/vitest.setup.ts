@@ -63,8 +63,11 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href, className, ...props }, children),
 }))
 
-// Recharts uses SVGElement.getTotalLength — stub it for jsdom
-if (typeof window !== 'undefined') {
+// Recharts calls SVG measuring methods jsdom lacks: stub them on the real SVGElement. (Replacing SVGElement itself, as
+// this file once did, made every real <svg> fail jest-dom's element checks.)
+if (typeof window !== 'undefined' && window.SVGElement) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ;(window as any).SVGElement = class SVGElement extends HTMLElement {}
+  const svg = window.SVGElement.prototype as any
+  svg.getTotalLength ??= () => 0
+  svg.getBBox ??= () => ({ x: 0, y: 0, width: 0, height: 0 })
 }

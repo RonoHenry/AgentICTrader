@@ -1,0 +1,101 @@
+/*
+ * The Console's design tokens (frontend-suite Requirement 17.1, design.md "The design system"): every colour, face,
+ * and the chart's palette, once per theme. Names follow the end-product mock (data/research/ui_preview/styles.css).
+ * Components use them only through Tailwind (tailwind.config.ts) or var(--name); no component holds a raw colour.
+ *
+ * Themes: dark (the default), light, and Solarized Dark. With no data-theme the system's preference picks dark or
+ * light. A data-theme on any element scopes a theme to it (the style guide shows them side by side). The TradingView
+ * chart's palette is scoped to [data-chart="tv"], so the chart stays white under every theme.
+ *
+ * tokens.test.ts checks each theme: text at 4.5:1 and interface parts at 3:1 on every surface (Requirement 18.1).
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0B111B; --panel: #111927; --panel-2: #172133; --panel-3: #1F2B42;
+  --line: #223049; --line-2: #31425F; --edge: #6B7A94; --focus: #7FB2EA;
+  --ink: #E7ECF4; --ink-2: #A9B4C7; --ink-3: #8793A8;
+  --long: #4E96DE; --short: #DF7637; --agent: #D36FC2; --warn: #E8B949; --crit: #F36363;
+  --long-soft: rgba(78, 150, 222, .16); --short-soft: rgba(223, 118, 55, .16); --agent-soft: rgba(211, 111, 194, .15);
+  --warn-soft: rgba(232, 185, 73, .13); --crit-soft: rgba(243, 99, 99, .14);
+  --c-up: #E7ECF4; --c-up-b: #E7ECF4; --c-dn: #5A6780; --c-dn-b: #5A6780;
+  --kz: rgba(169, 180, 199, .055); --grid: rgba(125, 138, 161, .09);
+  --scrim: rgba(4, 7, 12, .66); --shadow: 0 14px 40px rgba(0, 0, 0, .5);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --ground: #F3F5F9; --panel: #FFFFFF; --panel-2: #F2F5FA; --panel-3: #E6EBF3;
+    --line: #DCE2EC; --line-2: #C4CDDB; --edge: #717E93; --focus: #0B68C6;
+    --ink: #121A2A; --ink-2: #3C4A61; --ink-3: #5A6880;
+    --long: #0B68C6; --short: #AF4C0E; --agent: #B0279A; --warn: #8A5A00; --crit: #C42B2B;
+    --long-soft: rgba(11, 104, 198, .10); --short-soft: rgba(175, 76, 14, .10); --agent-soft: rgba(176, 39, 154, .09);
+    --warn-soft: rgba(138, 90, 0, .10); --crit-soft: rgba(196, 43, 43, .09);
+    --c-up: #FFFFFF; --c-up-b: #121A2A; --c-dn: #121A2A; --c-dn-b: #121A2A;
+    --kz: rgba(18, 26, 42, .045); --grid: rgba(18, 26, 42, .06);
+    --scrim: rgba(18, 26, 42, .38); --shadow: 0 14px 40px rgba(18, 26, 42, .16);
+  }
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ground: #F3F5F9; --panel: #FFFFFF; --panel-2: #F2F5FA; --panel-3: #E6EBF3;
+  --line: #DCE2EC; --line-2: #C4CDDB; --edge: #717E93; --focus: #0B68C6;
+  --ink: #121A2A; --ink-2: #3C4A61; --ink-3: #5A6880;
+  --long: #0B68C6; --short: #AF4C0E; --agent: #B0279A; --warn: #8A5A00; --crit: #C42B2B;
+  --long-soft: rgba(11, 104, 198, .10); --short-soft: rgba(175, 76, 14, .10); --agent-soft: rgba(176, 39, 154, .09);
+  --warn-soft: rgba(138, 90, 0, .10); --crit-soft: rgba(196, 43, 43, .09);
+  --c-up: #FFFFFF; --c-up-b: #121A2A; --c-dn: #121A2A; --c-dn-b: #121A2A;
+  --kz: rgba(18, 26, 42, .045); --grid: rgba(18, 26, 42, .06);
+  --scrim: rgba(18, 26, 42, .38); --shadow: 0 14px 40px rgba(18, 26, 42, .16);
+}
+
+/* Solarized Dark (Ethan Schoonover's palette): base03/base02 grounds and base2 text. Its accents and base0/base1 are
+   lightened along their own hues until they read at 4.5:1 on every surface; the originals are mid-tones that don't. */
+[data-theme="solarized"] {
+  color-scheme: dark;
+  --ground: #00212B; --panel: #002B36; --panel-2: #073642; --panel-3: #0E4352;
+  --line: #0D3F4B; --line-2: #24535F; --edge: #6A969E; --focus: #6CA8E0;
+  --ink: #EEE8D5; --ink-2: #B4BFBF; --ink-3: #9FACAD;
+  --long: #66B0E3; --short: #EF916A; --agent: #E68EB9; --warn: #D6A200; --crit: #EC8F8D;
+  --long-soft: rgba(102, 176, 227, .16); --short-soft: rgba(239, 145, 106, .16); --agent-soft: rgba(230, 142, 185, .15);
+  --warn-soft: rgba(214, 162, 0, .14); --crit-soft: rgba(236, 143, 141, .14);
+  --c-up: #EEE8D5; --c-up-b: #EEE8D5; --c-dn: #5D757C; --c-dn-b: #5D757C;
+  --kz: rgba(147, 161, 161, .06); --grid: rgba(131, 148, 150, .10);
+  --scrim: rgba(0, 20, 26, .7); --shadow: 0 14px 40px rgba(0, 0, 0, .5);
+}
+
+/* The TradingView chart: white, green up, black down, under every app theme (Requirement 6.7). */
+[data-chart="tv"] {
+  color-scheme: light;
+  --panel: #FFFFFF; --panel-2: #F0F3FA; --line: #E0E3EB; --line-2: #D1D4DC; --edge: #6A6D78; --focus: #0B68C6;
+  --ink: #131722; --ink-2: #434651; --ink-3: #6B6D77;
+  --long: #0B68C6; --short: #AF4C0E; --agent: #B0279A; --warn: #8A5A00; --crit: #C42B2B;
+  --long-soft: rgba(11, 104, 198, .10); --short-soft: rgba(175, 76, 14, .10); --agent-soft: rgba(176, 39, 154, .09);
+  --warn-soft: rgba(138, 90, 0, .10); --crit-soft: rgba(196, 43, 43, .09);
+  --c-up: #089981; --c-up-b: #089981; --c-dn: #000000; --c-dn-b: #000000;
+  --kz: rgba(19, 23, 34, .035); --grid: #F0F3FA;
+}
+
+/* The faces: next/font sets --font-inter, --font-mono and --font-voice on <html> (app/layout.tsx). */
+:root {
+  --f-ui: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --f-num: var(--font-mono, "JetBrains Mono"), ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --f-voice: var(--font-voice, "Newsreader"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+/* A visible focus ring on everything the keyboard reaches (Requirement 18.1): --focus is 3:1 on every surface. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Motion stops for those who ask (Requirement 18.3). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
