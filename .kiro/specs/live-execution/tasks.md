@@ -122,8 +122,13 @@
     - Tests: `test_thesis_engine_broker.py` (8 more).
   - **Validates: Requirements 13.1-13.3**
 
-- [ ] 466. The runner and the command (Requirements 12.1, 14)
+- [x] 466. The runner and the command (Requirements 12.1, 14)
   - `Runner(bridge=...)`: the per-cycle sync and the status side by side. `python -m thesis_engine live --broker mt5 --source ... --risk ...`.
+  - **Done 2026-11-29.**
+    - `Runner(bridge, before_cycle, broker_trade)`: each row has `broker` (its events) and `broker_trade` beside the paper `trades`; `status.json` has `broker_sync`.
+    - `thesis_engine.live.mt5_hands(profile, risk, every)` builds the adapter on the profile: its symbols, specs and server clock, magic 990002, `data/live/te_mt5_ledger.json`. It also builds the LiveAccount (`te_mt5_account.json`, budget `--risk`) and the bridge (`te_bridge.json`, lag every + 2 min).
+    - The command takes `--broker mt5 --source --risk --profile`.
+    - Tests: `test_thesis_engine_broker.py` (5 more); `test_thesis_engine_live.py` unchanged.
   - **Validates: Requirement 14.1**
 
 - [ ] 467. A dry run on recorded bars

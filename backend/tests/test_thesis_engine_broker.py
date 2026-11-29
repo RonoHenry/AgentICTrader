@@ -268,3 +268,89 @@ class TestTheMachinesExits:
         broker.close_position.side_effect = None
         events = bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")]))   # the next cycle retries
         assert [(e["event"], e["reason"]) for e in events] == [("CLOSED", "TIME")]
+
+
+# ── the runner and the command (task 466, Requirements 12.1, 14) ──────────
+
+class TestTheRunnerWithTheBridge:
+    def test_each_cycle_syncs_then_copies_each_live_market_and_records_both(self, walk, tmp_path):
+        theses, name, validated = theses_source(f"FILE:{_thesis_file(walk, tmp_path)}")
+        bridge = MagicMock()
+        bridge.step.return_value = [{"event": "SENT", "reason": None, "market": "EURUSD", "order_id": "o1",
+                                     "trade_id": "555"}]
+        order = []
+        runner = Runner(fake(walk, []), out=tmp_path / "out", theses=theses, source=name, validated=validated,
+                        bridge=bridge, before_cycle=lambda: order.append("sync") or [{"event": "FILLED",
+                                                                                     "instrument": "EURUSD"}],
+                        broker_trade=lambda market: {"trade_id": "555", "status": "OPEN"} if market == "EURUSD"
+                        else None)
+        now = datetime(2022, 2, 8, 15, 30, tzinfo=UTC)
+        rows = {r["market"]: r for r in runner.cycle(now)}
+        assert order == ["sync"]
+        [(args, kwargs)] = [(c.args, c.kwargs) for c in bridge.step.call_args_list]
+        assert args[0] == "EURUSD" and isinstance(args[1], Journal) and args[2] == now
+        assert rows["EURUSD"]["broker"] == [("SENT", None, "o1", "555")]
+        assert rows["EURUSD"]["broker_trade"] == {"trade_id": "555", "status": "OPEN"}
+        assert "trades" in rows["EURUSD"]                                     # the paper trades beside it
+        status = json.loads((tmp_path / "out" / "status.json").read_text(encoding="utf-8"))
+        assert status["broker_sync"] == [{"event": "FILLED", "instrument": "EURUSD"}]
+
+    def test_without_a_bridge_nothing_changes(self, walk, tmp_path):
+        rows = Runner(fake(walk, []), calls=tmp_path / "c.json", out=tmp_path / "out").cycle(
+            datetime(2022, 2, 8, 15, 30, tzinfo=UTC))
+        assert all("broker" not in r for r in rows)
+
+
+class TestTheHandsOnMT5:
+    def test_the_adapter_runs_on_the_profile_with_its_own_files_and_magic(self, tmp_path, monkeypatch):
+        import thesis_engine.live as live
+
+        monkeypatch.setattr("agent.broker_profiles.BrokerProfile.credentials",
+                            lambda self, getenv=None: {"login": "123", "password": "x", "server": "Demo"})
+        with patch_adapter() as adapter_cls:
+            bridge, before_cycle, broker_trade = live.mt5_hands("exness-standard-swapfree", risk=0.01, every=60,
+                                                                root=tmp_path)
+        kwargs = adapter_cls.call_args.kwargs
+        assert kwargs["login"] == 123 and kwargs["magic"] == 990002
+        assert kwargs["ledger_path"] == tmp_path / "te_mt5_ledger.json"
+        assert kwargs["symbol_of"]("US100") == "USTECm" and kwargs["server_clock"] is not None
+        assert kwargs["specs"] is not None and kwargs.get("partial_r", 0.0) == 0.0
+        assert bridge.max_lag == timedelta(seconds=60) + timedelta(minutes=2)
+        assert bridge._path == tmp_path / "te_bridge.json"
+
+    def test_before_each_cycle_the_ledger_and_the_account_are_synced(self, tmp_path, monkeypatch):
+        import thesis_engine.live as live
+
+        monkeypatch.setattr("agent.broker_profiles.BrokerProfile.credentials",
+                            lambda self, getenv=None: {"login": "123", "password": "x", "server": "Demo"})
+        with patch_adapter() as adapter_cls:
+            adapter = adapter_cls.return_value
+            adapter.sync.return_value = [{"event": "CLOSED"}]
+            adapter.account_snapshot.return_value = (10_000.0, 9_900.0)
+            adapter.active_count.return_value = 1
+            bridge, before_cycle, broker_trade = live.mt5_hands("exness-standard-swapfree", risk=0.01, every=60,
+                                                                root=tmp_path)
+            assert before_cycle() == [{"event": "CLOSED"}]
+        exposure = json.loads(bridge.risk._redis.get("risk:exposure:thesis-engine"))
+        assert exposure["open_trades"] == 1 and exposure["daily_dd_pct"] == pytest.approx(1.0)
+
+
+def patch_adapter():
+    from unittest.mock import patch
+
+    return patch("thesis_engine.live.MT5BrokerAdapter")
+
+
+class TestTheCommand:
+    def test_live_takes_the_broker_the_source_and_the_risk(self, monkeypatch):
+        import sys
+
+        import thesis_engine.__main__ as cli
+
+        got = {}
+        monkeypatch.setattr("thesis_engine.live.main", lambda *a, **k: got.update(args=a, kwargs=k))
+        monkeypatch.setattr(sys, "argv", ["thesis_engine", "live", "--broker", "mt5", "--source", "FILE:x.json",
+                                          "--risk", "0.005", "--every", "60"])
+        cli.main()
+        assert got["kwargs"] == {"once": False, "every": 60, "broker": "mt5", "source": "FILE:x.json", "risk": 0.005,
+                                 "profile": "exness-standard-swapfree"}

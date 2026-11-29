@@ -50,15 +50,21 @@ def main() -> None:
     hu.add_argument("which", choices=("explore", "judge"), help="explore: the read windows, reported; judge: 2018-2020")
     sc = sub.add_parser("scenarios", help="the trader's own trades, each with the call they held")
     sc.add_argument("--snapshot", default="mt5-m1-2026-11")
-    lv = sub.add_parser("live", help="on the terminal's live bars with your /context calls, paper only")
+    lv = sub.add_parser("live", help="on the terminal's live bars: paper, or the broker with --broker mt5")
     lv.add_argument("--once", action="store_true", help="one cycle, then stop")
-    lv.add_argument("--every", type=int, default=300, help="seconds between cycles (default 300)")
+    lv.add_argument("--every", type=int, default=300, help="seconds between cycles (default 300; use 60 with a broker)")
+    lv.add_argument("--broker", choices=("mt5",), default=None,
+                    help="copy the machine's fresh intents to the MT5 terminal's account (live-execution part 2)")
+    lv.add_argument("--source", default="CALL", help="the side: CALL (your /context calls), FILE:<path> or NONE")
+    lv.add_argument("--risk", type=float, default=0.01, help="the share of the balance one trade risks (default 0.01)")
+    lv.add_argument("--profile", default="exness-standard-swapfree", help="the broker profile")
     args = p.parse_args()
     if args.cmd == "replay":
         _replay(args)
     elif args.cmd == "live":
         from thesis_engine.live import main as live
-        live(args.once, args.every)
+        live(once=args.once, every=args.every, broker=args.broker, source=args.source, risk=args.risk,
+             profile=args.profile)
     elif args.cmd == "hah":
         from thesis_engine.hah import main as hah
         hah()

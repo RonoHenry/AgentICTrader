@@ -7,10 +7,15 @@ a restart is a replay (Property 1), and each cycle's journal extends the last on
 shared fill model on the terminal's bars. Nothing is sent to the broker, and a market without a live call isn't
 read at all: with no thesis, the engine is FLAT.
 
-    python -m thesis_engine live [--once] [--every 300] [--source CALL|FILE:<path>|NONE]
+    python -m thesis_engine live [--once] [--every 300] [--source CALL|FILE:<path>|NONE] [--broker mt5 --risk 0.01]
 
 The side is a setting (live-execution Requirement 10): the trader's /context calls (CALL, the default), a thesis file
 (FILE: AlgoMindDIS's or the language model's, marked unvalidated) or none.
+
+With ``--broker mt5`` the machine still decides on paper, and the bridge (``thesis_engine.broker``) copies each fresh
+intent through the risk gate to the MT5 adapter and follows the machine's own exits (live-execution part 2). Each
+cycle first syncs the broker's ledger and the account. The status shows the paper trades and the broker's trade side
+by side. Its files are its own (``data/live/te_*``, magic 990002, LX-D11).
 """
 from __future__ import annotations
 
@@ -19,23 +24,27 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
+from agent.brokers.mt5 import MT5BrokerAdapter
 from agent.context_calls import CALLS_FILE
 from thesis_engine.replay import prepare, run
 from thesis_engine.settings import V1, Settings
 from thesis_engine.records import Thesis
 from thesis_engine.thesis import call_theses, file_theses
 
-__all__ = ["MARKETS", "Terminal", "Runner", "main", "theses_source"]
+__all__ = ["MARKETS", "Terminal", "Runner", "main", "mt5_hands", "theses_source"]
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "research" / "thesis_engine" / "live"
 MARKETS = ("XAUUSD", "EURUSD", "GBPUSD", "US100", "US500", "US30", "GER40", "UK100")
 WARMUP_DAYS = 150
 NY = "America/New_York"
+LIVE = REPO / "data" / "live"
+USER_ID = "thesis-engine"
+MAGIC = 990002                 # its own, beside run_live_agent's 990001 (LX-D11)
 
 
 def _ny(ns: Optional[int]) -> str:
@@ -97,6 +106,9 @@ class Runner:
     theses: Optional[Callable[[str], List[Thesis]]] = None     # the side's source; None: the trader's calls
     source: str = "CALL"
     validated: bool = True
+    bridge: Optional[Any] = None                               # thesis_engine.broker.BrokerBridge, or paper only
+    before_cycle: Optional[Callable[[], List[dict]]] = None    # the broker's and the account's sync
+    broker_trade: Optional[Callable[[str], Optional[dict]]] = None
     _m1: Dict[str, pd.DataFrame] = field(default_factory=dict)
     _seen: Dict[str, int] = field(default_factory=dict)
 
@@ -116,6 +128,7 @@ class Runner:
         """Each market's state now, with what changed since the last cycle."""
         now = now or datetime.now(timezone.utc)
         t = int(pd.Timestamp(now).value)
+        synced = self.before_cycle() if self.before_cycle is not None else []
         out = []
         for market in MARKETS:
             held = self.theses(market) if self.theses is not None else call_theses(market, self.calls)
@@ -131,15 +144,22 @@ class Runner:
             new = moves[self._seen.get(market, 0):]
             self._seen[market] = len(moves)
             last = moves[-1] if moves else None
-            out.append({"market": market, "state": last["to"] if last else "FLAT",
-                        "why": last["reason"] if last else "no move yet",
-                        "new": [(m["t"], m["frm"], m["to"], m["reason"]) for m in new],
-                        "trades": [{k: tr[k] for k in ("direction", "fill", "stop", "target", "reason", "net_r",
-                                                      "filled_at", "closed_at")} for tr in j.of("trade")],
-                        "theses": [(th.side, th.draw, th.protected, th.since, th.until) for th in theses]})
+            row = {"market": market, "state": last["to"] if last else "FLAT",
+                   "why": last["reason"] if last else "no move yet",
+                   "new": [(m["t"], m["frm"], m["to"], m["reason"]) for m in new],
+                   "trades": [{k: tr[k] for k in ("direction", "fill", "stop", "target", "reason", "net_r",
+                                                 "filled_at", "closed_at")} for tr in j.of("trade")],
+                   "theses": [(th.side, th.draw, th.protected, th.since, th.until) for th in theses]}
+            if self.bridge is not None:
+                # The broker copies the machine (live-execution Requirement 14): the paper trades above, the broker's here.
+                row["broker"] = [(e["event"], e.get("reason"), e.get("order_id"), e.get("trade_id"))
+                                 for e in self.bridge.step(market, j, now)]
+                row["broker_trade"] = self.broker_trade(market) if self.broker_trade is not None else None
+            out.append(row)
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "status.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), "source": self.source,
-                                                          "validated": self.validated, "markets": out},
+                                                          "validated": self.validated, "broker_sync": synced,
+                                                          "markets": out},
                                                          indent=1, default=str), encoding="utf-8")
         return out
 
@@ -150,15 +170,68 @@ def _print(rows: List[dict], first: bool) -> None:
             print(f"{r['market']:7} {r['state']:9} {r['why']}")
         for t, a, b, why in ([] if first else r["new"]):
             print(f"{_ny(t)}  {r['market']:7} {a} -> {b}: {why}")
+        events = r.get("broker", [])
+        missed = sum(1 for e in events if e[0] == "MISSED")
+        if missed:
+            print(f"{r['market']:7} broker: {missed} past intent(s) recorded as missed, not sent")
+        for event, reason, order_id, trade_id in (e for e in events if e[0] != "MISSED"):
+            because = f" ({reason})" if reason else ""
+            ticket = f" -> ticket {trade_id}" if trade_id else ""
+            print(f"{r['market']:7} broker {event}{because}: order {order_id}{ticket}")
     print(flush=True)
 
 
-def main(once: bool = False, every: int = 300) -> None:
+def mt5_hands(profile_name: str, risk: float, every: int, root: Path = LIVE):
+    """The MT5 adapter on ``profile_name`` with the bridge over it (live-execution part 2): the profile's symbols,
+    specs and server clock; its own ledger, account, decisions and magic (LX-D11); market orders only, no partial
+    (V1's exits are its stop, its target and its own TIME). Returns ``(bridge, before_cycle, broker_trade)``."""
+    import fakeredis
     from agent.broker_profiles import load_profile
-    specs = load_profile("exness-standard-swapfree").specs()
-    terminal = Terminal()
-    runner = Runner(terminal.m1, slippage={m: specs[m].stop_slippage for m in MARKETS})
-    print(f"The Thesis Engine on the terminal, paper only. Calls from {runner.calls}; journals in {runner.out}.")
+    from algo_backtester.account import LiveAccount
+    from services.risk_engine.main import RiskEngine
+    from thesis_engine.broker import BrokerBridge
+
+    profile = load_profile(profile_name)
+    credentials = profile.credentials()
+    adapter = MT5BrokerAdapter(login=int(credentials["login"]), password=credentials["password"],
+                               server=credentials["server"], path=credentials.get("path"), magic=MAGIC,
+                               symbol_of=profile.symbol, specs=profile.specs(), server_clock=profile.clock(),
+                               ledger_path=Path(root) / "te_mt5_ledger.json")
+    account = LiveAccount(risk, state_path=Path(root) / "te_mt5_account.json")
+    redis = fakeredis.FakeRedis(decode_responses=True)
+
+    def refresh_exposure() -> None:
+        balance, equity = adapter.account_snapshot()
+        account.sync(datetime.now(timezone.utc), balance, equity, adapter.active_count())
+        redis.set(f"risk:exposure:{USER_ID}", json.dumps(account.exposure()))
+
+    def before_cycle() -> List[dict]:
+        events = adapter.sync()
+        refresh_exposure()
+        return [{k: e[k] for k in ("event", "instrument", "setup_id", "trade_id", "tickets") if k in e} for e in events]
+
+    bridge = BrokerBridge(adapter, RiskEngine(redis), refresh_exposure, user_id=USER_ID,
+                          state_path=Path(root) / "te_bridge.json",
+                          max_lag=timedelta(seconds=every) + timedelta(minutes=2))
+    return bridge, before_cycle, adapter.active_trade
+
+
+def main(once: bool = False, every: int = 300, broker: Optional[str] = None, source: str = "CALL",
+         risk: float = 0.01, profile: str = "exness-standard-swapfree") -> None:
+    from agent.broker_profiles import load_profile
+    specs = load_profile(profile).specs()
+    theses, name, validated = theses_source(source)
+    hands = {}
+    if broker == "mt5":
+        bridge, before_cycle, broker_trade = mt5_hands(profile, risk, every)
+        bridge.broker._ensure_connected()          # the terminal on this account's login, before the bars are read
+        hands = {"bridge": bridge, "before_cycle": before_cycle, "broker_trade": broker_trade}
+    terminal = Terminal(profile)
+    runner = Runner(terminal.m1, slippage={m: specs[m].stop_slippage for m in MARKETS}, theses=theses, source=name,
+                    validated=validated, **hands)
+    where = f"on the broker ({profile}, {risk:.2%} a trade)" if broker else "paper only"
+    marked = "" if validated else " (unvalidated)"
+    print(f"The Thesis Engine on the terminal, {where}. Side: {name}{marked}; journals in {runner.out}.")
     first = True
     while True:
         rows = runner.cycle()
