@@ -46,6 +46,23 @@
           }
         }
       }
+    },
+    "/api/stream": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Get Stream",
+        "operationId": "get_stream_api_stream_get",
+        "responses": {
+          "200": {
+            "description": "Server-sent events: data {\"topic\", \"at\"} per changed file; \": ping\" comments while quiet.",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        }
+      }
     }
   },
   "components": {

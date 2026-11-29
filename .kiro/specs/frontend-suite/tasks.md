@@ -44,7 +44,7 @@
     - **Spec fixes:** Requirement 3.3 had the runner's default cycle as 60 s; it is 300 s (60 s with a broker). Task 475 now also writes `status.json` atomically.
   - **Validates: Requirements 2.1, 3.1, 3.3, 20.1-20.3, 20.5-20.7, 21.1-21.4**
 
-- [ ] 471. The stream (Requirement 5.1)
+- [x] 471. The stream (Requirement 5.1)
   - **RED** (`test_console_api_stream.py`):
     - A write to a watched file emits its topic within 1 s.
     - Two clients both receive it.
@@ -52,6 +52,13 @@
     - A client that disconnects is dropped.
     - An unwatched file emits nothing.
   - **GREEN:** `stream.py`: the 250 ms mtime watcher, the per-client queues, `/api/stream`.
+  - **Done 2026-11-29.**
+    - `Watcher` (a thread, from the app's startup to its shutdown) looks at each file's mtime and size. A change, a new file or a removed one publishes `{topic, at}`; a file already there at start isn't news.
+    - `Hub` hands each event to every client's queue on its own event loop.
+    - The topics: `status`, `journal:<market>`, `bridge`, `ledger`, `account`, `control`, `calls`. `Paths` gains each file, pinned to `thesis_engine.live.LIVE` and `agent.context_calls.CALLS_FILE`.
+    - An open stream never ends by itself, so `python -m console_api` stops with a 3 s graceful timeout.
+    - Tests: `test_console_api_stream.py` (17), on uvicorn in a thread, since TestClient can't read an endless stream. One hears the runner's own cycle as `status` and `journal:EURUSD`. Three runs in a row passed.
+    - **Smoke run:** the command on a scratch root; a write to `te_control.json` reached a connected client in 0.16 s.
   - **Validates: Requirement 5.1**
 
 - [ ] 472. The frontend's tooling (Requirements 20.6, 22)

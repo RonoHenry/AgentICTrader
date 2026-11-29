@@ -46,7 +46,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     for warning in warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
     import uvicorn
-    uvicorn.run(app, host=host, port=port, log_level="info")
+    # An open stream never ends by itself: give its clients 3 s to go when stopping, then close them.
+    uvicorn.run(app, host=host, port=port, log_level="info", timeout_graceful_shutdown=3)
     return 0
 
 

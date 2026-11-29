@@ -27,6 +27,41 @@ class Paths:
     def status(self) -> Path:
         return self.live_out / "status.json"
 
+    def journal(self, market: str) -> Path:
+        """The machine's journal of ``market``, rewritten by the runner at each cycle it reads the market."""
+        return self.live_out / f"{market}.jsonl"
+
+    @property
+    def data_live(self) -> Path:
+        """The broker side's files (``thesis_engine.live.LIVE``; live-execution LX-D11)."""
+        return self.root / "data" / "live"
+
+    @property
+    def bridge(self) -> Path:
+        return self.data_live / "te_bridge.json"
+
+    @property
+    def ledger(self) -> Path:
+        return self.data_live / "te_mt5_ledger.json"
+
+    @property
+    def account(self) -> Path:
+        return self.data_live / "te_mt5_account.json"
+
+    @property
+    def control(self) -> Path:
+        """Pause and the kill switch: the Console writes the request, the runner its acknowledgement (task 475)."""
+        return self.data_live / "te_control.json"
+
+    @property
+    def audit(self) -> Path:
+        return self.data_live / "console_audit.jsonl"
+
+    @property
+    def calls(self) -> Path:
+        """The trader's weekly calls (``agent.context_calls.CALLS_FILE``)."""
+        return self.root / "data" / "journal" / "context" / "calls.json"
+
     def rel(self, path: Path) -> str:
         """``path`` as the envelope's source: relative to the root, with forward slashes."""
         return Path(path).relative_to(self.root).as_posix()
