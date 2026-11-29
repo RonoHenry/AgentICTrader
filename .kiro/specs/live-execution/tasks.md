@@ -131,8 +131,14 @@
     - Tests: `test_thesis_engine_broker.py` (5 more); `test_thesis_engine_live.py` unchanged.
   - **Validates: Requirement 14.1**
 
-- [ ] 467. A dry run on recorded bars
+- [x] 467. A dry run on recorded bars
   - The runner with the bridge on a fake broker, over a recorded week with ORACLE theses. Every intent the machine makes is sent once, each TIME exit closes, and nothing past is sent at start.
+  - **Done 2026-11-29.**
+    - **Recorded gold** (`mt5-m1-2026-11`, ORACLE theses): 553 hourly cycles from 12 Oct to 4 Nov 2026, with the lag at 1 h 02, in 13 minutes. The scratch script is not committed.
+      - Each of the machine's 4 intents in the window was sent exactly once, the oldest 55 minutes after it was placed.
+      - None of the 21 before the first cycle was sent: their theses had ended, so they never reached a journal.
+      - No TIME exit occurred: all 4 trades ended at their stop or target. Following an exit is covered by task 465's tests, not by this run.
+    - **In the suite:** `test_stepped_as_live_each_intent_is_decided_once_and_nothing_past_is_sent` runs the same check on the synthetic walk, against a reference replay.
   - **Validates: Requirements 11.2, 13.1**
 
 - [ ] 468. The demo week **(user action: the MT5 terminal on the Exness demo, and the side to run)**

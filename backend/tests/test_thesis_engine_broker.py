@@ -354,3 +354,44 @@ class TestTheCommand:
         cli.main()
         assert got["kwargs"] == {"once": False, "every": 60, "broker": "mt5", "source": "FILE:x.json", "risk": 0.005,
                                  "profile": "exness-standard-swapfree"}
+
+
+# ── a dry run, stepped as live (task 467) ──────────────────────────────────
+
+def test_stepped_as_live_each_intent_is_decided_once_and_nothing_past_is_sent(walk, tmp_path):
+    """The runner cycles every 4 hours from 24 to 27 Jan over the walk, with ORACLE theses and a fake broker. The
+    machine's intent of 18 Jan is in the past at the first cycle (its thesis isn't even run then): never sent. Those
+    of 25 and 26 Jan are sent once each, and they are exactly the reference replay's intents in the window."""
+    from datetime import timedelta
+
+    from thesis_engine.replay import prepare
+    from thesis_engine.thesis import research_theses
+
+    theses, _ = research_theses("EURUSD", prepare("EURUSD", walk).book, "ORACLE")
+    every = timedelta(hours=4)
+    clock = [datetime(2022, 1, 24, 0, tzinfo=UTC)]
+    broker = MagicMock()
+    broker.active_trade.return_value = None
+    tickets = iter(range(500, 600))
+    broker.place_order.side_effect = lambda order: {"order_id": str(next(tickets)), "trade_id": "t", "pending": False}
+    redis = fakeredis.FakeRedis(decode_responses=True)
+    refresh = lambda: redis.set("risk:exposure:thesis-engine", json.dumps(CALM))
+    bridge = BrokerBridge(broker, RiskEngine(redis), refresh, state_path=tmp_path / "bridge.json",
+                          max_lag=every + timedelta(minutes=2), clock=lambda: clock[0])
+    runner = Runner(fake(walk, []), out=tmp_path / "out", theses=lambda m: theses if m == "EURUSD" else [],
+                    source="ORACLE", validated=False, bridge=bridge, broker_trade=lambda m: None)
+    while clock[0] <= datetime(2022, 1, 27, 0, tzinfo=UTC):
+        runner.cycle(clock[0])
+        clock[0] += every
+
+    from thesis_engine.replay import run
+
+    reference = run(prepare("EURUSD", walk[walk["time"] < pd.Timestamp("2022-01-27", tz="UTC")]), theses)
+    first = int(pd.Timestamp("2022-01-24", tz="UTC").value)
+    past = {i["order_id"] for i in reference.of("intent") if i["at"] < first}
+    window = {i["order_id"] for i in reference.of("intent") if i["at"] >= first}
+    sent = [c.args[0]["setup_id"] for c in broker.place_order.call_args_list]
+    assert past and len(window) == 2                               # 18 Jan; 25 and 26 Jan
+    assert len(sent) == len(set(sent)) and set(sent) == window      # each window intent once, nothing else
+    assert not past & set(sent)
+    assert {o for o, d in bridge.decided.items() if d["event"] == "SENT"} == window
