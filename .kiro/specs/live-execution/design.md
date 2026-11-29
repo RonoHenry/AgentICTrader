@@ -57,3 +57,32 @@ Defaults stand until the trader answers.
 - `backend/tests/test_live_execution_account.py`: LiveAccount's anchors and persistence, against SimAccount.
 - `backend/tests/test_live_execution_runner.py`: exposure before each decision, IN TRADE and attempted on MT5.
 - `backend/tests/test_live_execution_parity.py`: Hypothesis, SimBroker against the MT5 adapter on a fake terminal (Requirement 8).
+
+## Part 2: the Thesis Engine on the broker
+
+```
+python -m thesis_engine live --broker mt5 --source CALL|FILE:<path>|NONE [--every 60]
+  every cycle:  broker.sync(); account.sync()                   (part 1)
+                for each market with a live thesis:
+                  journal = run(prepare(market, closed M1), theses)    the machine, on paper, as today
+                  bridge.step(market, journal, now)
+                    new intents, fresh -> risk gate -> broker.place_order (market, the intent's stop and target)
+                    the machine's TIME / CHECK exit or cancel -> broker.close_position
+                status.json: paper and broker side by side
+```
+
+| Component | File | What it does |
+|---|---|---|
+| The bridge | `thesis_engine/broker.py` (new) | `BrokerBridge.step`: sends fresh intents, follows the machine's exits, and persists each decision by order id. |
+| The runner | `thesis_engine/live.py` | Takes the theses source and the optional bridge, syncs the broker and the account each cycle, and records broker events in the status. |
+| The command | `thesis_engine/__main__.py` | `live --broker mt5 --source ... --risk 0.01`. |
+
+### Decisions
+
+| # | Decision | Default and why |
+|---|---|---|
+| LX-D8 | The machine decides on its paper fills; the broker copies | The machine is a replay, a fold over closed candles (Property 1). Feeding it broker fills would make live differ from every test of it. The two are recorded side by side (Requirement 14), so a divergence shows. |
+| LX-D9 | Freshness: the cycle plus two minutes | V1 enters at market on the CISD close. An intent older than that is no longer the trade that was tested. It is recorded MISSED, not chased. |
+| LX-D10 | Market intents only | V1's entries are market orders. Limits (V2+) need the machine's own expiry at the broker; refused until then. |
+| LX-D11 | Its own files and magic number | `data/live/te_mt5_ledger.json`, `te_mt5_account.json`, `te_bridge.json`, magic 990002. It can run beside `run_live_agent.py` without counting the other's trades. |
+| LX-D12 | The source defaults to the trader's calls | AlgoMindDIS v1 failed H-AE/H-AF and the language model's compass is in exploration. Either can be run as a FILE source, marked unvalidated. |

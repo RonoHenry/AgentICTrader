@@ -93,3 +93,31 @@
 - [ ] 461. The demo check **(user action: the MT5 terminal on the Exness demo)**
   - One session with `--broker mt5 --config config/backtests/focus.toml --variant <the trader's>`. The ledger is compared with the terminal's history.
   - **Validates: Requirement 9.1**
+
+## Part 2: the Thesis Engine on the broker
+
+- [x] 462. The spec, part 2 (Requirements 10-15)
+  - Requirements 10-15, the design's part 2 (LX-D8 to D12) and these tasks.
+  - **Validates: the scope**
+
+- [ ] 463. The side as a setting (Requirement 10)
+  - `Runner(theses=...)`: CALL, FILE or NONE; the status names the source and marks a FILE unvalidated.
+  - **Validates: Requirements 10.1-10.3**
+
+- [ ] 464. The bridge: fresh intents through the risk gate to the broker (Requirements 11, 12)
+  - `thesis_engine/broker.py::BrokerBridge`, with its decisions persisted.
+  - **Validates: Requirements 11.1-11.3, 12.1-12.4**
+
+- [ ] 465. The broker follows the machine's exits (Requirement 13)
+  - **Validates: Requirements 13.1-13.3**
+
+- [ ] 466. The runner and the command (Requirements 12.1, 14)
+  - `Runner(bridge=...)`: the per-cycle sync and the status side by side. `python -m thesis_engine live --broker mt5 --source ... --risk ...`.
+  - **Validates: Requirement 14.1**
+
+- [ ] 467. A dry run on recorded bars
+  - The runner with the bridge on a fake broker, over a recorded week with ORACLE theses. Every intent the machine makes is sent once, each TIME exit closes, and nothing past is sent at start.
+  - **Validates: Requirements 11.2, 13.1**
+
+- [ ] 468. The demo week **(user action: the MT5 terminal on the Exness demo, and the side to run)**
+  - **Validates: Requirement 15.1**

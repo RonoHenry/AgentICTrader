@@ -116,3 +116,57 @@ This spec closes those gaps. It is part 1 of four (2026-11-25): part 2 connects 
 #### Acceptance Criteria
 
 1. **(User action: the MT5 terminal logged into the Exness demo.)** THE runner SHALL run one session on the demo with `--broker mt5 --config`. The ledger and the terminal SHALL agree on every order, expiry, partial and stop move.
+
+## Part 2: the Thesis Engine on the broker (2026-11-29)
+
+Part 1 made the MT5 path take the backtest's rules. The orders it places still come from the old liquidity-engine graph. The Thesis Engine V1, the only part confirmed on three windows, runs live only on paper (`python -m thesis_engine live`, thesis-engine task 416): each cycle it replays the machine over the terminal's closed M1 and fills its intents on the shared fill model. Nothing reaches the broker.
+
+Part 2 connects them. The machine decides on its paper state, as in every backtest of it. The broker copies each new decision. The side is a setting, so a future bias source plugs in without code.
+
+### Requirement 10: The side is a setting
+
+#### Acceptance Criteria
+
+1. THE live runner SHALL take its theses from one source, chosen at start:
+   - CALL: the trader's /context calls (the default);
+   - FILE: a thesis file, as `file_theses` reads it (AlgoMindDIS's or the language model's);
+   - NONE: no thesis.
+2. A market without a live thesis SHALL be FLAT and SHALL send nothing.
+3. THE status SHALL name the source. A FILE source SHALL be marked unvalidated unless the trader says otherwise.
+
+### Requirement 11: Only fresh intents reach the broker
+
+#### Acceptance Criteria
+
+1. AN intent SHALL be sent only while it is fresh: placed (its `at`) no longer ago than the cycle plus two minutes.
+2. EACH intent SHALL be decided once, by its order id: sent, refused or missed. The decision SHALL persist, so neither the warm-up replay nor a restart sends a past intent.
+3. V1's intents are market orders. A LIMIT intent (V2 and later) SHALL be refused as UNSUPPORTED until a limit's own expiry is carried to the broker.
+
+### Requirement 12: Through the risk gate
+
+#### Acceptance Criteria
+
+1. BEFORE each send, THE account's exposure SHALL be refreshed from the terminal (LiveAccount, Requirement 4) and checked by RiskEngine: the drawdown limits, the open trades and the kill switch.
+2. THE order SHALL be sized by the shared rule with the account's budget (Requirement 1) and pass the stop backstop (Requirement 2).
+3. A market with an own broker trade still active SHALL NOT get another (IN_TRADE).
+4. EVERY refusal SHALL be recorded with its code.
+
+### Requirement 13: The broker follows the machine's own exits
+
+#### Acceptance Criteria
+
+1. WHEN the machine closes its trade for a reason the broker can't see (TIME: the thesis's time is up; CHECK), THE runner SHALL close the broker's trade.
+2. WHEN the machine cancels an unfilled order, THE runner SHALL cancel the broker's.
+3. Stops and targets SHALL be the broker's own. The replay's END (its data ended) SHALL NOT close anything.
+
+### Requirement 14: The record, paper beside broker
+
+#### Acceptance Criteria
+
+1. EACH cycle's status SHALL show each market's state, the machine's paper trade and the broker's trade side by side, with every send, refusal and close.
+
+### Requirement 15: The demo check
+
+#### Acceptance Criteria
+
+1. **(User action: the MT5 terminal on the Exness demo, and a side.)** THE Thesis Engine SHALL run one week on the demo with `--broker mt5`. Each broker trade SHALL match a machine intent, and each machine exit SHALL appear at the broker.
