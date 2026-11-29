@@ -100,8 +100,9 @@
   - Requirements 10-15, the design's part 2 (LX-D8 to D12) and these tasks.
   - **Validates: the scope**
 
-- [ ] 463. The side as a setting (Requirement 10)
+- [x] 463. The side as a setting (Requirement 10)
   - `Runner(theses=...)`: CALL, FILE or NONE; the status names the source and marks a FILE unvalidated.
+  - **Done 2026-11-29.** `thesis_engine.live.theses_source(spec)` and `Runner(theses, source, validated)`; `status.json` carries both. Tests: `test_thesis_engine_broker.py` (7); `test_thesis_engine_live.py` unchanged.
   - **Validates: Requirements 10.1-10.3**
 
 - [ ] 464. The bridge: fresh intents through the risk gate to the broker (Requirements 11, 12)

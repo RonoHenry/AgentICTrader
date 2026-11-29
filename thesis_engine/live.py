@@ -7,7 +7,10 @@ a restart is a replay (Property 1), and each cycle's journal extends the last on
 shared fill model on the terminal's bars. Nothing is sent to the broker, and a market without a live call isn't
 read at all: with no thesis, the engine is FLAT.
 
-    python -m thesis_engine live [--once] [--every 300]
+    python -m thesis_engine live [--once] [--every 300] [--source CALL|FILE:<path>|NONE]
+
+The side is a setting (live-execution Requirement 10): the trader's /context calls (CALL, the default), a thesis file
+(FILE: AlgoMindDIS's or the language model's, marked unvalidated) or none.
 """
 from __future__ import annotations
 
@@ -16,16 +19,17 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
 from agent.context_calls import CALLS_FILE
 from thesis_engine.replay import prepare, run
 from thesis_engine.settings import V1, Settings
-from thesis_engine.thesis import call_theses
+from thesis_engine.records import Thesis
+from thesis_engine.thesis import call_theses, file_theses
 
-__all__ = ["MARKETS", "Terminal", "Runner", "main"]
+__all__ = ["MARKETS", "Terminal", "Runner", "main", "theses_source"]
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "research" / "thesis_engine" / "live"
@@ -67,6 +71,21 @@ class Terminal:
                              "spread": f["spread"].astype(float) * point})
 
 
+def theses_source(spec: str, calls: Path = CALLS_FILE,
+                  s: Settings = V1) -> Tuple[Callable[[str], List[Thesis]], str, bool]:
+    """The side's source (live-execution Requirement 10) as ``(theses for a market, its name, validated)``:
+    ``CALL`` the trader's /context calls, ``FILE:<path>`` a thesis file (unvalidated: no file source has passed),
+    ``NONE`` no thesis."""
+    if spec == "CALL":
+        return (lambda market: call_theses(market, calls)), "CALL", True
+    if spec == "NONE":
+        return (lambda market: []), "NONE", True
+    if spec.startswith("FILE:") and spec[len("FILE:"):]:
+        path = Path(spec[len("FILE:"):])
+        return (lambda market: file_theses(market, path, s)), spec, False
+    raise ValueError(f"source: CALL, FILE:<path> or NONE, not {spec!r}")
+
+
 @dataclass
 class Runner:
     """One cycle at a time; the M1 read so far is kept per market, so a cycle reads only the new minutes."""
@@ -75,6 +94,9 @@ class Runner:
     out: Path = OUT
     s: Settings = V1
     slippage: Dict[str, float] = field(default_factory=dict)
+    theses: Optional[Callable[[str], List[Thesis]]] = None     # the side's source; None: the trader's calls
+    source: str = "CALL"
+    validated: bool = True
     _m1: Dict[str, pd.DataFrame] = field(default_factory=dict)
     _seen: Dict[str, int] = field(default_factory=dict)
 
@@ -96,7 +118,8 @@ class Runner:
         t = int(pd.Timestamp(now).value)
         out = []
         for market in MARKETS:
-            theses = [th for th in call_theses(market, self.calls) if th.until > t - 86400 * 10**9 and th.since <= t]
+            held = self.theses(market) if self.theses is not None else call_theses(market, self.calls)
+            theses = [th for th in held if th.until > t - 86400 * 10**9 and th.since <= t]
             if not theses:
                 out.append({"market": market, "state": "FLAT", "why": "no call live: with no thesis nothing runs",
                             "new": [], "trades": []})
@@ -115,7 +138,8 @@ class Runner:
                                                       "filled_at", "closed_at")} for tr in j.of("trade")],
                         "theses": [(th.side, th.draw, th.protected, th.since, th.until) for th in theses]})
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "status.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), "markets": out},
+        (self.out / "status.json").write_text(json.dumps({"at": now.isoformat(timespec="seconds"), "source": self.source,
+                                                          "validated": self.validated, "markets": out},
                                                          indent=1, default=str), encoding="utf-8")
         return out
 
