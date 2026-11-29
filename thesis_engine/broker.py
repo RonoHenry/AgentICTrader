@@ -32,6 +32,8 @@ __all__ = ["BrokerBridge", "DEFAULT_MAX_LAG"]
 
 #: The cycle (a minute) plus two minutes (LX-D9).
 DEFAULT_MAX_LAG = timedelta(minutes=3)
+#: The machine's exits the broker can't see for itself (Requirement 13.1).
+_MACHINE_EXITS = ("TIME", "CHECK")
 
 
 def _utc(ns: int) -> datetime:
@@ -64,8 +66,35 @@ class BrokerBridge:
             decision = self._decide(market, intent, now)
             self.decided[order_id] = {**decision, "market": market, "at": now.isoformat()}
             events.append({**decision, "market": market, "order_id": order_id, "intent": intent})
+        events.extend(self._follow(market, journal))
         if events:
             self._save()
+        return events
+
+    def _follow(self, market: str, journal: Any) -> List[dict]:
+        """The machine's own exits at the broker (Requirement 13): a TIME or CHECK close closes the broker's trade, a
+        cancel cancels its order. SL and TP are the broker's own; END is the replay's data ending, not an exit. Each
+        is done once; a failed close (the market shut, the terminal away) is retried next cycle."""
+        machine_exits = {tr["order_id"]: tr["reason"] for tr in journal.of("trade") if tr["reason"] in _MACHINE_EXITS}
+        machine_exits.update({f["order_id"]: "CANCELLED" for f in journal.of("fill") if f["event"] == "CANCELLED"})
+        events = []
+        for order_id, reason in machine_exits.items():
+            decided = self.decided.get(order_id)
+            if decided is None or decided["event"] != "SENT" or decided.get("followed"):
+                continue
+            trade_id = decided["trade_id"]
+            if self.broker.get_position_status(trade_id)["status"] == "CLOSED":
+                decided["followed"] = "ALREADY_CLOSED"      # its stop or target got there first
+                continue
+            try:
+                self.broker.close_position(trade_id)
+            except Exception as exc:
+                events.append({"event": "CLOSE_FAILED", "reason": reason, "detail": str(exc), "market": market,
+                               "order_id": order_id, "trade_id": trade_id})
+                continue
+            decided["followed"] = reason
+            events.append({"event": "CANCELLED" if reason == "CANCELLED" else "CLOSED", "reason": reason,
+                           "detail": None, "market": market, "order_id": order_id, "trade_id": trade_id})
         return events
 
     def _decide(self, market: str, intent: dict, now: datetime) -> dict:

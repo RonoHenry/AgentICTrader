@@ -114,7 +114,12 @@
     - Tests: `test_thesis_engine_broker.py` (10 more).
   - **Validates: Requirements 11.1-11.3, 12.1-12.4**
 
-- [ ] 465. The broker follows the machine's exits (Requirement 13)
+- [x] 465. The broker follows the machine's exits (Requirement 13)
+  - **Done 2026-11-29.**
+    - `BrokerBridge._follow`: a TIME or CHECK close closes the broker's trade, and a CANCELLED fill cancels its order.
+    - SL, TP and END move nothing.
+    - A trade the broker already closed is left alone. A failed close is reported (CLOSE_FAILED) and retried next cycle.
+    - Tests: `test_thesis_engine_broker.py` (8 more).
   - **Validates: Requirements 13.1-13.3**
 
 - [ ] 466. The runner and the command (Requirements 12.1, 14)

@@ -209,3 +209,62 @@ class TestTheRiskGate:
         events = bridge.step("XAUUSD", _journal(_intent()))
         broker.place_order.assert_not_called()
         assert (events[0]["event"], events[0]["reason"]) == ("REFUSED", "IN_TRADE")
+
+
+# ── the broker follows the machine's own exits (task 465, Requirement 13) ──
+
+def _trade(order_id="o1", reason="TIME"):
+    return {"order_id": order_id, "reason": reason, "direction": "LONG", "fill": 2650.0, "stop": 2645.0,
+            "target": 2680.0, "closed_at": _ns(NOW)}
+
+
+class TestTheMachinesExits:
+    def _sent(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        bridge.step("XAUUSD", _journal(_intent()))
+        broker.get_position_status.return_value = {"status": "OPEN", "unrealised_pnl": 0.0, "current_price": 2660.0}
+        return bridge, broker
+
+    def test_a_time_exit_closes_the_broker_trade_once(self, tmp_path):
+        bridge, broker = self._sent(tmp_path)
+        events = bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")]))
+        broker.close_position.assert_called_once_with("555")
+        assert [(e["event"], e["reason"]) for e in events] == [("CLOSED", "TIME")]
+        assert bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")])) == []
+        broker.close_position.assert_called_once()
+
+    @pytest.mark.parametrize("reason", ["END", "SL", "TP"])
+    def test_the_brokers_own_exits_and_the_replays_end_close_nothing(self, tmp_path, reason):
+        bridge, broker = self._sent(tmp_path)
+        assert bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason=reason)])) == []
+        broker.close_position.assert_not_called()
+
+    def test_a_cancelled_order_is_cancelled_at_the_broker(self, tmp_path):
+        bridge, broker = self._sent(tmp_path)
+        broker.get_position_status.return_value = {"status": "PENDING", "unrealised_pnl": 0.0, "current_price": None}
+        events = bridge.step("XAUUSD", _journal(_intent(), fills=[{"order_id": "o1", "event": "CANCELLED",
+                                                                   "t": _ns(NOW), "price": None}]))
+        broker.close_position.assert_called_once_with("555")
+        assert [(e["event"], e["reason"]) for e in events] == [("CANCELLED", "CANCELLED")]
+
+    def test_a_trade_the_broker_already_closed_is_left(self, tmp_path):
+        bridge, broker = self._sent(tmp_path)
+        broker.get_position_status.return_value = {"status": "CLOSED", "unrealised_pnl": 0.0, "current_price": None}
+        assert bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")])) == []
+        broker.close_position.assert_not_called()
+
+    def test_only_sent_orders_are_followed(self, tmp_path):
+        bridge, broker = _bridge(tmp_path)
+        bridge.step("XAUUSD", _journal(_intent(at=NOW - timedelta(minutes=30))))    # missed
+        assert bridge.step("XAUUSD", _journal(_intent(at=NOW - timedelta(minutes=30)),
+                                              trades=[_trade(reason="TIME")])) == []
+        broker.close_position.assert_not_called()
+
+    def test_a_failed_close_is_reported_and_not_retried_forever(self, tmp_path):
+        bridge, broker = self._sent(tmp_path)
+        broker.close_position.side_effect = MT5BrokerError("market closed", "BROKER_ERROR")
+        events = bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")]))
+        assert [(e["event"], e["reason"]) for e in events] == [("CLOSE_FAILED", "TIME")]
+        broker.close_position.side_effect = None
+        events = bridge.step("XAUUSD", _journal(_intent(), trades=[_trade(reason="TIME")]))   # the next cycle retries
+        assert [(e["event"], e["reason"]) for e in events] == [("CLOSED", "TIME")]
