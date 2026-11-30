@@ -419,7 +419,7 @@
       - `npm run e2e`: 28 passed, axe in every theme.
   - **Validates: Requirements 23.1-23.3**
 
-- [ ] 482. The demo monitor end to end (Requirements 5, 10, 19.2, 22.4)
+- [x] 482. The demo monitor end to end (Requirements 5, 10, 19.2, 22.4)
   - **Fixture root:** a script builds it from one recorded run (the runner on recorded bars with the fake broker, as in task 467).
   - **Playwright, on the build and the API:**
     - The status reaches Command.
@@ -427,6 +427,31 @@
     - A kill with a scripted acknowledgement, and one without (the 15 s message).
     - The Journal's chain.
     - axe on Command, Hands and the Journal.
+  - **Done 2026-11-30.**
+    - **The fixture root (`scripts/console_demo_root.py`):**
+      - **`build`** runs the runner as task 467 dry-ran it: the suite's synthetic EURUSD walk (the same everywhere), ORACLE theses, cycles every 4 h from 24 Jan 2022 to the 26th at 12:00, and the real bridge and risk gate on a fake MT5.
+        - The fake MT5 writes the real `MT5Ledger` and `LiveAccount` files.
+        - Result: two orders sent, one closed at its stop, one still open for the kill.
+      - **`obey`** plays the runner for a control request (`thesis_engine.control.obey` on the fake MT5). It imports neither MetaTrader5 nor pandas, so it answers in under a second.
+      - **`cycle`** writes the runner's next status now. It keeps the engine's nanosecond ints exact, which a JSON round trip in the browser would not.
+      - `test_console_demo_root.py` (7) covers: the files written, each SENT order in the ledger once, the Console API reading it all (status, ledger without a false divergence, account, journal, the chain), a repeatable run, obey, its import weight, and cycle.
+    - **`e2e/demo.spec.ts`** (5, on the build and the API):
+      - the recorded status reaches Command STALE, with the assertive alert;
+      - the runner's next cycle reaches the screen in under 1 s through Next's proxy, so FE-D3's direct-stream fallback stays off;
+      - Hands: each SENT order once, and the open trade beside its paper;
+      - the Journal's chain of the open trade, thesis to fill, "open";
+      - a kill left unanswered shows the 15 s message, then the runner's late answer closes the trade, the halted banner stands, and Hands shows it CLOSED;
+      - axe passes on Command, Hands and the Journal.
+    - **A runner bug it found, fixed:**
+      - The live runner replayed up to now, and the replay closed any open position at its last bar (END).
+      - So an open paper trade showed SPENT, "the data ended at … (+9.95R)", on Command.
+      - Hands flagged a false EXIT divergence beside the broker's open trade.
+      - The fix:
+        - `replay.run(close_at_end=False)` for the runner only; backtests are unchanged and still close at END.
+        - `console_api.divergence` reads an END record as still open, for journals written before the fix.
+        - Tests are in `test_thesis_engine_live.py` and `test_console_api_hands.py`.
+      - A runner already running needs a restart to pick it up.
+    - **Tests:** e2e 33 passed; `npm run verify` passed all 5 steps; the Thesis Engine and Console tests passed 289.
   - **Validates: Requirements 5.1-5.3, 10.5, 10.6, 18.5, 19.2**
 
 ## Phase 3: the Compass and the charts

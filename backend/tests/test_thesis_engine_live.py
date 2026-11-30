@@ -58,3 +58,25 @@ def test_a_live_call_runs_the_machine_and_each_cycle_extends_the_last(walk, tmp_
     moves = [json.loads(x) for x in again if json.loads(x)["record"] == "transition"]
     assert [(m["t"], m["frm"], m["to"]) for m in moves[seen:]] == [(t, a, b) for t, a, b, _ in later["EURUSD"]["new"]]
     assert asked[-1][1] > asked[0][1]                                  # the second cycle reads only new minutes
+
+
+def test_a_position_open_now_is_open_not_closed_by_the_end_of_the_data(walk, tmp_path):
+    """The replay closes a position still open at its last bar (END), for a backtest's books. Live, that bar is now:
+    the position is open, so the runner keeps it open. Found by the demo monitor's recorded run (frontend-suite task
+    482): the 26 Jan 2022 short, open at the 12:00 cycle, showed SPENT with "the data ended at ... (+9.95R)"."""
+    from thesis_engine.replay import prepare, run
+    from thesis_engine.thesis import research_theses
+
+    theses, _ = research_theses("EURUSD", prepare("EURUSD", walk).book, "ORACLE")
+    now = datetime(2022, 1, 26, 12, tzinfo=timezone.utc)
+    runner = Runner(fake(walk, []), out=tmp_path / "out", theses=lambda m: theses if m == "EURUSD" else [],
+                    source="ORACLE", validated=False)
+    eur = {r["market"]: r for r in runner.cycle(now)}["EURUSD"]
+    assert eur["state"] == "IN_TRADE" and not eur["why"].startswith("the data ended")
+    assert all(tr["reason"] != "END" for tr in eur["trades"])
+    records = [json.loads(x) for x in (tmp_path / "out" / "EURUSD.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert not [r for r in records if r["record"] == "trade" and r["reason"] == "END"]
+    assert records[-1] == {"record": "end", "state": "IN_TRADE"}
+    # A backtest still closes it, as it always has: its books need every position closed.
+    m1 = walk[walk["time"] < pd.Timestamp(now)].reset_index(drop=True)
+    assert [tr["reason"] for tr in run(prepare("EURUSD", m1), theses).of("trade")][-1] == "END"

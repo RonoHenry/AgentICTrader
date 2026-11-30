@@ -148,7 +148,9 @@ class Runner:
                             "last": None, "new": [], "trades": []})
                 continue
             m1 = self._closed_m1(market, now)
-            j = run(prepare(market, m1, self.s), theses, self.s, slippage=self.slippage.get(market, 0.0))
+            # The last bar is now: a position still open is open, not closed by the data's end (task 482).
+            j = run(prepare(market, m1, self.s), theses, self.s, slippage=self.slippage.get(market, 0.0),
+                    close_at_end=False)
             j.write(self.out / f"{market}.jsonl")
             moves = j.of("transition")
             new = moves[self._seen.get(market, 0):]

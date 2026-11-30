@@ -309,3 +309,17 @@ def test_the_stream_watches_the_runners_acknowledgement(tmp_path):
     files = watched(Paths(tmp_path))
     assert files[Paths(tmp_path).control] == "control" and files[Paths(tmp_path).control_ack] == "control"
     assert Paths(tmp_path).control_ack.name == ACK_FILE and Paths(tmp_path).control.name == REQUEST_FILE
+
+
+def test_the_replays_end_is_not_a_paper_exit():
+    """A journal written before the runner stopped closing at the data's end (frontend-suite task 482): its END trade
+    is a position still open, so the broker's open trade beside it has not diverged."""
+    from console_api.divergence import paper_orders
+    orders = paper_orders([
+        {"record": "intent", "order_id": "o1", "side": "BEARISH"},
+        {"record": "fill", "order_id": "o1", "event": "FILLED", "price": 1.12607},
+        {"record": "trade", "order_id": "o1", "direction": "SHORT", "fill": 1.12607, "reason": "END", "net_r": 9.95,
+         "risk": 0.001, "risk_spreads": 10.0},
+    ], "EURUSD")
+    assert orders["o1"]["state"] == "OPEN" and orders["o1"]["net_r"] is None
+    assert diverged({"direction": "SHORT", "fill": 1.12607, "status": "OPEN"}, orders["o1"], None) == []
