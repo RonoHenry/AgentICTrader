@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { StatusEnvelope } from '@/api/client'
 import { StreamContext, type StreamState } from '@/api/stream'
 import { expectAccessible } from '@/test/axe'
-import { noStatus, okMeta, okStatus } from '@/test/fixtures'
+import { noStatus, okControl, okMeta, okStatus } from '@/test/fixtures'
 import { withQuery } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -15,7 +15,8 @@ import { TopBar } from './TopBar'
 
 const NOW = new Date('2026-12-01T14:02:34Z')                  // Tuesday 09:02:34 New York
 const status = (envelope: StatusEnvelope) => server.use(http.get('/api/live/status', () => HttpResponse.json(envelope)))
-const meta = () => server.use(http.get('/api/meta', () => HttpResponse.json(okMeta)))
+const meta = () => server.use(http.get('/api/meta', () => HttpResponse.json(okMeta)),
+  http.get('/api/control', () => HttpResponse.json({ ...okControl, data: { ...okControl.data!, mode: 'RUNNING', ack: null, request: null } })))
 
 function bar(stream: StreamState = { mode: 'live' }) {
   const Wrapper = withQuery()
@@ -42,7 +43,7 @@ describe('the heartbeat', () => {
     bar()
     await waitFor(() => expect(heartbeat()).toHaveAttribute('data-state', 'STALE'))
     expect(heartbeat()).toHaveTextContent(/stale/i)
-    expect(screen.getByRole('alert')).toHaveTextContent(/the runner's status is stale/i)
+    expect(screen.getByRole('alert', { name: 'Runner' })).toHaveTextContent(/the runner's status is stale/i)
   })
 
   it('says there is no runner yet when nothing was written', async () => {
@@ -57,7 +58,7 @@ describe('the heartbeat', () => {
     bar()
     await waitFor(() => expect(heartbeat()).toHaveAttribute('data-state', 'OFFLINE'))
     expect(heartbeat()).toHaveTextContent(/API offline/i)
-    expect(screen.getByRole('alert')).toHaveTextContent(/isn't answering/i)
+    expect(screen.getByRole('alert', { name: 'Runner' })).toHaveTextContent(/isn't answering/i)
   })
 })
 
@@ -115,10 +116,12 @@ describe('the stream and the controls', () => {
     expect(screen.getByTestId('stream')).toHaveTextContent(text)
   })
 
-  it('says plainly there is no kill switch yet', () => {
+  it('holds pause and the kill switch, one press away on every screen', async () => {
     meta(); status(okStatus)
     bar()
-    expect(screen.getByText(/no kill switch yet/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pause entries' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Kill/ })).toBeInTheDocument()
+    expect(screen.queryByText(/no kill switch yet/i)).toBeNull()
   })
 
   it('re-applies the saved theme once mounted, in case a render from scratch dropped it from <html>', async () => {

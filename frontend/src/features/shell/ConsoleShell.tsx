@@ -11,6 +11,7 @@ import { type ReactNode, useCallback, useState } from 'react'
 
 import { useMeta, useStatus } from '@/api/queries'
 import { type Source, StreamProvider } from '@/api/stream'
+import { HaltBanner } from '@/features/control/HaltBanner'
 
 import { KeysHelp, useKeys } from './keys'
 import { type Badges, Rail } from './Rail'
@@ -58,12 +59,13 @@ function Frame({ children, navigate, pathname: given, now }: Omit<Props, 'queryC
   const badges: Badges = { command: status.isError || envelope?.state === 'STALE' || envelope?.state === 'UNREADABLE' ? 1 : 0 }
 
   return (
-    <div className="grid h-screen grid-cols-[76px_1fr] grid-rows-[auto_1fr] bg-ground text-ink">
+    <div className="grid h-screen grid-cols-[76px_1fr] grid-rows-[auto_auto_1fr] bg-ground text-ink">
       <a href="#main"
         className="sr-only z-50 rounded-ctl bg-panel-2 px-3 py-2 text-ink focus:not-sr-only focus:absolute focus:left-2 focus:top-2">
         Skip to the screen
       </a>
       <TopBar now={now} onHelp={() => setHelp(true)} />
+      <div className="col-span-2"><HaltBanner /></div>
       <Rail pathname={pathname} market={market} badges={badges} />
       <main id="main" tabIndex={-1} className="min-w-0 overflow-auto p-4 outline-none">{children}</main>
       <KeysHelp open={help} onClose={() => setHelp(false)} />

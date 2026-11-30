@@ -306,7 +306,7 @@
     - **Seen by eye:** the scratch root with an account, a split trade with break-even moved, and four bridge decisions.
   - **Validates: Requirements 9.1-9.5, 16.1**
 
-- [ ] 479. Pause and the kill switch in the Console (Requirement 10)
+- [x] 479. Pause and the kill switch in the Console (Requirement 10)
   - **RED:**
     - Pause is one press and announces.
     - The kill dialog lists the open trades and pending orders from the ledger, focuses Cancel first, and acts only on Kill now.
@@ -315,7 +315,30 @@
     - The assertive announcements.
     - No key presses either control.
   - **GREEN:** `features/control/*` in the shell.
-  - **Validates: Requirements 1.2, 10.1-10.3, 10.5, 10.6, 18.2**
+  - **Done 2026-11-29.**
+    - **`ControlBar`**, in the top bar in place of "No kill switch yet":
+      - the mode (running, paused, halted);
+      - Pause entries or Resume, one press each, disabled while a request waits, as the API refuses them;
+      - Kill, always pressable;
+      - the last request's phase;
+      - a polite region for pause and resume, and an assertive one for a kill, failed closes and a silent runner.
+    - **`KillDialog`:**
+      - from the ledger, read only while the dialog is open: each position it will close with its trade and tickets, the pending orders it will cancel, "send nothing until you press Resume", and "nothing at a broker" for a paper runner;
+      - an optional note; Cancel focused first;
+      - only "Kill now" sends.
+    - **`phase.ts`:** `controlPhase(state, now)` is computed from the runner's files alone, so a reload shows the same:
+      - pending, then no answer after 15 s (never claimed before the clock has mounted);
+      - done, failed (until the closes clear) or refused;
+      - an acknowledgement is news for 2 minutes.
+    - **`HaltBanner`:** a row under the top bar on every screen while HALTED, with when, what still runs, and Resume.
+    - **The top bar:** its assertive region is now named Runner, and the control's is named Control.
+    - **Queries:** `useSendControl` (a mutation; a 409 shows the API's reason) and `useLedger({ enabled })`.
+    - **Tests:**
+      - `control.test.tsx` (18): the phases; pause one press with the X-Console header; only Kill while waiting; Resume when paused or halted; the 409 refusal; the dialog's list with Cancel focused; Kill now with the note; nothing sent on Cancel or Escape; nothing at a broker; the runner's answer and failed closes; the 15 s silence; the banner and its Resume; no key sends.
+      - `npm run verify` passes all 5 steps: 323 tests.
+      - `npm run e2e` passes 24, 3 of them new on the real API and fixture root: pause and the written acknowledgement; kill through the dialog and the 15 s message; the banner on two screens and Resume.
+    - **Seen by eye:** the scratch root halted after a kill, and the dialog open.
+  - **Validates: Requirements 1.2, 10.1-10.3, 10.5-10.7, 18.2**
 
 - [ ] 480. The Journal (Requirement 11)
   - **RED** (API, `test_console_api_journal.py`):
