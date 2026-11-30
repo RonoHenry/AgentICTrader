@@ -466,8 +466,9 @@ class TestIngestionPerformance:
     """Test ingestion performance requirements (< 1s per setup)."""
 
     @pytest.mark.asyncio
-    async def test_single_setup_ingestion_under_1s(self, test_service: IngestionService) -> None:
+    async def test_single_setup_ingestion_under_1s(self) -> None:
         """Single setup ingestion must complete in < 1 second."""
+        test_service = IngestionService(config=make_test_config("perf_single"))
         setup = make_test_enriched_setup("PERF-SINGLE")
         embedding = make_test_embedding(42)
         

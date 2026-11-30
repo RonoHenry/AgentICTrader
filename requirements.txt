@@ -13,6 +13,9 @@ httpx>=0.27.0
 
 # ── DATABASES ────────────────────────────────────────────
 asyncpg>=0.29.0
+psycopg2-binary>=2.9.9  # Django's postgresql backend; tests/conftest.py runs django.setup()
+influxdb-client>=1.40.0 # legacy backend (backend/agentictrader/db/influx.py) and its tests
+qdrant-client==1.12.1   # match services/algorag/requirements.txt: 1.13+ removed AsyncQdrantClient.search
 sqlalchemy[asyncio]>=2.0.0
 alembic>=1.13.0
 motor>=3.4.0          # async MongoDB
@@ -29,7 +32,7 @@ tzdata; sys_platform == "win32"                # zoneinfo has no system tz datab
 
 # ── DATA PROCESSING ──────────────────────────────────────
 numpy>=1.26.0
-pandas>=2.1.0
+pandas>=2.1.0,<3     # pandas 3 (string dtype, NaN handling) breaks inference, atlas and search_chain tests
 pyarrow>=14.0.0      # Parquet: AlgoResearch snapshots and caches (already installed with MLflow)
 python-dateutil>=2.8.2
 pytz>=2024.1
@@ -42,7 +45,7 @@ plotly>=5.20.0
 # ── ML / AI ──────────────────────────────────────────────
 xgboost>=2.0.0
 scikit-learn>=1.4.0
-mlflow>=2.11.0
+mlflow>=3.18,<4      # match the server image in docker/docker-compose.yml; <3 drags pyarrow back to 19
 shap>=0.45.0
 optuna>=3.6.0
 
@@ -81,6 +84,7 @@ hypothesis>=6.100.0
 faker>=24.0.0
 fakeredis>=2.23.0
 mongomock-motor>=0.0.36
+pytest-docker>=3.1.0  # tests/infrastructure fixtures
 
 # ── DEV TOOLS ────────────────────────────────────────────
 black>=24.3.0

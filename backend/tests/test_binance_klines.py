@@ -143,3 +143,12 @@ class TestRetries:
         with pytest.raises(BinanceError, match="400"):
             BinanceKlineClient(session=session).latest("NOPEUSDT", "H1", 1)
         assert len(session.calls) == 1
+
+
+def test_the_feed_serves_every_timeframe_the_agent_reads():
+    """The paper trader fetches cfg.timeframes from Binance; one missing here fails every
+    instrument on every pass (M30, added to the agent in task 235, was absent until 2026-11-07)."""
+    from agent.strategy_config import ENTRY_TIMEFRAMES, StrategyConfig
+
+    wanted = {tf.value for tf in StrategyConfig().timeframes} | {tf.value for tf in ENTRY_TIMEFRAMES}
+    assert wanted <= set(binance.TIMEFRAMES), sorted(wanted - set(binance.TIMEFRAMES))

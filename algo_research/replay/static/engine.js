@@ -26,7 +26,8 @@ const TOOLS = [
   { type: "short", icon: "▼", title: "Short position: entry, stop, target (Alt+S)", key: "s" },
 ];
 const LAYERS = [["fractal", "Fractal + POI"], ["modelA", "Model A"], ["modelAFramed", "Model A: unswept C1s"], ["arrays", "Arrays"], ["pools", "Pools"], ["levels", "Levels (where it waits)"],
-                ["profile", "Day bias & draw"], ["trend", "Trend"], ["chain", "Chain & stack"], ["dis", "AlgoMindDIS"], ["thesis", "Thesis Engine (new core)"], ["crt", "CRT (H-N): both sides"], ["sweep", "Sweep M1 2R: both sides"],
+                ["profile", "Day bias & draw"], ["trend", "Trend"], ["chain", "Chain & stack"], ["dis", "AlgoMindDIS"], ["thesis", "Thesis Engine (new core)"], ["crt", "CRT (H-N): both sides"], ["sweep", "Sweep M1 2R: both sides"], ["c1c2", "C1/C2: sweep + displacement (D1 → C3)"],
+                ["ladder", "Ladder (H-AR): D1+W1 CRT pullbacks"],
                 ["sequence", "Old engine: setup"], ["candidates", "Candidates"], ["orders", "Old engine: orders & trades"]];
 // The trader's trend (context-engine Requirement 23): the frames it is read on.
 const TREND_TFS = ["H1", "H4", "D1"];
@@ -42,9 +43,10 @@ const S = { meta: null, status: null, tf: "M15", bars: [], t: 0, state: null, jo
             chain: { rows: [], withheld: false, at: null, smt: "" },
             dis: { rows: [], transitions: [], now: null, withheld: false, at: null, tested: "", history: null },
             thesis: teEmpty(), thesisSource: Prefs.get("watch.thesisSource", "SCENARIO"),
-            thesisVersion: Prefs.get("watch.thesisVersion", "v4"),
+            thesisVersion: Prefs.get("watch.thesisVersion", "v1"),
             crt: { rows: [], withheld: false, at: null, summary: null, reached: 0, develop: "" }, crtTarget: Prefs.get("watch.crtTarget", "5"), crtFilter: Prefs.get("watch.crtFilter", "all"),
             sweep: { rows: [], withheld: false, at: null, summary: null, tested: "" },
+            c1c2: c12Empty(), ladder: ladEmpty(),
             speed: 1, digits: 5, layers: Prefs.get("watch.layers", { arrays: true, pools: true, profile: true, sequence: true, orders: true }),
             arrayMode: Prefs.get("watch.arrayMode", "interval"), arrayVis: Prefs.get("watch.arrayVis", {}) };
 // The chart timeframes each array timeframe shows on by default (Requirement 14.3); the trader can change them.
@@ -57,6 +59,8 @@ if (S.layers.fractal === undefined) S.layers.fractal = true;    // new in 2026-1
 if (S.layers.chain === undefined) S.layers.chain = true;        // new in 2026-10-24: the chain and the stack
 if (S.layers.crt === undefined) S.layers.crt = true;            // new in 2026-10-27: H-N, the trader's M15 CRT
 if (S.layers.sweep === undefined) S.layers.sweep = true;        // new in 2026-10-30: the M1 sweep model, 2R, no bias
+if (S.layers.c1c2 === undefined) S.layers.c1c2 = true;          // new in 2026-11-15: the trader's two C1/C2 variations
+if (S.layers.ladder === undefined) S.layers.ladder = true;      // new in 2026-11-21: H-AR, the ladder pullbacks
 if (S.layers.levels === undefined) S.layers.levels = true;      // new in 2026-10-31: where the engine waits
 if (S.layers.dis === undefined) S.layers.dis = true;            // new in 2026-11-03: AlgoMindDIS v1 at work
 if (S.layers.thesis === undefined) S.layers.thesis = true;      // new in 2026-11-05: the Thesis Engine at work
@@ -355,6 +359,8 @@ function paintEngine(ctx, size) {
   if (S.layers.thesis) paintThesis(ctx, size, pal, text, line);
   if (S.layers.crt) paintCrt(ctx, size, pal, text, line);
   if (S.layers.sweep) paintSweep(ctx, size, pal, text, line);
+  if (S.layers.c1c2) paintC1c2(ctx, size, pal, text, line);
+  if (S.layers.ladder) paintLadder(ctx, size, pal, text, line);
   ctx.restore();
 }
 // The trader's trend (context-engine Requirement 23): a strip along the chart's foot, one cell per closed candle of
@@ -543,13 +549,21 @@ function disCard() {
 // thesis's draw (dashed) and protected level; the levels it waited at (the one in use outlined); ✕ at each sweep;
 // its trades, the exit and R once they are in the past. The menu picks where the side comes from.
 const TE_SOURCES = [["SCENARIO", "Thesis: your calls (from your notes)"], ["CALL", "Thesis: your /context calls"],
+                    ["FRAMEWORK", "Thesis: the bias framework's daily side (autopsy)"],
+                    ["DAYREAL", "Thesis: the day's real side (hindsight)"],
                     ["ALGOMIND", "Thesis: AlgoMindDIS v1 (your full spec)"],
+                    ["LLM", "Thesis: the language model's weekly call (on AlgoMindDIS's map)"],
                     ["ORACLE", "Thesis: the week's real side (hindsight)"], ["MIRROR", "Thesis: the opposite side (hindsight)"],
                     ["RANDOM", "Thesis: a coin flip"], ["W1TREND", "Thesis: the last W1 trend"]];
 // V3 (thesis-engine Requirement 17) executes on the swept pool's child frame, M30 to M1; V2 is the trader's trigger
-// on M5; V1 is the machine H-AG measured.
-const TE_VERSIONS = [["v4", "Thesis Engine V4 (M30/M15 setups, refined entry)"], ["v3", "Thesis Engine V3 (dynamic frame)"],
-                     ["v2", "Thesis Engine V2 (your trigger)"], ["v1", "Thesis Engine V1"]];
+// on M5; V1 is the machine H-AG measured, the only version confirmed, so it comes first and is the default. The
+// others failed their tests and are there to look at.
+const TE_VERSIONS = [["v1", "Thesis Engine V1 (confirmed)"],
+                     ["v2", "Thesis Engine V2 (your trigger; failed)"], ["v3", "Thesis Engine V3 (dynamic frame; failed)"],
+                     ["v4", "Thesis Engine V4 (M30/M15 setups, refined entry; failed)"],
+                     ["v5", "Thesis Engine V5 (V1 in London, 02:00-04:00; failed)"],
+                     ["v6", "Thesis Engine V6 (V1 + a second entry a day; failed)"],
+                     ["v7", "Thesis Engine V7 (V1 after the previous day's raid; failed)"]];
 const TE_MARK = { FLAT: "○", THESIS: "◇", AT_LEVEL: "▣", ARMED: "◆", IN_TRADE: "●", SPENT: "✓" };
 function teEmpty() {
   return { withheld: false, at: null, words: "", hindsight: false, moves: [], now: null, thesis: null, level: null,
@@ -658,6 +672,9 @@ async function loadThesis() {
     // AlgoMindDIS says nothing on most days: then the engine is FLAT, and the card says why instead of swapping sides.
     if (S.thesisSource === "ALGOMIND" && got.any === false && !got.withheld) {
       got = { ...got, words: "AlgoMindDIS v1 held no side anywhere in this session, so the engine stays FLAT" };
+    }
+    if (S.thesisSource === "LLM" && got.any === false && !got.withheld) {
+      got = { ...got, words: "the model made no call for this market in this session's weeks, so the engine stays FLAT" };
     }
     S.thesis = { ...teEmpty(), ...got, at: key };
   } catch (e) {
@@ -806,6 +823,123 @@ function sweepCard() {
       20 minutes; market at the next M1 open, the stop at the sweep's extreme, out at 2R or the stop, or by 17:00 New York.</div>
     <div class="hint">The test: ${esc(S.sweep.tested)}.</div></div>`;
 }
+// The trader's two C1/C2 variations, combined (algomind_dis/c1c2.py, 2026-11-15). C1 and C2 are the two closed days
+// before today (C3), boxed; C2's 50% is the key level (dashed) and the draw dotted. C2 swept C1 and failed back
+// (SWEEP), closed beyond C1 or engulfed it (DISPLACE), or both. An order waits for C3 to come back to the key level in
+// a killzone and an H1 CISD; its limit is dashed, the position boxed (red the risk, green to the draw), a dot the exit.
+function c12Empty() { return { rows: [], frame: null, withheld: false, at: null, summary: null, tested: "", error: "" }; }
+const C12_KIND = { SWEEP: "swept C1 and failed back", DISPLACE: "displaced beyond C1", BOTH: "swept and displaced" };
+function paintC1c2(ctx, size, pal, text, line) {
+  if (S.c1c2.withheld) { text("C1/C2: hidden until you reveal", 6, 70, pal.muted); return; }
+  const W = size.width, box = (x0, x1, hi, lo, color, a) => {
+    if (!isFinite(x0) || !isFinite(x1) || x1 < 0 || x0 > W) return;
+    ctx.fillStyle = rgba(hexOf(color), a); ctx.fillRect(x0, Y(hi), x1 - x0, Y(lo) - Y(hi));
+  };
+  const f = S.c1c2.frame;
+  if (f) {
+    const x1 = X(f.c1), x2 = X(f.c2), x3 = X(f.c3), x4 = X(Math.min(f.c3_end, S.t));
+    box(x1, x2, f.c1_high, f.c1_low, pal.muted, 0.06); box(x2, x3, f.c2_high, f.c2_low, pal.muted, 0.10);
+    if (isFinite(x1)) text("C1", x1 + 3, Y(f.c1_high) - 3, pal.muted);
+    if (isFinite(x2)) text(f.side ? `C2: ${C12_KIND[f.kind]} (${f.side > 0 ? "buy" : "sell"} side)` : "C2: no read", x2 + 3, Y(f.c2_high) - 3, pal.muted);
+    if (f.side) {
+      const col = f.side > 0 ? pal.up : pal.bad;
+      line(x2, Y(f.key), Math.max(x4, x3 + 4), Y(f.key), col, [5, 4], 1);
+      text("C2 50%", Math.max(x4, x3 + 4) + 3, Y(f.key) + 3, col);
+      line(x3, Y(f.draw), Math.max(x4, x3 + 4), Y(f.draw), pal.good, [1, 3], 1.5);
+      text("draw", Math.max(x4, x3 + 4) + 3, Y(f.draw) + 3, pal.good);
+    }
+  }
+  for (const r of S.c1c2.rows) {
+    const long = r.side > 0, xp = X(r.placed), end = r.end != null ? r.end : S.t;
+    if (!isFinite(xp) || xp > W) continue;
+    const xe = Math.max(X(end), xp + 4);
+    ctx.fillStyle = long ? pal.up : pal.bad; ctx.beginPath(); ctx.arc(X(r.cisd) + 3, Y(long ? r.wick : r.wick), 3, 0, 2 * Math.PI); ctx.fill();
+    if (!r.filled) {
+      line(xp, Y(r.entry), xe, Y(r.entry), long ? pal.up : pal.bad, [4, 3], 1.5);
+      line(xp, Y(r.stop), xe, Y(r.stop), pal.bad, [2, 3], 1);
+      text(r.state === "PENDING" ? `${long ? "buy" : "sell"} limit (${r.kind})` : r.state.toLowerCase(), xe + 4, Y(r.entry) + 4, pal.muted);
+      continue;
+    }
+    const xf = X(r.fill_t), x1 = Math.max(X(end), xf + 4), ey = Y(r.fill);
+    line(xp, Y(r.entry), xf, Y(r.entry), long ? pal.up : pal.bad, [4, 3], 1);
+    ctx.fillStyle = rgba(hexOf(pal.bad), 0.10); ctx.fillRect(xf, Math.min(ey, Y(r.stop)), x1 - xf, Math.abs(Y(r.stop) - ey));
+    ctx.fillStyle = rgba(hexOf(pal.good), 0.07); ctx.fillRect(xf, Math.min(ey, Y(r.draw)), x1 - xf, Math.abs(Y(r.draw) - ey));
+    line(xf, ey, x1, ey, long ? pal.up : pal.bad, [], 1.5);
+    if (r.R != null) {
+      const good = r.R > 0, xy = Y(r.exit);
+      ctx.fillStyle = good ? pal.good : pal.bad; ctx.beginPath(); ctx.arc(x1, xy, 3, 0, 2 * Math.PI); ctx.fill();
+      text(`${good ? "+" : ""}${r.R.toFixed(2)}R ${r.state.toLowerCase()}`, x1 + 4, xy + 4, good ? pal.good : r.R < 0 ? pal.bad : pal.muted);
+    }
+  }
+}
+async function loadC1c2() {
+  if (!S.status || !S.layers.c1c2) { S.c1c2 = c12Empty(); return; }
+  const key = `${Math.floor(S.t / 60)}|${!!(S.state && S.state.withheld)}`;
+  if (S.c1c2.at === key) return;
+  try {                                          // a failed read shows on the card; it never stops the play loop
+    const got = await api(`/api/watch/c1c2?t=${S.t}`);
+    S.c1c2 = { rows: got.rows || [], frame: got.frame || null, withheld: !!got.withheld, at: key, summary: got.summary || null,
+               tested: got.tested || "", error: "" };
+  } catch (e) { S.c1c2 = { ...c12Empty(), at: key, error: String(e.message || e) }; }
+}
+function c1c2Card() {
+  if (S.c1c2.error) return `<div class="card"><b>C1/C2</b><div class="muted">Not available: ${esc(S.c1c2.error)}</div></div>`;
+  if (S.c1c2.withheld) return `<div class="card"><b>C1/C2</b><div class="muted">Hidden: this session is blind.</div></div>`;
+  const f = S.c1c2.frame, m = S.c1c2.summary || { orders: 0, filled: 0, closed: 0, total: 0, won: 0 };
+  const today = !f ? "no trading day at the clock" : !f.side ? "C2 gives no side today (no sweep or displacement of C1, or both sides)"
+    : `C2 ${C12_KIND[f.kind]}: the ${f.side > 0 ? "buy" : "sell"} side; key level C2's 50% ${f.key.toFixed(S.digits)}, draw ${f.draw.toFixed(S.digits)}`;
+  return `<div class="card"><b>C1/C2: sweep + displacement</b>: ${esc(today)}.
+    <div>${m.orders} order(s) so far in this session, ${m.filled} filled; ${m.closed} closed: <b>${m.total >= 0 ? "+" : ""}${m.total.toFixed(2)}R</b>, ${m.won} at the draw.</div>
+    <div class="muted">C1, C2 = the two closed days before today. C2 swept C1 and failed back, or closed beyond C1 / engulfed its body.
+      In C3: back to C2's 50% in a killzone, an H1 CISD, a limit at the M5 order block, the stop beyond C3's wick, the draw
+      C1's or C2's far extreme, at least 2R; the order lasts the day.</div>
+    <div class="hint">${esc(S.c1c2.tested)}</div></div>`;
+}
+// H-AR, the ladder pullbacks (algo_research/search_ladder.py, 2026-11-21): a live D1 CRT with W1 the same way, and
+// an H4, H1, M30 or M15 CRT at its C3 on that side; market at the next M1, the stop beyond C2's extreme, the target
+// the D1 CRT's, out by its time limit. Each frame keeps one slot. The position is boxed (red the risk, green to the
+// target), a dot and the R at the exit; the frame is written at the entry.
+function ladEmpty() { return { rows: [], withheld: false, at: null, summary: null, how: "", tested: "", error: "" }; }
+function paintLadder(ctx, size, pal, text, line) {
+  if (S.ladder.withheld) { text("Ladder: hidden until you reveal", 6, 86, pal.muted); return; }
+  const W = size.width;
+  for (const r of S.ladder.rows) {
+    const long = r.side > 0, xf = X(r.fill_t), end = r.end != null ? r.end : S.t;
+    if (!isFinite(xf) || xf > W) continue;
+    const x1 = Math.max(X(end), xf + 4), ey = Y(r.fill);
+    if (x1 < 0) continue;
+    ctx.fillStyle = rgba(hexOf(pal.bad), 0.10); ctx.fillRect(xf, Math.min(ey, Y(r.stop)), x1 - xf, Math.abs(Y(r.stop) - ey));
+    ctx.fillStyle = rgba(hexOf(pal.good), 0.07); ctx.fillRect(xf, Math.min(ey, Y(r.target)), x1 - xf, Math.abs(Y(r.target) - ey));
+    line(xf, ey, x1, ey, long ? pal.up : pal.bad, [], 1.5);
+    text(`ladder ${r.tf} ${long ? "buy" : "sell"}`, xf + 3, ey + (long ? 14 : -6), long ? pal.up : pal.bad);
+    if (r.R != null) {
+      const good = r.R > 0, xy = Y(r.exit);
+      ctx.fillStyle = good ? pal.good : pal.bad; ctx.beginPath(); ctx.arc(x1, xy, 3, 0, 2 * Math.PI); ctx.fill();
+      text(`${good ? "+" : ""}${r.R.toFixed(2)}R ${String(r.state).toLowerCase()}`, x1 + 4, xy + 4, good ? pal.good : r.R < 0 ? pal.bad : pal.muted);
+    }
+  }
+}
+async function loadLadder() {
+  if (!S.status || !S.layers.ladder) { S.ladder = ladEmpty(); return; }
+  const key = `${Math.floor(S.t / 60)}|${!!(S.state && S.state.withheld)}`;
+  if (S.ladder.at === key) return;
+  try {                                          // a failed read shows on the card; it never stops the play loop
+    const got = await api(`/api/watch/ladder?t=${S.t}`);
+    S.ladder = { rows: got.rows || [], withheld: !!got.withheld, at: key, summary: got.summary || null,
+                 how: got.how || "", tested: got.tested || "", error: "" };
+  } catch (e) { S.ladder = { ...ladEmpty(), at: key, error: String(e.message || e) }; }
+}
+function ladderCard() {
+  if (S.ladder.error) return `<div class="card"><b>Ladder (H-AR)</b><div class="muted">Not available: ${esc(S.ladder.error)}</div></div>`;
+  if (S.ladder.withheld) return `<div class="card"><b>Ladder (H-AR)</b><div class="muted">Hidden: this session is blind.</div></div>`;
+  const m = S.ladder.summary || { orders: 0, open: 0, closed: 0, total: 0, won: 0 };
+  return `<div class="card"><b>Ladder (H-AR): D1+W1 CRT pullbacks</b>: ${m.orders} trade(s) so far in this session, ${m.open} open;
+    ${m.closed} closed: <b>${m.total >= 0 ? "+" : ""}${m.total.toFixed(2)}R</b>, ${m.won} won.
+    <div class="muted">A live D1 CRT with W1 the same way, and an H4, H1, M30 or M15 CRT at its C3 on that side: market at
+      the next M1, the stop beyond C2's extreme, the target the D1 CRT's, out by its time limit; one slot per frame.</div>
+    <div class="muted">${esc(S.ladder.how)}</div>
+    <div class="hint">${esc(S.ladder.tested)}</div></div>`;
+}
 // The chain and the stack at the latest D1 close, in words: each frame's read, the links and the thirteen votes.
 const VOTE_NAMES = { "own-MN1": "MN1 own", "own-W1": "W1 own", "own-D1": "D1 own", "H-K": "chain", profile: "candle profile",
                      "zone-W1": "W1 P/D", "zone-D1": "D1 P/D", structure: "structure", closes: "closes", liquidity: "failed sweep",
@@ -932,17 +1066,16 @@ async function boot() {
   $("sInst").innerHTML = S.meta.instruments.map((i) => `<option ${i === "XAUUSD" ? "selected" : ""}>${i}</option>`).join("");
   $("sVariant").innerHTML = S.meta.variants.map((v) => `<option ${v === S.meta.default_variant ? "selected" : ""}>${v}</option>`).join("");
   $("sDays").innerHTML = Array.from({ length: S.meta.max_days }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 1}</option>`).join("");
-  const spans = (S.meta.periods || [[S.meta.first, S.meta.last]]).map(([a, b]) => `${a} to ${b}`).join(", ");
-  Object.assign($("sDay"), { min: S.meta.first, max: S.meta.last, value: Prefs.get("watch.day", "2025-01-27"),
-                             title: `A first day within ${spans}` });
+  $("sDay").value = Prefs.get("watch.day", "2025-01-27");
   const want = (new URLSearchParams(location.search).get("inst") || "").toUpperCase();
   if (S.meta.instruments.includes(want)) $("sInst").value = want;
+  dayRange();
   await Shell.init({ mode: "engine", inst: $("sInst").value, onPick: (i) => act(async () => {
-    $("sInst").value = i; Shell.setInstrument(i);
+    $("sInst").value = i; Shell.setInstrument(i); dayRange();
     if (S.status) await startSession();            // TradingView's tabs: the same days, the other instrument
     else overlay("No session yet", `Start a session for ${i} on the right.`);
   }) });
-  for (const id of ["sInst", "sDay", "sDays"]) $(id).addEventListener("change", () => { Shell.setInstrument($("sInst").value); blindCheck(); });
+  for (const id of ["sInst", "sDay", "sDays"]) $(id).addEventListener("change", () => { Shell.setInstrument($("sInst").value); dayRange(); blindCheck(); });
   $("sLiveRow").style.display = S.meta.live ? "" : "none";       // the broker's terminal, now (Requirement 27)
   $("sLive").checked = !!S.meta.live && Prefs.get("watch.live", false);
   const liveForm = () => { $("sDay").disabled = $("sLive").checked; };
@@ -954,6 +1087,17 @@ async function boot() {
   const st = await api("/api/watch/status");
   if (st.state === "ready") await openSession(st); else if (st.state === "preparing") await waitReady();
   else overlay("No session yet", "Pick an instrument, a first day and how many days on the right, then Start session.");
+}
+// The first days the picked instrument may start on: an added market's own (2026-11-21), else the server's periods.
+// A day outside them moves to the nearest end.
+function dayRange() {
+  const own = (S.meta.instrument_periods || {})[$("sInst").value];
+  const periods = own || S.meta.periods || [[S.meta.first, S.meta.last]];
+  const first = own ? own[0][0] : S.meta.first, last = own ? own[own.length - 1][1] : S.meta.last;
+  const day = $("sDay");
+  Object.assign(day, { min: first, max: last, title: `A first day within ${periods.map(([a, b]) => `${a} to ${b}`).join(", ")}` });
+  if (day.value && day.value < first) day.value = first;
+  if (day.value && day.value > last) day.value = last;
 }
 async function blindCheck() {                         // days still unread in the blind replay
   if ($("sLive").checked) { S.unread = 0; $("blindWarn").textContent = ""; return; }   // live days are not in it
@@ -1085,7 +1229,7 @@ async function loadBars(fit) {
 }
 async function loadState() {
   S.state = (await api(`/api/watch/state?t=${S.t}`)).state;
-  await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep();
+  await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await loadC1c2(); await loadLadder();
   await fractal.tick();
   renderFractal();
   Shell.refresh("t=" + S.t);
@@ -1111,7 +1255,7 @@ async function advance(dt) {
     const got = (await api(`/api/watch/bars?tf=${S.tf}&until=${S.t}&since=${last ? last.time : S.t - 86400}`)).bars;
     try { for (const b of got) put(b); } catch (e) { await loadBars(false); }
     if (Math.floor(S.t / 900) !== Math.floor(before / 900)) await loadState();
-    else { await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await fractal.tick(); renderFractal(); renderEngine(); renderLog(); refresh(); }
+    else { await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await loadC1c2(); await loadLadder(); await fractal.tick(); renderFractal(); renderEngine(); renderLog(); refresh(); }
     await noculus.tick();                               // the trader's own trades settle to the clock too
     renderHeader();
   } finally { S.busy = false; }
@@ -1192,7 +1336,7 @@ function buildLayers() {
     c.type = "checkbox"; c.checked = !!S.layers[key];
     c.onchange = () => act(async () => { S.layers[key] = c.checked; Prefs.set("watch.layers", S.layers); S.maAt = null;
                                          fractal.setOn(S.layers.fractal); await fractal.tick(); renderFractal();
-                                         await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); renderEngine(); renderLog(); refresh(); });
+                                         await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await loadC1c2(); await loadLadder(); renderEngine(); renderLog(); refresh(); });
     l.append(c, " " + name); box.append(l);
     if (key === "fractal") {
       const gear = document.createElement("button");
@@ -1204,13 +1348,13 @@ function buildLayers() {
   const ma = document.createElement("select");
   ma.id = "maSet"; ma.title = "Which of your frame sets Model A reads";
   ma.innerHTML = MA_SETS.map(([v, t]) => `<option value="${v}" ${S.maSet === v ? "selected" : ""}>${t}</option>`).join("");
-  ma.onchange = () => act(async () => { S.maSet = ma.value; Prefs.set("watch.maSet", ma.value); S.maAt = null; await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); renderEngine(); renderLog(); refresh(); });
+  ma.onchange = () => act(async () => { S.maSet = ma.value; Prefs.set("watch.maSet", ma.value); S.maAt = null; await loadModelA(); await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await loadC1c2(); await loadLadder(); renderEngine(); renderLog(); refresh(); });
   box.append(ma);
   const tr = document.createElement("select");
   tr.id = "trendTf"; tr.title = "The frame your trend is read on (the Trend layer)";
   tr.innerHTML = TREND_TFS.map((v) => `<option value="${v}" ${S.trendTf === v ? "selected" : ""}>trend: ${v}</option>`).join("");
   tr.onchange = () => act(async () => { S.trendTf = tr.value; Prefs.set("watch.trendTf", tr.value); S.trend.at = null;
-                                        await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); refresh(); });
+                                        await loadTrend(); await loadChain(); await loadDis(); await loadThesis(); await loadCrt(); await loadSweep(); await loadC1c2(); await loadLadder(); refresh(); });
   box.append(tr);
   const ct = document.createElement("select");
   ct.id = "crtTarget"; ct.title = "The target the CRT (H-N) layer draws";
@@ -1228,7 +1372,7 @@ function buildLayers() {
   te.onchange = () => act(async () => { S.thesisSource = te.value; Prefs.set("watch.thesisSource", te.value); S.thesis.at = null;
                                         await loadThesis(); renderEngine(); refresh(); });
   const tv = document.createElement("select");
-  tv.id = "thesisVersion"; tv.title = "Which Thesis Engine runs: V2, your trigger, or V1";
+  tv.id = "thesisVersion"; tv.title = "Which Thesis Engine runs: V1, the confirmed machine, or a version that failed";
   tv.innerHTML = TE_VERSIONS.map(([v, t]) => `<option value="${v}" ${S.thesisVersion === v ? "selected" : ""}>${t}</option>`).join("");
   tv.onchange = () => act(async () => { S.thesisVersion = tv.value; Prefs.set("watch.thesisVersion", tv.value); S.thesis.at = null;
                                         await loadThesis(); renderEngine(); refresh(); });
@@ -1237,7 +1381,7 @@ function buildLayers() {
   only.className = "boxed"; only.id = "thesisOnly"; only.textContent = "Thesis Engine only";
   only.title = "Hide the old engine's and the research layers' trades, so only the Thesis Engine trades on the chart";
   only.onclick = () => act(async () => {
-    for (const k of ["orders", "sequence", "candidates", "crt", "sweep", "modelA", "modelAFramed"]) S.layers[k] = false;
+    for (const k of ["orders", "sequence", "candidates", "crt", "sweep", "c1c2", "ladder", "modelA", "modelAFramed"]) S.layers[k] = false;
     S.layers.thesis = true; Prefs.set("watch.layers", S.layers);
     $("layers").replaceChildren(); buildLayers();
     await loadState();
@@ -1348,6 +1492,8 @@ function renderEngine() {
   if (S.layers.thesis) html += thesisCard();
   if (S.layers.crt) html += crtCard();
   if (S.layers.sweep) html += sweepCard();
+  if (S.layers.c1c2) html += c1c2Card();
+  if (S.layers.ladder) html += ladderCard();
   const open = S.journal.find((r) => r.filled_at != null && r.filled_at <= S.t && (r.closed_at == null || r.closed_at > S.t));
   if (open) {
     const m = (S.status && S.status.management) || {}, partialDone = open.partial_at != null && open.partial_at <= S.t;

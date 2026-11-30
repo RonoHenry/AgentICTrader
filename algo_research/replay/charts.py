@@ -55,9 +55,12 @@ class ChartsApp:
         self.context = context or ContextApp()
         self.weekly = weekly or WeeklyApp(Path(journal_root).parent / "weekly_blind")
         held = sorted(p.name.split("_")[0] for p in self.snapshot.glob("*_M1.parquet"))
-        # The tabs in the research order (algo-research Requirement 22.5), then anything else the snapshot holds.
+        # The tabs in the research order (algo-research Requirement 22.5), then anything else the snapshot holds,
+        # then the added markets (2026-11-21), each read from its own snapshot.
+        self.markets = dict(getattr(watch, "markets", {}) or {})
         self.instruments = [i for i in dict.fromkeys(o.upper() for o in order) if i in held] + \
                            [i for i in held if i not in {o.upper() for o in order}]
+        self.instruments += [m for m in self.markets if m not in self.instruments]
         self.default = default.upper() if default.upper() in self.instruments else (self.instruments or [default])[0]
         self._bars: dict[str, ReplayBars] = {}
         self._replays: dict[str, ReplayApp] = {}
@@ -73,7 +76,9 @@ class ChartsApp:
         inst = self._check(instrument)
         with self._lock:
             if inst not in self._bars:
-                frame = pd.read_parquet(self.snapshot / f"{inst}_M1.parquet", columns=["time", "open", "high", "low", "close"])
+                m = self.markets.get(inst)
+                path = m.snapshot / f"{m.file}_M1.parquet" if m is not None else self.snapshot / f"{inst}_M1.parquet"
+                frame = pd.read_parquet(path, columns=["time", "open", "high", "low", "close"])
                 self._bars[inst] = ReplayBars(frame, inst)
             return self._bars[inst]
 
@@ -250,7 +255,8 @@ def serve(config: Path, port: int = 8765, browser: bool = True, instrument: str 
     research = load_research_config()
     snapshot = SNAPSHOTS_DIR / research.snapshot
     watch = watch_mod.WatchApp(Path(config), snapshot, research.slices.explore, picks=picks,
-                               live=watch_mod.live_feed(Path(config)), periods=watch_mod.noculus_periods(research))
+                               live=watch_mod.live_feed(Path(config)), periods=watch_mod.noculus_periods(research),
+                               markets=watch_mod.noculus_markets())
     def quote(instrument: str) -> Optional[float]:                     # the terminal's mid, when it answers
         q = watch.live_source().quote(instrument)
         return None if q is None else (q[1] + q[2]) / 2

@@ -22,6 +22,7 @@ services:
   # ── DOCUMENT STORE ────────────────────────────────────────
   mongodb:
     image: mongo:7
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
@@ -35,6 +36,7 @@ services:
   # ── CACHE ─────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
@@ -48,6 +50,7 @@ services:
   # ── MESSAGE BUS ───────────────────────────────────────────
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.0
+    restart: unless-stopped
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
@@ -56,6 +59,9 @@ services:
 
   kafka:
     image: confluentinc/cp-kafka:7.6.0
+    # after an unclean stop, kafka exits once with NodeExists until zookeeper drops the
+    # old session (~18 s); the restart policy retries it past that
+    restart: unless-stopped
     depends_on:
       - zookeeper
     ports:
@@ -78,7 +84,8 @@ services:
 
   # ── ML EXPERIMENT TRACKING ────────────────────────────────
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.11.1
+    image: ghcr.io/mlflow/mlflow:v3.18.0  # match the mlflow client pinned in requirements.txt
+    restart: unless-stopped
     ports:
       - "5000:5000"
     # The official image has no Postgres driver; install it before the server starts.
@@ -88,9 +95,15 @@ services:
       - >-
         pip install --quiet --no-cache-dir psycopg2-binary &&
         mlflow server
-        --backend-store-uri postgresql://${DB_USER:-agentictrader}:${DB_PASSWORD:-changeme}@timescaledb:5432/${DB_NAME:-agentictrader}
+        --backend-store-uri postgresql+psycopg2://${DB_USER:-agentictrader}:${DB_PASSWORD:-changeme}@timescaledb:5432/${DB_NAME:-agentictrader}
         --default-artifact-root /mlflow/artifacts
         --host 0.0.0.0
+        --workers 1
+        --allowed-hosts mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000
+    # MLflow 3's background job runner (GenAI scorers etc.) starts 8 consumers, about
+    # 1.5 GB of RAM, and nothing here uses it. One web worker is enough for local tracking.
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
     depends_on:
@@ -107,6 +120,7 @@ services:
   # ── VECTOR STORE ─────────────────────────────────────────
   qdrant:
     image: qdrant/qdrant:latest
+    restart: unless-stopped
     ports:
       - "6333:6333"
       - "6334:6334"  # gRPC port
