@@ -266,25 +266,11 @@ services:
       retries: 5
       start_period: 20s
 
-  # ── FRONTEND (Next.js dashboard) ──────────────────────────
-  frontend:
-    build:
-      context: ../frontend
-      dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
-        NEXT_PUBLIC_ANALYTICS_URL: ${NEXT_PUBLIC_ANALYTICS_URL:-http://localhost:8002}
-        NEXT_PUBLIC_RISK_URL: ${NEXT_PUBLIC_RISK_URL:-http://localhost:8004}
-        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
-    ports:
-      - "3000:3000"
-    healthcheck:
-      # localhost is ::1 in Alpine and Next.js listens on IPv4
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000 >/dev/null || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
+  # ── FRONTEND ──────────────────────────────────────────────
+  # No container. The Console (frontend/, Next.js) runs on this machine beside the Thesis Engine's
+  # runner and the Console API, which read the MT5 terminal and data/ here, and it binds 127.0.0.1
+  # only (frontend-suite Requirement 21.3, task 481): cd frontend && npm run build && npm start
+  # (127.0.0.1:3100), with python -m console_api (127.0.0.1:8780).
 
   # ── PAPER TRADER (live crypto forward test, runs unattended) ─
   # The ICT agent on live Binance candles with paper fills, re-evaluated at

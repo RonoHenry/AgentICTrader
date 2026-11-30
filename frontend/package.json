@@ -18,15 +18,12 @@
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-virtual": "3.14.26",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "15.1.12",
     "openapi-fetch": "0.17.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "recharts": "^2.13.3",
-    "socket.io-client": "^4.8.1",
     "tailwind-merge": "^2.5.5"
   },
   "devDependencies": {

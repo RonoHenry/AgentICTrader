@@ -10,8 +10,7 @@ import { inter, mono, voice } from './fonts'
 
 /**
  * The root of every page: the self-hosted faces (./fonts.ts, Requirement 17.3), the tokens, and the theme applied
- * before the first paint (THEME_BOOT, Requirement 16.1). The Console's shell is app/(console)/layout.tsx; the retired
- * dashboard keeps its sidebar in app/legacy.
+ * before the first paint (THEME_BOOT, Requirement 16.1). The Console's shell is app/(console)/layout.tsx.
  */
 export const metadata: Metadata = {
   title: 'AgentICTrader Console',
