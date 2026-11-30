@@ -140,6 +140,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Journal */
+        get: operations["get_journal_api_journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chain */
+        get: operations["get_chain_api_journal_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Journal Csv */
+        get: operations["get_journal_csv_api_journal_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -321,6 +372,38 @@ export interface components {
             /** Markets */
             markets: string[];
         };
+        /**
+         * Chain
+         * @description An entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone (Requirement 11.3).
+         */
+        Chain: {
+            /** Market */
+            market: string | null;
+            /** Thesis Id */
+            thesis_id: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Steps */
+            steps: components["schemas"]["ChainStep"][];
+            /** Outcome */
+            outcome: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** ChainStep */
+        ChainStep: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "thesis" | "level" | "hand" | "order" | "fill" | "exit";
+            /** At */
+            at?: string | null;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail?: string | null;
+        };
         /** ControlAck */
         ControlAck: {
             /** Seq */
@@ -492,6 +575,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[Chain] */
+        Envelope_Chain_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Chain"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[ControlRequest] */
         Envelope_ControlRequest_: {
             /**
@@ -523,6 +623,23 @@ export interface components {
             /** Age S */
             age_s?: number | null;
             data?: components["schemas"]["ControlState"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[JournalPage] */
+        Envelope_JournalPage_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["JournalPage"] | null;
             /** Error */
             error?: string | null;
         };
@@ -599,6 +716,64 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * JournalEntry
+         * @description One line of the merged timeline: when, where, what kind, what happened and why.
+         */
+        JournalEntry: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Market */
+            market?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "transition" | "intent" | "fill" | "exit" | "bridge" | "broker" | "control" | "call";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail?: string | null;
+            /** Thesis Id */
+            thesis_id?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Trade Id */
+            trade_id?: string | null;
+        };
+        /** JournalPage */
+        JournalPage: {
+            /** Entries */
+            entries: components["schemas"]["JournalEntry"][];
+            /** Next */
+            next: string | null;
+            /** Total */
+            total: number;
+            /** Sources */
+            sources: components["schemas"]["JournalSource"][];
+        };
+        /**
+         * JournalSource
+         * @description A file the timeline merged, and what it gave.
+         */
+        JournalSource: {
+            /** Source */
+            source: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "UNREADABLE";
+            /** Error */
+            error?: string | null;
+            /** Entries */
+            entries: number;
         };
         /**
          * Limits
@@ -1049,6 +1224,118 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_journal_api_journal_get: {
+        parameters: {
+            query?: {
+                market?: string | null;
+                /** @description comma-separated kinds */
+                kind?: string | null;
+                /** @description a New York calendar day, 2026-12-01 */
+                day?: string | null;
+                /** @description free text, any case */
+                q?: string | null;
+                /** @description one order's entries */
+                order?: string | null;
+                from?: string | null;
+                to?: string | null;
+                /** @description the page before's `next` */
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_JournalPage_"];
+                };
+            };
+            /** @description A filter or cursor this API can't read: the reason says which. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_chain_api_journal_chain_get: {
+        parameters: {
+            query?: {
+                market?: string | null;
+                order?: string | null;
+                thesis?: string | null;
+                /** @description where the chain stands: the entry's time */
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Chain_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_journal_csv_api_journal_csv_get: {
+        parameters: {
+            query?: {
+                market?: string | null;
+                kind?: string | null;
+                day?: string | null;
+                q?: string | null;
+                order?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The filtered timeline, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description A filter or cursor this API can't read: the reason says which. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

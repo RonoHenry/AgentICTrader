@@ -12,8 +12,9 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-__all__ = ["MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade", "CalendarDay",
-           "CalendarEvent", "ControlAck",
+__all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
+           "CalendarDay", "CalendarEvent", "Chain", "ChainStep", "ControlAck", "JournalEntry", "JournalPage",
+           "JournalSource",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
@@ -326,3 +327,57 @@ class Meta(BaseModel):
     runner: Optional[RunnerSettings]        # None until the runner has written a readable status
     noculus_url: str
     console_origins: List[str]
+
+
+# ── the Journal (Requirement 11) ────────────────────────────────────────────────────────────────────────────────────
+
+JournalKind = Literal["transition", "intent", "fill", "exit", "bridge", "broker", "control", "call"]
+JOURNAL_KINDS = ("transition", "intent", "fill", "exit", "bridge", "broker", "control", "call")
+
+
+class JournalEntry(BaseModel):
+    """One line of the merged timeline: when, where, what kind, what happened and why."""
+    id: str                                 # stable across the runner's rewrites: a hash of the record it came from
+    at: datetime
+    market: Optional[str] = None            # None for a control action
+    kind: JournalKind
+    title: str
+    detail: Optional[str] = None            # the reason, in the writer's words
+    thesis_id: Optional[str] = None
+    order_id: Optional[str] = None
+    trade_id: Optional[str] = None
+
+
+class JournalSource(BaseModel):
+    """A file the timeline merged, and what it gave."""
+    source: str                             # a path relative to the data root
+    state: Literal["OK", "NO_DATA", "UNREADABLE"]
+    error: Optional[str] = None
+    entries: int
+
+
+class JournalPage(BaseModel):
+    entries: List[JournalEntry]             # newest first
+    next: Optional[str]                     # the cursor of the next (older) page; None at the end
+    total: int                              # the entries that match the filters, over every page
+    sources: List[JournalSource]
+
+
+ChainStepName = Literal["thesis", "level", "hand", "order", "fill", "exit"]
+
+
+class ChainStep(BaseModel):
+    step: ChainStepName
+    at: Optional[datetime] = None
+    title: str
+    detail: Optional[str] = None
+
+
+class Chain(BaseModel):
+    """An entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone (Requirement 11.3)."""
+    market: Optional[str]
+    thesis_id: Optional[str]
+    order_id: Optional[str]
+    steps: List[ChainStep]
+    outcome: Optional[str]                  # "open", or how it closed; None before a fill
+    note: Optional[str] = None              # why there is no chain (a control action, a thesis not in the journal)

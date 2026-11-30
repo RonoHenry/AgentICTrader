@@ -30,6 +30,14 @@ export type LimitsEnvelope = Schemas['Envelope_Limits_']
 export type Limits = Schemas['Limits']
 export type BrokerTrade = Schemas['BrokerTrade']
 export type PaperOnly = Schemas['PaperOnly']
+export type JournalEnvelope = Schemas['Envelope_JournalPage_']
+export type JournalPage = Schemas['JournalPage']
+export type JournalEntry = Schemas['JournalEntry']
+export type JournalKind = JournalEntry['kind']
+export type JournalSource = Schemas['JournalSource']
+export type ChainEnvelope = Schemas['Envelope_Chain_']
+export type Chain = Schemas['Chain']
+export type ChainStep = Schemas['ChainStep']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

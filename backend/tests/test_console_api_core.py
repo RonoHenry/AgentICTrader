@@ -219,7 +219,8 @@ def test_every_read_answers_an_envelope(tmp_path):
     app = create_app(Paths(tmp_path), clock=lambda: AT)
     c = TestClient(app, base_url=API)
     reads = [path for path, operations in app.openapi()["paths"].items()      # the contract the Console reads by
-             if "get" in operations and "{" not in path and path != "/api/stream"]
+             if "get" in operations and "{" not in path and path != "/api/stream"
+             and not path.endswith(".csv")]                                     # a download, not a read
     assert {"/api/meta", STATUS} <= set(reads)
     for path in reads:
         assert set(c.get(path).json()) == ENVELOPE, path

@@ -106,7 +106,9 @@ class Envelope(BaseModel, Generic[T]):
 | `PUT /api/calls/{market}` | `{week, side, draw, protected}` → the saved call, or 422 with the rule broken | `ContextBook.put`, audit |
 | `GET /api/calls/scorecard` | past weeks scored, hit rate with Wilson interval | `score_call`, `week_move` |
 | `GET /api/calls/others?week=` | DIS and language-model sides, marked unvalidated | `dis_theses.json`, `llm_weekly.json` |
-| `GET /api/journal?from=&to=&market=&kind=&q=&cursor=` | the merged timeline, in pages | all of the above, plus the audit log |
+| `GET /api/journal?from=&to=&day=&market=&kind=&q=&order=&cursor=&limit=` | the merged timeline, newest first, in pages, with each source's state | all of the above, plus the audit log and the runner's last acknowledgement |
+| `GET /api/journal/chain?market=&order=&thesis=&at=` | an entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone | the market's journal, the bridge, the ledger |
+| `GET /api/journal.csv?` (the timeline's filters) | the filtered timeline as CSV, a download | as `/api/journal` |
 | `GET /api/bars/{m}?tf=&from=&to=` | closed bars, the forming bar apart, the source (TERMINAL or SNAPSHOT) | the Noculus loaders, the terminal when it answers |
 | `GET /api/calendar?from=&to=` | events with impact and blackout | `mt5-calendar.parquet` |
 | `GET /api/dis/{m}?at=&from=&to=` | rows, transitions, detail | `algomind_dis.view.ChartView` |

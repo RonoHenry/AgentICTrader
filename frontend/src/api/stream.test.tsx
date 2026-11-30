@@ -121,10 +121,17 @@ describe('the stream client', () => {
 
   it('also refreshes what a topic feeds: the broker book reads the journals and the bridge', () => {
     expect(topicKeys('status')).toEqual([['status'], ['ledger'], ['account']])   // the budget reads the runner's risk
-    expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger']])
-    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger']])
-    expect(topicKeys('ledger')).toEqual([['ledger']])
-    expect(topicKeys('control')).toEqual([['control']])
+    expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger'], ['timeline']])
+    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger'], ['timeline']])
+    expect(topicKeys('ledger')).toEqual([['ledger'], ['timeline']])
+    expect(topicKeys('control')).toEqual([['control'], ['timeline']])
+  })
+
+  it('refreshes the Journal\'s timeline and chains with every file it merges', () => {
+    for (const topic of ['journal:US500', 'bridge', 'ledger', 'control', 'calls']) {
+      expect(topicKeys(topic)).toContainEqual(['timeline'])
+    }
+    expect(topicKeys('account')).not.toContainEqual(['timeline'])
   })
 })
 

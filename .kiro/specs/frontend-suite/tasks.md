@@ -340,7 +340,7 @@
     - **Seen by eye:** the scratch root halted after a kill, and the dialog open.
   - **Validates: Requirements 1.2, 10.1-10.3, 10.5-10.7, 18.2**
 
-- [ ] 480. The Journal (Requirement 11)
+- [x] 480. The Journal (Requirement 11)
   - **RED** (API, `test_console_api_journal.py`):
     - The merged timeline is in time order across the machine's records, the bridge, the ledger's events and the audit log.
     - The filters and the cursor pages work.
@@ -353,6 +353,41 @@
     - The CSV export of the filter.
     - The memory panel's "off" state.
   - **GREEN:** `routes/journal.py`, `features/journal/*`.
+  - **Done 2026-11-30.**
+    - **API (`console_api/journal.py`, `routes/journal.py`):**
+      - `GET /api/journal` merges, newest first:
+        - each market's machine journal: its moves, its intents and the ones it skipped, paper fills and exits;
+        - the bridge's decisions;
+        - the ledger's trades placed, filled and closed;
+        - the audit log's controls and calls;
+        - the runner's last acknowledgement.
+      - Ids are hashes of the source records, so they survive the runner's rewrites.
+      - The replay's END close and the machine's "the data ended" move are left out: the trade shows as open.
+      - Filters: market, kind (a comma list), NY day, `from`/`to`, free text and order.
+      - Pages follow a cursor. When a rewrite drops the cursor's entry, the next page goes on from its time.
+      - Each source reports its own state, so a bad file is named and the rest still merge.
+      - `GET /api/journal/chain` gives the chain of an order, or of a thesis at an entry's time, as far as it has gone:
+        - each step's time and reason;
+        - the bridge's decision at the order;
+        - MT5's fill and state beside the paper's.
+      - `GET /api/journal.csv` downloads the same filter. `test_every_read_answers_an_envelope` skips `.csv`.
+    - **Screen (`features/journal/*`):**
+      - The filters live in the URL: market, kinds, NY day, search (the `/` target), order and the entry picked. They show a change at once, before the router catches up: a checkbox once flicked back in the browser.
+      - The Command screen's alert links (`?order=`, `?market=`, `?kind=control`) open there.
+      - The chain pane, with **Open on chart** (`/charts/{market}?at=&order=`, for task 486 to read).
+      - The memory panel in its off state (Requirement 15.2).
+      - **Export CSV**.
+      - The older pages load with a button, and on their own while scrolling once virtualised.
+    - **`ds/Timeline`:** virtualised past 500 rows; the arrows walk the rows with one tab stop; on narrow screens time, kind and market share one line.
+    - **The stream:** every file the Journal merges refreshes `['timeline']` (`FEEDS`).
+    - **Tests:**
+      - `test_console_api_journal.py`: 15 tests on fixtures from the real writers (Journal and the records, BrokerBridge, MT5Ledger, audit, Control). They cover the merge, the wording, the id stability, the filters, the pages, the refusals, NO_DATA, an unreadable file, the chains (full, partial, skipped, open, none) and the CSV.
+      - The Console API suites: 131 passed.
+      - `journal.test.tsx`: 24 tests.
+      - `npm run verify`: 348 tests; `/journal` 159.5 KB.
+      - `npm run e2e`: 28 passed, 4 of them new: timeline and chain with axe and a reload; the filter in the URL and the CSV download; a record arriving by the stream; Open on chart. Fixtures are in `e2e/journal-fixtures.ts`.
+    - **Seen by eye:** at 1440 in light and dark, and on a phone.
+    - **Gap:** the bridge keeps no CLOSE_FAILED or close event with its time; only the status of the cycle shows them (the Command screen's alerts). The ledger's exits are task 497.
   - **Validates: Requirements 11.1-11.6, 15.2**
 
 - [ ] 481. The old dashboard retires (Requirement 23)
