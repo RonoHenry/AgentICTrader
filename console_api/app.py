@@ -8,20 +8,22 @@ The watcher (``console_api.stream``) runs from the app's startup to its shutdown
 """
 from __future__ import annotations
 
+import tomllib
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import AsyncIterator, Callable
+from typing import Any, AsyncIterator, Callable, Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 import console_api
 from console_api.paths import Paths
-from console_api.routes import calendar, control, hands, journal, live, meta
+from console_api.routes import calendar, calls, control, hands, journal, live, meta
 from console_api.security import WriteGuard
 from console_api.settings import Settings
 from console_api.stream import Hub, Watcher, watched
 from console_api.stream import router as stream_router
+from console_api.terminal import TerminalQuotes
 
 __all__ = ["create_app"]
 
@@ -30,7 +32,32 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def create_app(paths: Paths, settings: Settings = Settings(), clock: Callable[[], datetime] = _utcnow) -> FastAPI:
+FROM_SETTINGS: Any = object()
+
+
+def _no_quotes(market: str) -> None:
+    return None
+
+
+def terminal_quotes(paths: Paths, settings: Settings) -> Callable[[str], Any]:
+    """The terminal's prices by the runner's profile's symbols and server clock, when the settings read it."""
+    if not settings.terminal:
+        return _no_quotes
+    try:
+        profile = tomllib.loads(paths.broker_profile(settings.profile).read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        profile = {}
+    clock = str(profile.get("server_clock", "+0")).strip()
+    try:
+        offset: Optional[float] = float(clock)                      # "+0", "+2": a fixed offset; "ny_close" isn't
+    except ValueError:
+        offset = None
+    return TerminalQuotes(dict(profile.get("symbols", {})), server_offset_h=offset)
+
+
+def create_app(paths: Paths, settings: Settings = Settings(), clock: Callable[[], datetime] = _utcnow,
+               quotes: Any = FROM_SETTINGS) -> FastAPI:
+    """``quotes`` gives the price now of a market (None: none); by default the terminal, when the settings read it."""
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.watcher = Watcher(watched(paths), app.state.hub, clock, settings.watch_interval_s)
@@ -43,11 +70,12 @@ def create_app(paths: Paths, settings: Settings = Settings(), clock: Callable[[]
     app = FastAPI(title="AgentICTrader Console API", version=console_api.__version__, lifespan=lifespan,
                   docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
     app.state.paths, app.state.settings, app.state.clock, app.state.hub = paths, settings, clock, Hub()
+    app.state.quotes = terminal_quotes(paths, settings) if quotes is FROM_SETTINGS else (quotes or _no_quotes)
     app.add_middleware(WriteGuard, settings=settings)
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.console_origins),
                        allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Content-Type", "X-Console"],
                        max_age=600)
     for router in (meta.router, live.router, hands.router, control.router, calendar.router, journal.router,
-                   stream_router):
+                   calls.router, stream_router):
         app.include_router(router)
     return app

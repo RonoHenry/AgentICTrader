@@ -23,6 +23,9 @@ class Settings:
     stream_ping_s: float = 15.0
     #: Another interface to answer on, only by the command's ``--host`` flag (Requirement 21.3).
     extra_hosts: Tuple[str, ...] = ()
+    #: Whether the MT5 terminal is read for the price now (``console_api.terminal``). Off here, so a test or a library
+    #: use never reaches a terminal; ``python -m console_api`` turns it on unless ``--no-terminal``.
+    terminal: bool = False
 
     @property
     def console_origins(self) -> Tuple[str, ...]:
