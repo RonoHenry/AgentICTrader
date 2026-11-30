@@ -1,118 +1,81 @@
-# AgentICTrader.AI — Web Dashboard
+# The Console
 
-Next.js 15 App Router dashboard for the AgentICTrader.AI autonomous trading platform.
+AgentICTrader's one screen for the one system. It shows what the Thesis Engine's runner is doing, what reached the broker and why, and it holds the controls: pause entries and the kill switch. Next.js 15 (App Router), React 19, TypeScript, Tailwind with the design system's tokens, and TanStack Query.
 
-## Tech Stack
+It reads everything through the **Console API** (`console_api/`, FastAPI). That API reads the files the runner and the broker side write. The Console never talks to the broker: a pause or a kill is a request the runner obeys and acknowledges. Its spec is `.kiro/specs/frontend-suite/` (requirements, design, tasks).
 
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS + shadcn/ui components
-- **Charts**: Recharts
-- **Real-time**: Socket.io-client (WebSocket) with polling fallback
-- **Testing**: Vitest + React Testing Library
+## Run it
 
-## Pages
-
-| Route | Description |
-|-------|-------------|
-| `/dashboard` | Live setups feed — real-time WebSocket updates, setup cards with confidence scores |
-| `/setups/[id]` | Setup detail — patterns, HTF levels, confidence score, trade plan, reasoning |
-| `/agent` | Agent control — status, pause/resume, risk exposure, decision log |
-| `/journal` | Trade journal — paginated table, CSV/XLSX import |
-| `/analytics` | Edge analysis — equity curve, win rate by session/instrument/HTF bias |
-
-## Setup
+Both run on this machine and bind `127.0.0.1` only (Requirement 21.3). The Console isn't containerized: it lives beside the runner and the MT5 terminal.
 
 ```bash
-# Install dependencies
+# 1. The Console API (repo root): reads data/ and serves 127.0.0.1:8780
+python -m console_api
+
+# 2. The Console (frontend/): 127.0.0.1:3100
 npm install
-
-# Copy environment variables
-cp .env.local.example .env.local
-# Edit .env.local with your backend URLs
-
-# Run development server
-npm run dev
+npm run dev                  # or: npm run build && npm start
 ```
 
-Open [http://127.0.0.1:3100](http://127.0.0.1:3100). The dev server and `npm start` bind this machine only (frontend-suite Requirement 21.3); `/api/*` is proxied to the Console API (`python -m console_api`, 127.0.0.1:8780, or `CONSOLE_API_URL` at build time).
+The Console reaches the API through its own `/api` (a rewrite fixed at build time), so the browser stays same-origin. To use another API, build with `CONSOLE_API_URL` set; the e2e build uses `http://127.0.0.1:8799`.
 
-> The pages below are the retired dashboard's. The Console replaces them (`.kiro/specs/frontend-suite/`); this README is rewritten in its task 481.
+With no runner yet, every panel says what is missing and what produces it, for example `python -m thesis_engine live --broker mt5 --every 60`. The Console shows no demo data and no invented numbers. Fixtures exist only in tests.
 
-## Environment Variables
+## The screens
 
-See `.env.local.example` for all required variables:
+The keys `1`–`9` switch screens, `/` focuses the screen's filter and `?` lists the keys. No key changes trading.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Agent/inference FastAPI service |
-| `NEXT_PUBLIC_ANALYTICS_URL` | `http://localhost:8002` | Analytics FastAPI service |
-| `NEXT_PUBLIC_RISK_URL` | `http://localhost:8003` | Risk engine FastAPI service |
-| `NEXT_PUBLIC_WS_URL` | `ws://localhost:8000` | WebSocket URL for live setups feed |
+| Key | Screen | Shows | Task |
+|---|---|---|---|
+| 1 | Command | each market's state and why, the thesis it holds, paper and broker side by side, the calendar, the alerts | 477 ✓ |
+| 2 | Charts | the market's candles with the machine's marks | 486 |
+| 3 | Compass | your weekly calls and how past calls scored | 484 |
+| 4 | Map | AlgoMindDIS's map, marked unvalidated | 487 |
+| 5 | Hands | the bridge's decisions, the broker's trades against the paper, the account against its limits | 478 ✓ |
+| 6 | Journal | every decision in time order, the chain from thesis to exit, Open on chart, CSV | 480 ✓ |
+| 7 | Scorecard | each part against its null, the road to real money | 489 |
+| 8 | Research | backtest runs and hypotheses | 491 |
+| 9 | Settings | theme, chart style, density | 493 |
 
-## Testing
+A screen not built yet says which task builds it.
+
+**The controls** are in the top bar on every screen:
+- **Pause entries / Resume**.
+- **■ Kill**, which opens a dialog listing what it will close and cancel. Only **Kill now** sends.
+
+The runner reads each request within about 5 seconds and writes its answer. Until it does, the Console shows the request as waiting. After 15 seconds without an answer, it says the runner isn't answering.
+
+## Develop
 
 ```bash
-# Run all tests once
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run with coverage
-npx vitest --run --coverage
-
-# Done means: types, lint, tests, the production build and the bundle budget (250 KB gzipped per route)
-npm run verify
-
-# End to end: the build (:3199) and the Console API (:8799) on a fixture root, in the installed Edge
-npm run e2e
-
-# After changing the Console API: python scripts/export_openapi.py (repo root), then
-npm run gen:api
+npm run verify     # done means: types, lint, every test, the production build, 250 KB gzipped per route
+npm test           # the unit tests once (Vitest, React Testing Library, MSW, axe)
+npm run e2e        # Playwright on the installed Edge: the build (:3199) and the Console API (:8799) on a fixture root
+npm run gen:api    # after changing the API: python scripts/export_openapi.py (repo root), then this
 ```
 
-Tests use Vitest + React Testing Library. All component tests are co-located with their components (`*.test.tsx`).
+- **Test first.** Each task starts RED. The API's tests write their fixtures with the project's own writers, and the screen's tests answer through MSW with envelopes typed by the API's schema.
+- **Types come from the API.** `src/api/schema.d.ts` is generated from the committed `openapi.json`. A field the API renames fails the type check, and `test_console_api_core` fails while the two differ.
+- **Every answer is an envelope:** `OK`, `NO_DATA`, `STALE` or `UNREADABLE`, plus where it came from and its age. The `Panel` renders each state, so a screen can't forget one.
+- **The stream.** `/api/stream` names the file that changed, and only the queries it feeds refetch. While it is down, the Console polls every 15 s.
+- **Time is New York's.** Times travel in UTC and are formatted only in `src/lib/time.ts`. Anything time-dependent renders after mount, so hydration never redoes the page.
 
-## Project Structure
+## Layout
 
 ```
 src/
-├── app/                    # Next.js App Router pages
-│   ├── dashboard/page.tsx  # Live setups feed
-│   ├── setups/[id]/page.tsx # Setup detail
-│   ├── agent/page.tsx      # Agent control
-│   ├── journal/page.tsx    # Trade journal
-│   ├── analytics/page.tsx  # Analytics
-│   ├── layout.tsx          # Root layout with sidebar
-│   └── globals.css         # Global styles
-├── components/
-│   ├── ui/                 # shadcn/ui primitives (Badge, Button, Card, etc.)
-│   ├── SetupCard.tsx       # Setup summary card
-│   ├── ConfidenceBadge.tsx # Confidence score badge
-│   ├── AgentStatusCard.tsx # Agent health + pause/resume
-│   ├── RiskExposureCard.tsx # Daily/weekly DD, open trades, equity
-│   ├── DecisionLog.tsx     # Agent decision log table
-│   ├── JournalTable.tsx    # Trade journal table with import
-│   ├── EquityCurveChart.tsx # Recharts equity curve
-│   ├── WinRateChart.tsx    # Recharts win rate bar chart
-│   └── NavSidebar.tsx      # Navigation sidebar
-├── hooks/
-│   ├── useSetupsFeed.ts    # WebSocket + polling for live setups
-│   └── useAgentStatus.ts   # Agent status polling
-├── lib/
-│   ├── api.ts              # REST API client functions
-│   └── utils.ts            # Formatting utilities
-└── types/
-    └── index.ts            # Shared TypeScript types
+├── app/
+│   ├── (console)/          # the screens, inside the shell (one folder per route)
+│   ├── design/page.dev.tsx # the style guide at /design, under next dev only
+│   ├── layout.tsx          # fonts, tokens, the theme set before first paint
+│   └── fonts.ts
+├── api/                    # client.ts (typed client), queries.ts (one hook per endpoint), stream.tsx, the schema
+├── ds/                     # the design system: tokens, Panel, DataTable, Timeline, tags, numbers, Dialog, Toast
+├── features/               # shell, command, hands, control, journal, design
+├── lib/                    # format.ts, time.ts, useNow.ts, utils.ts
+└── test/                   # MSW server, typed fixtures, axe, render helpers
+e2e/                        # Playwright specs and their fixtures
+scripts/                    # verify, budget, gen-api
 ```
 
-## Backend Integration
-
-The dashboard connects to three backend services:
-
-- **Agent/Inference service** (`NEXT_PUBLIC_API_URL`): setups, agent status, decision log
-- **Analytics service** (`NEXT_PUBLIC_ANALYTICS_URL`): edge metrics, equity curve, journal
-- **Risk engine** (`NEXT_PUBLIC_RISK_URL`): exposure metrics
-
-Live setups use Socket.io WebSocket with automatic fallback to REST polling every 10s if WebSocket is unavailable.
+The old dashboard (`/dashboard`, `/setups/[id]`, `/agent`, `/analytics`, the shadcn components, Recharts and Socket.io) was retired in task 481. Git keeps its history.

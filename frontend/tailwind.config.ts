@@ -5,21 +5,21 @@ import { tailwindColours } from './src/ds/tokens'
 /**
  * The Console's tokens as Tailwind names (frontend-suite Requirement 17.1): `bg-panel-2`, `text-ink-3`,
  * `border-edge`, `bg-long-soft`, `font-num`, `text-body`. Each is a CSS variable from src/ds/tokens.css, so a theme
- * switch is one attribute. Spacing is Tailwind's 4 px grid (1 = 4 px ... 8 = 32 px). Tailwind's stock palette stays
- * for the retired dashboard (its `slate-*` classes) until task 481 removes it.
+ * switch is one attribute. Spacing is Tailwind's 4 px grid (1 = 4 px ... 8 = 32 px). The colours are the tokens and
+ * nothing else: a stock class (`bg-slate-50`) generates no CSS, so no colour reaches a screen outside the themes.
  */
 const config: Config = {
   content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{ts,tsx}',
     './src/ds/**/*.{ts,tsx}',
     './src/features/**/*.{ts,tsx}',
     './src/charts/**/*.{ts,tsx}',
   ],
   theme: {
+    colors: { transparent: 'transparent', current: 'currentColor', ...tailwindColours() },
     extend: {
-      colors: tailwindColours(),
+      // A bare `border` takes the hairline token (Tailwind's own default was the stock gray-200).
+      borderColor: { DEFAULT: 'var(--line)' },
       fontFamily: {
         ui: ['var(--f-ui)'],
         num: ['var(--f-num)'],

@@ -390,11 +390,33 @@
     - **Gap:** the bridge keeps no CLOSE_FAILED or close event with its time; only the status of the cycle shows them (the Command screen's alerts). The ledger's exits are task 497.
   - **Validates: Requirements 11.1-11.6, 15.2**
 
-- [ ] 481. The old dashboard retires (Requirement 23)
+- [x] 481. The old dashboard retires (Requirement 23)
   - Remove the old pages and their components and hooks, the scaffold's leftovers, `socket.io-client` and `recharts`.
   - The Docker frontend image builds the Console; otherwise the service is removed from `docker/docker-compose.yml`.
   - `README.md` is rewritten for the Console.
   - **Check:** `npm run verify` passes, and a search finds nothing importing what was removed.
+  - **Done 2026-11-30.**
+    - **Removed** (git keeps them): the old pages under `app/legacy`, `src/components` with its shadcn `ui/` and its tests, `src/hooks`, `src/lib/api.ts`, `src/types`, and the older scaffold (`App.js`, `index.js`, `api/api.js`, `redux/`, `styles/`, `assets/`, `public/index.html`, `public/manifest.json`).
+    - **Packages uninstalled:** `socket.io-client`, `recharts`, and `class-variance-authority` (only `ui/` used it).
+    - **Docker: the frontend service is removed, not rebuilt.**
+      - The Console must run on this machine, beside the runner, the MT5 terminal and the Console API, and bind 127.0.0.1 (Requirement 21.3).
+      - A container would publish the kill switch on every interface. It would also reach the API under a Host and an Origin its guard refuses.
+      - Its `Dockerfile` and `.dockerignore` go too, along with `next.config`'s standalone switch.
+      - `docker-compose.yml` says where the Console runs instead.
+    - **Tailwind:** its colours are the tokens only, so the stock palette (`slate-*`) generates nothing. A bare `border` takes `--line`. Its content globs are the Console's.
+    - **`vitest.setup`:** the Recharts SVG stubs are gone, and the router mock's path is `/`.
+    - **Docs:**
+      - `frontend/README.md` is rewritten for the Console: running it, the screens and their tasks, the controls, how to develop, the layout.
+      - The root `README.md` and the directory-structure generator (with its doc, regenerated) no longer list a frontend container.
+    - **The check is a test:** `src/retired.test.ts` (4) fails if:
+      - an old path comes back;
+      - a file in `src/`, `e2e/` or `scripts/` imports a removed module;
+      - a runtime dependency is unused;
+      - Docker builds a frontend.
+      It was RED before the removal.
+    - **Tests:**
+      - `npm run verify`: 286 tests. That is the 348 before, less the 66 of the removed components, plus the 4 new checks. No `/legacy` route remains.
+      - `npm run e2e`: 28 passed, axe in every theme.
   - **Validates: Requirements 23.1-23.3**
 
 - [ ] 482. The demo monitor end to end (Requirements 5, 10, 19.2, 22.4)

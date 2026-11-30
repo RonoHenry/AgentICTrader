@@ -34,9 +34,9 @@ if (typeof window !== 'undefined') {
   })
 }
 
-// Mock next/navigation (used by NavSidebar and other components)
+// Mock next/navigation: a screen under test gets a router that goes nowhere (the shell's tests pass their own)
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/dashboard',
+  usePathname: () => '/',
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -62,12 +62,3 @@ vi.mock('next/link', () => ({
   }) =>
     React.createElement('a', { href, className, ...props }, children),
 }))
-
-// Recharts calls SVG measuring methods jsdom lacks: stub them on the real SVGElement. (Replacing SVGElement itself, as
-// this file once did, made every real <svg> fail jest-dom's element checks.)
-if (typeof window !== 'undefined' && window.SVGElement) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const svg = window.SVGElement.prototype as any
-  svg.getTotalLength ??= () => 0
-  svg.getBBox ??= () => ({ x: 0, y: 0, width: 0, height: 0 })
-}

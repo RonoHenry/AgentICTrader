@@ -1,9 +1,0 @@
-node_modules
-.next
-.git
-npm-debug.log
-.env.local
-.env*.local
-coverage
-*.tsbuildinfo
-.vscode

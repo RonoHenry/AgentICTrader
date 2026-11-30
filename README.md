@@ -65,7 +65,8 @@ docker compose -f docker/docker-compose.yml up -d --build
 ```
 This brings up infrastructure (TimescaleDB, MongoDB, Redis, Kafka, MLflow, Qdrant) plus every
 containerized service: `algorag` (8003), `risk-engine` (8004), `ml-inference` (8001),
-`liquidity` (8006), `auth` (8007), and `frontend` (3000).
+`liquidity` (8006) and `auth` (8007). The Console (`frontend/`) isn't containerized: it runs on
+this machine beside the Thesis Engine's runner and the Console API. See `frontend/README.md`.
 
 ## 🏃‍♂️ Running the Application
 
@@ -75,7 +76,8 @@ docker compose -f docker/docker-compose.yml up -d --build
 ```
 To iterate on a single service outside Docker instead, run it directly, e.g.:
 ```bash
-cd frontend && npm install && npm run dev
+python -m console_api                       # the Console API, 127.0.0.1:8780
+cd frontend && npm install && npm run dev   # the Console, 127.0.0.1:3100
 uvicorn services.risk_engine.main:app --reload --port 8004
 ```
 
@@ -216,7 +218,7 @@ AgentI.C.Trader/
 │   ├── infrastructure/   # Infrastructure tests
 │   └── trader/          # Trading logic tests
 ├── docker/               # Docker configuration
-│   └── docker-compose.yml   # infra + algorag, risk-engine, ml-inference, liquidity, auth, frontend
+│   └── docker-compose.yml   # infra + algorag, risk-engine, ml-inference, liquidity, auth
 └── docs/                 # Documentation
     ├── design.md        # System design
     ├── tech_stack.md    # Technology choices

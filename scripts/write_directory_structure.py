@@ -254,43 +254,21 @@ AgentICTrader/
 │                                        # GET  /shadow/report/exit-criterion
 │                                        # GET  /shadow/status
 │
-├── frontend/                            # Next.js 15 App Router dashboard
-│   ├── next.config.ts
-│   ├── tailwind.config.ts
-│   ├── package.json                     # React 19, TypeScript, shadcn/ui,
-│   │                                    # Recharts, Socket.io-client, Vitest
+├── frontend/                            # The Console: Next.js 15, React 19, TypeScript (frontend-suite)
+│   ├── next.config.ts                   # /api rewritten to the Console API (127.0.0.1:8780)
+│   ├── tailwind.config.ts               # the design system's tokens only
+│   ├── package.json                     # TanStack Query, openapi-fetch, Vitest, MSW, Playwright
+│   ├── e2e/                             # Playwright on the build + the API over a fixture root
 │   └── src/
-│       ├── app/
-│       │   ├── layout.tsx
-│       │   ├── page.tsx
-│       │   ├── globals.css
-│       │   ├── dashboard/               # Live setups feed (WebSocket)
-│       │   ├── setups/[id]/             # Setup detail panel
-│       │   │                            # patterns, HTF levels, confidence,
-│       │   │                            # reasoning, trade plan
-│       │   ├── agent/                   # Agent status, pause/resume, decision log
-│       │   ├── journal/                 # Trade journal + CSV/XLSX import
-│       │   └── analytics/               # Win rate, R-distribution, equity curve
-│       ├── components/
-│       │   ├── ui/                      # shadcn/ui primitives
-│       │   ├── SetupCard.tsx
-│       │   ├── DecisionLog.tsx
-│       │   ├── AgentStatusCard.tsx
-│       │   ├── ConfidenceBadge.tsx
-│       │   ├── RDistributionChart.tsx
-│       │   ├── WinRateChart.tsx
-│       │   ├── EquityCurveChart.tsx
-│       │   ├── JournalTable.tsx
-│       │   ├── RiskExposureCard.tsx
-│       │   └── NavSidebar.tsx
-│       ├── hooks/
-│       │   ├── useSetupsFeed.ts         # WebSocket live setups
-│       │   └── useAgentStatus.ts
-│       ├── lib/
-│       │   ├── api.ts                   # REST client
-│       │   └── utils.ts
-│       └── types/
-│           └── index.ts
+│       ├── app/(console)/               # Command, Charts, Compass, Map, Hands, Journal,
+│       │                                # Scorecard, Research, Settings (one route each)
+│       ├── api/                         # the typed client, one query hook per endpoint, the stream
+│       ├── ds/                          # the design system: tokens, Panel, DataTable, Timeline...
+│       ├── features/                    # shell, command, hands, control, journal
+│       └── lib/                         # NY time, number formats
+│
+├── console_api/                         # The Console API (FastAPI, 127.0.0.1:8780): reads the
+│                                        # runner's files, envelopes, SSE stream, pause/kill requests
 │
 ├── backend/                             # Legacy Django backend
 │   │                                    # Being superseded by services/ and ml/
@@ -352,7 +330,7 @@ AgentICTrader/
 │   ├── docker-compose.yml               # infra (TimescaleDB, Kafka, MongoDB, Redis,
 │   │                                    # MLflow, Qdrant) + algorag (8003),
 │   │                                    # risk-engine (8004), ml-inference (8001),
-│   │                                    # liquidity (8006), auth (8007), frontend (3000)
+│   │                                    # liquidity (8006), auth (8007); the Console runs on the host
 │   ├── docker-compose.test.yml          # InfluxDB stub used by run_tests.sh/ps1
 │   └── init/timescaledb/
 │       └── 001_schema.sql               # HTF projection schema
@@ -361,7 +339,7 @@ AgentICTrader/
 │   # Per-service Dockerfiles live next to their service code:
 │   #   services/algorag/Dockerfile   services/risk_engine/Dockerfile
 │   #   services/liquidity/Dockerfile services/auth/Dockerfile
-│   #   ml/inference/Dockerfile       frontend/Dockerfile
+│   #   ml/inference/Dockerfile
 │   # backend/ (legacy Django) is not containerized — manage.py has never been implemented.
 │
 ├── scripts/
