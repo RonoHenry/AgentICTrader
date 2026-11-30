@@ -4,7 +4,7 @@
  * refetched with `['status']`, because the meta reads the runner's settings from its status. The ledger is also
  * refreshed by the topics that feed its divergence (stream.tsx `topicKeys`).
  */
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from './client'
 
@@ -34,10 +34,11 @@ export function useMeta() {
 }
 
 /** The broker's trades, with how each differs from the paper (Requirement 9). */
-export function useLedger() {
+export function useLedger({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.ledger,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/hands/ledger', { signal })),
+    enabled,
   })
 }
 
@@ -79,5 +80,20 @@ export function useCalendar(day?: string) {
     queryKey: queryKeys.calendar(day),
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/calendar', { signal, params: { query: { day } } })),
     refetchInterval: 15 * 60_000,
+  })
+}
+
+export type ControlAction = 'PAUSE' | 'RESUME' | 'KILL'
+
+/**
+ * Ask the runner to pause, resume or kill (Requirement 10.4). The API writes the request; the runner obeys and
+ * acknowledges it. A refusal (409: a request already waiting) throws, with the API's reason.
+ */
+export function useSendControl() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ action, note = null }: { action: ControlAction; note?: string | null }) =>
+      unwrap(await api.POST('/api/control', { body: { action, note } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.control }),
   })
 }

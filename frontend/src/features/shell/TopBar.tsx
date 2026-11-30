@@ -4,7 +4,7 @@
  * and from where, which broker, the NY clock with the trading day and the engine's window, the stream, and the
  * controls. It never scrolls away.
  *
- * Until the kill switch exists (tasks 475, 479) the bar says plainly that there is none, and where to flatten.
+ * Pause and the kill switch live here (features/control, task 479), so they are one press away on every screen.
  */
 import { Keyboard } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -15,6 +15,7 @@ import { type StreamState, useStreamState } from '@/api/stream'
 import { Age } from '@/ds/numbers'
 import { Tag } from '@/ds/Tag'
 import { engineWindow, formatNy, formatTradingDate, tradingDate } from '@/lib/time'
+import { ControlBar } from '@/features/control/ControlBar'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
@@ -126,8 +127,8 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
         {engine && entry ? `${engine.version.toUpperCase()} window ${entry.open ? 'open' : 'shut'} · ${entry.next}` : ''}
       </span>
       <span className="ml-auto inline-flex items-center gap-2">
-        <span title="The Thesis Engine runner has no kill switch until tasks 475 and 479. Stop it with Ctrl+C and close positions in the MT5 terminal."
-          className="rounded-ctl border border-crit px-2 py-0.5 text-ink">No kill switch yet · flatten in MT5</span>
+        <ControlBar now={now} />
+
         {onHelp && (
           <button type="button" onClick={onHelp} aria-label="Keys (?)"
             className="inline-flex h-6 w-6 items-center justify-center rounded-ctl border border-edge text-ink-2 hover:text-ink">
@@ -136,7 +137,7 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
         )}
         <ThemeSelect />
       </span>
-      <div role="alert" className="sr-only">{announce}</div>
+      <div role="alert" aria-label="Runner" className="sr-only">{announce}</div>
     </header>
   )
 }

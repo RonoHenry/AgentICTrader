@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Source } from '@/api/stream'
 import { expectAccessible } from '@/test/axe'
-import { okMeta, okStatus } from '@/test/fixtures'
+import { okControl, okMeta, okStatus } from '@/test/fixtures'
 import { testQueryClient } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -31,6 +31,7 @@ function shell(navigate = vi.fn(), pathname = '/') {
 
 beforeEach(() => {
   server.use(http.get('/api/meta', () => HttpResponse.json(okMeta)),
+    http.get('/api/control', () => HttpResponse.json(okControl)),
     http.get('/api/live/status', () => HttpResponse.json(okStatus)))
 })
 
