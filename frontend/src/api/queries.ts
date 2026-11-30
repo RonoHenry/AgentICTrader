@@ -4,7 +4,7 @@
  * refetched with `['status']`, because the meta reads the runner's settings from its status. The ledger is also
  * refreshed by the topics that feed its divergence (stream.tsx `topicKeys`).
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from './client'
 
@@ -17,7 +17,17 @@ export const queryKeys = {
   account: ['account'] as const,
   control: ['control'] as const,
   calendar: (day?: string) => ['calendar', day ?? 'today'] as const,
+  // The Journal merges several files: every one of their topics refreshes it (stream.tsx FEEDS).
+  timeline: (query: JournalQuery) => ['timeline', 'entries', query] as const,
+  chain: (query: ChainQuery) => ['timeline', 'chain', query] as const,
 }
+
+/** The Journal's filters as the API reads them (`GET /api/journal`). */
+export type JournalQuery = { market?: string; kind?: string; day?: string; q?: string; order?: string }
+/** What an entry's chain is asked by (`GET /api/journal/chain`). */
+export type ChainQuery = { market: string; order?: string; thesis?: string; at?: string }
+
+export const JOURNAL_PAGE = 200
 
 export function useStatus() {
   return useQuery({
@@ -80,6 +90,30 @@ export function useCalendar(day?: string) {
     queryKey: queryKeys.calendar(day),
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/calendar', { signal, params: { query: { day } } })),
     refetchInterval: 15 * 60_000,
+  })
+}
+
+/**
+ * The Journal's merged timeline, newest first, a page at a time (Requirement 11.1). Each page's `next` is the cursor of
+ * the one after it; a refresh refetches the pages loaded, so the screen merges them by id.
+ */
+export function useTimeline(query: JournalQuery) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.timeline(query),
+    queryFn: async ({ signal, pageParam }) => unwrap(await api.GET('/api/journal', {
+      signal, params: { query: { ...query, limit: JOURNAL_PAGE, ...(pageParam ? { cursor: pageParam } : {}) } },
+    })),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.data?.next ?? null,
+  })
+}
+
+/** An entry's chain, thesis → level → hand → order → fill → exit (Requirement 11.3); none without a market. */
+export function useChain(query: ChainQuery | null) {
+  return useQuery({
+    queryKey: queryKeys.chain(query ?? { market: '' }),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/journal/chain', { signal, params: { query: query! } })),
+    enabled: query !== null,
   })
 }
 

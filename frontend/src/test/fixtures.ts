@@ -3,8 +3,8 @@
  * screen shows it. Fixtures exist only in tests (frontend-suite Requirement 2.2): the numbers are made up.
  */
 import type {
-  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, ControlEnvelope, LedgerEnvelope, LimitsEnvelope, MetaEnvelope,
-  StatusEnvelope,
+  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, ChainEnvelope, ControlEnvelope, JournalEntry, JournalEnvelope,
+  LedgerEnvelope, LimitsEnvelope, MetaEnvelope, StatusEnvelope,
 } from '@/api/client'
 
 export const okStatus: StatusEnvelope = {
@@ -164,4 +164,58 @@ export const okLimits: LimitsEnvelope = {
   age_s: 0,
   error: null,
   data: { daily_dd_pct: 3, weekly_dd_pct: 6, max_open_trades: 3, one_per_market: true, risk_per_trade: 0.01 },
+}
+const TH = 'th-gold-call'
+const entry = (over: Partial<JournalEntry> & Pick<JournalEntry, 'id' | 'at' | 'kind' | 'title'>): JournalEntry => ({
+  market: 'XAUUSD', detail: null, thesis_id: null, order_id: null, trade_id: null, ...over,
+})
+
+/** The merged timeline, newest first: a kill, the trade's exit and fills, the bridge, the machine's moves. */
+export const JOURNAL: JournalEntry[] = [
+  entry({ id: 'e-ack', at: '2026-12-01T14:02:14Z', kind: 'control', market: null, title: 'KILL done by the runner: now HALTED',
+          detail: 'closed 1, cancelled 0, failed 0' }),
+  entry({ id: 'e-exit', at: '2026-12-01T14:00:00Z', kind: 'exit', title: 'paper exit TP at 2712 · +2.10R', thesis_id: TH, order_id: 'o1' }),
+  entry({ id: 'e-refused', at: '2026-12-01T13:45:00Z', kind: 'bridge', title: 'REFUSED · IN_TRADE', detail: '555 is open',
+          order_id: 'o2' }),
+  entry({ id: 'e-mt5', at: '2026-12-01T13:35:00Z', kind: 'broker', title: 'MT5 filled at 2690.4', order_id: 'o1', trade_id: '555' }),
+  entry({ id: 'e-fill', at: '2026-12-01T13:35:00Z', kind: 'fill', title: 'paper filled at 2690.1', order_id: 'o1' }),
+  entry({ id: 'e-sent', at: '2026-12-01T13:35:00Z', kind: 'bridge', title: 'SENT → trade 555', order_id: 'o1', trade_id: '555' }),
+  entry({ id: 'e-intent', at: '2026-12-01T13:34:00Z', kind: 'intent', title: 'intent MARKET LONG at 2690 · stop 2680 · target 2712',
+          thesis_id: TH, order_id: 'o1' }),
+  entry({ id: 'e-armed', at: '2026-12-01T13:25:00Z', kind: 'transition', title: 'AT_LEVEL → ARMED',
+          detail: 'M5 swept the Asia low: waiting for the M1 CISD', thesis_id: TH }),
+  entry({ id: 'e-us500', at: '2026-12-01T13:20:00Z', kind: 'transition', market: 'US500', title: 'FLAT → THESIS',
+          detail: 'your call: bearish', thesis_id: 'th-us' }),
+]
+
+export const okJournal: JournalEnvelope = {
+  state: 'OK',
+  as_of: '2026-12-01T14:02:14Z',
+  source: 'data/research/thesis_engine/live/<market>.jsonl, data/live/te_bridge.json, te_mt5_ledger.json, '
+    + 'te_control_ack.json, console_audit.jsonl',
+  age_s: 3,
+  error: null,
+  data: {
+    entries: JOURNAL, next: null, total: JOURNAL.length,
+    sources: [{ source: 'data/research/thesis_engine/live/XAUUSD.jsonl', state: 'OK', error: null, entries: 6 },
+              { source: 'data/live/te_bridge.json', state: 'OK', error: null, entries: 2 }],
+  },
+}
+
+export const okChain: ChainEnvelope = {
+  state: 'OK', as_of: '2026-12-01T14:02:20Z', source: okJournal.source, age_s: 0, error: null,
+  data: {
+    market: 'XAUUSD', thesis_id: TH, order_id: 'o1', outcome: 'TP +2.10R', note: null,
+    steps: [
+      { step: 'thesis', at: '2026-11-30T22:00:00Z', title: 'BULLISH thesis · draw 2712 · protected 2670',
+        detail: 'CALL: your call for the week' },
+      { step: 'level', at: '2026-12-01T13:15:00Z', title: 'level H1 FVG 2684-2688.5', detail: 'price reached the H1 FVG' },
+      { step: 'hand', at: '2026-12-01T13:25:00Z', title: 'hand: swept the Asia low at 2685.2',
+        detail: 'M5 swept the Asia low: waiting for the M1 CISD' },
+      { step: 'order', at: '2026-12-01T13:34:00Z', title: 'order MARKET LONG at 2690 · stop 2680 · target 2712',
+        detail: 'bridge: SENT → trade 555' },
+      { step: 'fill', at: '2026-12-01T13:35:00Z', title: 'paper filled at 2690.1', detail: 'MT5 filled at 2690.4, ticket 555' },
+      { step: 'exit', at: '2026-12-01T14:00:00Z', title: 'paper exit TP at 2712 · +2.10R', detail: 'MT5: still open' },
+    ],
+  },
 }
