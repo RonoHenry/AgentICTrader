@@ -3,8 +3,8 @@
  * screen shows it. Fixtures exist only in tests (frontend-suite Requirement 2.2): the numbers are made up.
  */
 import type {
-  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, ChainEnvelope, ControlEnvelope, JournalEntry, JournalEnvelope,
-  LedgerEnvelope, LimitsEnvelope, MetaEnvelope, StatusEnvelope,
+  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CallRow, CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope,
+  ControlEnvelope, JournalEntry, JournalEnvelope, LedgerEnvelope, LimitsEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
 
 export const okStatus: StatusEnvelope = {
@@ -217,5 +217,78 @@ export const okChain: ChainEnvelope = {
       { step: 'fill', at: '2026-12-01T13:35:00Z', title: 'paper filled at 2690.1', detail: 'MT5 filled at 2690.4, ticket 555' },
       { step: 'exit', at: '2026-12-01T14:00:00Z', title: 'paper exit TP at 2712 · +2.10R', detail: 'MT5: still open' },
     ],
+  },
+}
+
+const RUNNER_AT = '2026-12-01T14:04:00Z'
+const callRow = (over: Partial<CallRow> & Pick<CallRow, 'market'>): CallRow => ({
+  price: null, price_at: null, price_source: null, call: null, open_trade: null,
+  runner: { state: 'NONE', detail: 'no call: FLAT this week', side: null, draw: null, protected: null, since: null, at: RUNNER_AT },
+  ...over,
+})
+
+/** The week of Mon 30 Nov 2026: gold called and in the runner, EURUSD called and pending, the rest not called. */
+export const okCalls: CallsEnvelope = {
+  state: 'OK', as_of: '2026-12-01T13:00:00Z', source: 'data/journal/context/calls.json + data/research/thesis_engine/live/status.json',
+  age_s: 3900, error: null,
+  data: {
+    week: '2026-11-30', opens: '2026-11-29T22:00:00Z', closes: '2026-12-04T22:00:00Z', open: true, closed: false,
+    weeks: ['2026-11-30', '2026-11-23'], called: 2,
+    rows: [
+      callRow({ market: 'XAUUSD', price: 2684.3, price_at: '2026-12-01T14:04:58Z', price_source: 'TERMINAL',
+        call: { side: 'BULLISH', draw: 2712.4, protected: 2655.0, note: 'the Asia high', made_at: '2026-11-29T10:00:00Z',
+                since: '2026-11-29T22:00:00Z', late: false, versions: 1 },
+        runner: { state: 'IN_USE', detail: 'the runner trades this call (its cycle at Tue 14:04 UTC)', side: 'BULLISH',
+                  draw: 2712.4, protected: 2655.0, since: '2026-11-29T22:00:00Z', at: RUNNER_AT } }),
+      callRow({ market: 'EURUSD', price: 1.0498, price_at: '2026-12-01T14:04:58Z', price_source: 'TERMINAL',
+        call: { side: 'BEARISH', draw: 1.0412, protected: 1.0577, note: '', made_at: '2026-12-01T14:05:00Z',
+                since: '2026-12-01T14:05:00Z', late: true, versions: 2 },
+        runner: { state: 'PENDING', detail: "saved after the runner's last cycle (Tue 14:04 UTC): it takes it at the next",
+                  side: null, draw: null, protected: null, since: null, at: RUNNER_AT } }),
+      callRow({ market: 'GBPUSD', price: 1.2712, price_source: 'TERMINAL', price_at: '2026-12-01T14:04:58Z',
+        open_trade: { paper: true, broker_trade_id: '556', direction: 'SHORT' },
+        runner: { state: 'NONE', detail: 'no call: FLAT this week', side: null, draw: null, protected: null, since: null,
+                  at: RUNNER_AT } }),
+      ...['US100', 'US500', 'US30', 'GER40', 'UK100'].map((market) => callRow({ market })),
+    ],
+  },
+}
+
+export const okCallsScorecard: CallsScorecardEnvelope = {
+  state: 'OK', as_of: '2026-12-01T13:00:00Z', source: 'data/journal/context/calls.json + data/research/snapshots', age_s: 3900,
+  error: null,
+  data: {
+    rows: [
+      { market: 'XAUUSD', week: '2026-11-30', side: 'BULLISH', draw: 2712.4, protected: 2655.0, made_at: '2026-11-29T10:00:00Z',
+        late: false, final: false, scored: false, hit: null, outcome: null, at: null, walk: null, week_open: null, week_close: null,
+        note: 'no bars cover this week: the snapshots end before it (export a newer one)' },
+      { market: 'XAUUSD', week: '2026-11-23', side: 'BULLISH', draw: 2700.0, protected: 2600.0, made_at: '2026-11-22T10:00:00Z',
+        late: false, final: true, scored: true, hit: true, outcome: 'delivered', at: '2026-11-25T15:00:00Z', walk: 0.48,
+        week_open: 2650.0, week_close: 2702.0, note: null },
+      { market: 'EURUSD', week: '2026-11-23', side: 'BEARISH', draw: 1.03, protected: 1.08, made_at: '2026-11-22T10:00:00Z',
+        late: false, final: true, scored: true, hit: false, outcome: 'expired', at: null, walk: 0.5, week_open: 1.05,
+        week_close: 1.06, note: null },
+    ],
+    total: { n: 28, hits: 15, rate: 15 / 28, low: 0.358, high: 0.708 },
+    coin: 0.5, break_even: [0.57, 0.6], bars: 'data/research/snapshots/*/<market>_M1.parquet',
+  },
+}
+
+export const okOthers: OthersEnvelope = {
+  state: 'OK', as_of: '2026-12-01T14:05:00Z', source: 'data/research/theses/dis_theses.json + data/research/theses/llm_weekly.json',
+  age_s: 0, error: null,
+  data: {
+    week: '2026-11-30',
+    rows: ['XAUUSD', 'EURUSD', 'GBPUSD', 'US100', 'US500', 'US30', 'GER40', 'UK100'].map((market) => ({
+      market,
+      sides: market === 'XAUUSD' || market === 'GBPUSD' ? [
+        { source: 'DIS' as const, label: 'AlgoMindDIS (reader v0)', side: 'BEARISH', draw: 2600.0, protected: 2750.0,
+          since: '2026-11-29T22:00:00Z', validated: false, note: 'unvalidated: AlgoMindDIS failed its test (H-AE)' },
+        { source: 'LLM' as const, label: 'the language model', side: 'BULLISH', draw: 2750.0, protected: 2600.0,
+          since: '2026-11-29T22:00:00Z', validated: false, note: 'unvalidated: an exploration (H-AV), never tested' },
+      ] : [],
+    })),
+    sources: [{ source: 'data/research/theses/dis_theses.json', state: 'OK', error: null, entries: 2 },
+              { source: 'data/research/theses/llm_weekly.json', state: 'OK', error: null, entries: 2 }],
   },
 }

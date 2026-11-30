@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
 from console_api.context_calls import book_module
 from console_api.deps import Ctx
@@ -52,6 +53,7 @@ BREAK_EVEN = (0.57, 0.60)
 COIN = 0.5
 _Z = 1.959963984540054                       # 95%
 _SAVING = threading.Lock()
+_NY = ZoneInfo("America/New_York")
 
 OTHER_SOURCES = (
     ("DIS", "dis_theses", "AlgoMindDIS (reader v0)", "unvalidated: AlgoMindDIS failed its test (H-AE)",
@@ -73,6 +75,11 @@ def wilson(hits: int, n: int, z: float = _Z) -> Tuple[Optional[float], Optional[
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
     return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def _ny(t: datetime, with_date: bool = False) -> str:
+    """A time as the Console shows every time: on the New York clock (FE-D10)."""
+    return t.astimezone(_NY).strftime("%a %d %b %H:%M NY" if with_date else "%a %H:%M NY")
 
 
 def _p(x: float) -> str:
@@ -125,6 +132,7 @@ def runner_call(status: Optional[RunnerStatus], market: str, call: Any, monday: 
     thesis = max(held, key=lambda th: th.since) if held else None
     seen = dict(side=thesis.side, draw=thesis.draw, protected=thesis.protected, since=thesis.since) if thesis else {}
     cycle = status.at.astimezone(timezone.utc)
+    last = _ny(cycle)
     made = _utc(call.made_at) if call is not None else None
     if call is None or call.side == "NONE":
         if thesis is None:
@@ -132,8 +140,7 @@ def runner_call(status: Optional[RunnerStatus], market: str, call: Any, monday: 
                               detail="no call: FLAT this week" if call is None else "NONE: FLAT this week")
         if made is not None and made > cycle:
             return RunnerCall(state="PENDING", at=status.at, **seen,
-                              detail=f"saved after the runner's last cycle ({cycle:%a %H:%M} UTC): "
-                                     "it drops its thesis at the next")
+                              detail=f"saved after the runner's last cycle ({last}): it drops its thesis at the next")
         return RunnerCall(state="DIFFERS", at=status.at, **seen,
                           detail="the runner's last cycle held a thesis this week that isn't your call")
     since = _utc(call.since)
@@ -141,13 +148,13 @@ def runner_call(status: Optional[RunnerStatus], market: str, call: Any, monday: 
         and math.isclose(thesis.protected or 0, call.protected) and abs((thesis.since - since).total_seconds()) < 1
     if same:
         return RunnerCall(state="IN_USE", at=status.at, **seen,
-                          detail=f"the runner trades this call (its cycle at {cycle:%a %H:%M} UTC)")
+                          detail=f"the runner trades this call (its cycle at {last})")
     if since > cycle and made is not None and made <= opens:
         return RunnerCall(state="SCHEDULED", at=status.at, **seen,
-                          detail=f"saved: the runner takes it when the week opens ({opens:%a %d %b %H:%M} UTC)")
+                          detail=f"saved: the runner takes it when the week opens ({_ny(opens, True)})")
     if made is not None and made > cycle:
         return RunnerCall(state="PENDING", at=status.at, **seen,
-                          detail=f"saved after the runner's last cycle ({cycle:%a %H:%M} UTC): it takes it at the next")
+                          detail=f"saved after the runner's last cycle ({last}): it takes it at the next")
     return RunnerCall(state="DIFFERS", at=status.at, **seen,
                       detail="the runner's last cycle held another thesis this week: is it reading these calls?")
 
@@ -210,7 +217,7 @@ def save(ctx: Ctx, market: str, body: CallSave) -> CallSaved:
     except ValueError as exc:
         raise Refused(str(exc)) from None
     if now >= m.week_close(monday):
-        raise Refused(f"the week of {monday} closed on {m.week_close(monday):%a %d %b %H:%M} UTC: "
+        raise Refused(f"the week of {monday} closed on {_ny(m.week_close(monday), True)}: "
                       "a call can't be made after its week")
     if body.side == "NONE" and (body.draw is not None or body.protected is not None):
         raise Refused("NONE has no draw or protected level: clear them, or pick a side")

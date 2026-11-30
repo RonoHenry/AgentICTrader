@@ -13,22 +13,28 @@ import sys
 import threading
 from pathlib import Path
 from types import ModuleType
+from typing import Optional
 
 __all__ = ["book_module"]
 
 SOURCE = Path(__file__).resolve().parents[1] / "agent" / "context_calls.py"
 _NAME = "console_api._agent_context_calls"
 _lock = threading.Lock()
+_loaded: Optional[ModuleType] = None
 
 
 def book_module() -> ModuleType:
-    """``agent.context_calls``: ``Call``, ``ContextBook``, ``score_call``, ``week_monday``, ``week_open``..."""
-    loaded = sys.modules.get("agent.context_calls") or sys.modules.get(_NAME)
-    if loaded is not None:
-        return loaded
+    """``agent.context_calls``: ``Call``, ``ContextBook``, ``score_call``, ``week_monday``, ``week_open``...
+
+    Handed out only once wholly loaded: two first requests at once (the Compass asks for the week and the others
+    together) must not get the module halfway through its loading (found by the e2e test, task 484)."""
+    global _loaded
+    found = _loaded or sys.modules.get("agent.context_calls")
+    if found is not None:
+        return found
     with _lock:
-        if _NAME in sys.modules:
-            return sys.modules[_NAME]
+        if _loaded is not None:
+            return _loaded
         spec = importlib.util.spec_from_file_location(_NAME, SOURCE)
         if spec is None or spec.loader is None:
             raise ImportError(f"can't load {SOURCE}")
@@ -39,4 +45,5 @@ def book_module() -> ModuleType:
         except BaseException:
             del sys.modules[_NAME]
             raise
+        _loaded = module
         return module

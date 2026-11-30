@@ -20,6 +20,10 @@ export const queryKeys = {
   // The Journal merges several files: every one of their topics refreshes it (stream.tsx FEEDS).
   timeline: (query: JournalQuery) => ['timeline', 'entries', query] as const,
   chain: (query: ChainQuery) => ['timeline', 'chain', query] as const,
+  // The calls: the "calls" topic (calls.json) and the "status" topic (the call the runner trades on) refresh them.
+  calls: (week?: string) => ['calls', 'week', week ?? 'this'] as const,
+  callsScorecard: ['calls', 'scorecard'] as const,
+  callsOthers: (week?: string) => ['calls', 'others', week ?? 'this'] as const,
 }
 
 /** The Journal's filters as the API reads them (`GET /api/journal`). */
@@ -114,6 +118,43 @@ export function useChain(query: ChainQuery | null) {
     queryKey: queryKeys.chain(query ?? { market: '' }),
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/journal/chain', { signal, params: { query: query! } })),
     enabled: query !== null,
+  })
+}
+
+/** The week's calls, the price now and the call the runner trades on (Requirement 7.1, 7.5). */
+export function useCalls(week?: string) {
+  return useQuery({
+    queryKey: queryKeys.calls(week),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/calls', { signal, params: { query: { week } } })),
+  })
+}
+
+/** Past calls scored, with the hit rate's interval (Requirement 7.6). */
+export function useCallsScorecard() {
+  return useQuery({
+    queryKey: queryKeys.callsScorecard,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/calls/scorecard', { signal })),
+  })
+}
+
+/** AlgoMindDIS's and the language model's sides for the week, unvalidated (Requirement 7.7). */
+export function useCallsOthers(week?: string) {
+  return useQuery({
+    queryKey: queryKeys.callsOthers(week),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/calls/others', { signal, params: { query: { week } } })),
+  })
+}
+
+export type CallDraft = { week: string; side: 'BULLISH' | 'BEARISH' | 'NONE'; draw: number | null; protected: number | null;
+                          note: string }
+
+/** Save a market's call (Requirement 7.2): through the API's ContextBook.put. A refusal (422) throws its reason. */
+export function useSaveCall() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ market, call }: { market: string; call: CallDraft }) =>
+      unwrap(await api.PUT('/api/calls/{market}', { params: { path: { market } }, body: call })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['calls'] }),
   })
 }
 
