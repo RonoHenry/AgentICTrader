@@ -167,10 +167,14 @@ def _journal_step(j: Journal, out) -> None:
 
 
 def run(mk: Market, theses: Sequence[Thesis], s: Settings = V1, slippage: float = 0.0,
-        until: Optional[int] = None, partial: Optional[Tuple[float, float]] = None) -> Journal:
+        until: Optional[int] = None, partial: Optional[Tuple[float, float]] = None,
+        close_at_end: bool = True) -> Journal:
     """The machine over ``mk``'s bars with ``theses``. ``until`` cuts the run (ns): nothing after it is read.
     ``partial`` (R, fraction) takes that share of every position off at that many R and moves the rest's stop to the
-    fill: the companion H-AH reports. With it None, the settings' own (``partial_r``, Requirement 23.2) apply."""
+    fill: the companion H-AH reports. With it None, the settings' own (``partial_r``, Requirement 23.2) apply.
+
+    ``close_at_end`` closes a position still open at the last bar (END), which a backtest's books need. The live
+    runner turns it off: its last bar is now, and the position is still open (frontend-suite task 482)."""
     if partial is None and s.partial_r > 0:
         partial = (s.partial_r, s.partial_fraction)
     j = Journal(mk.name)
@@ -274,7 +278,7 @@ def run(mk: Market, theses: Sequence[Thesis], s: Settings = V1, slippage: float 
             j.add("intent", {**to_json(intent), "order_id": st.order_id})
     if order is not None:
         walk(last_bar)
-    if order is not None and order.status == "OPEN" and last_bar > 0:
+    if close_at_end and order is not None and order.status == "OPEN" and last_bar > 0:
         b = bar(last_bar - 1)
         _close_at(order, b, "END")
         finish(b)

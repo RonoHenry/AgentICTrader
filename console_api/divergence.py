@@ -69,6 +69,8 @@ def paper_orders(records: List[dict], market: str) -> Dict[str, dict]:
             o.update(fill=rec.get("price"), state="OPEN" if o["state"] != "CLOSED" else "CLOSED")
         elif kind == "fill" and rec.get("event") == "CANCELLED":
             order(order_id)["state"] = "CANCELLED"
+        elif kind == "trade" and rec.get("reason") == "END":
+            continue                                   # the data's end, not an exit: still open (task 482)
         elif kind == "trade":
             risk, spreads = rec.get("risk"), rec.get("risk_spreads")
             spread = risk / spreads if isinstance(risk, (int, float)) and isinstance(spreads, (int, float)) \
