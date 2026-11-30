@@ -1,0 +1,73 @@
+# Markets Noculus opens beyond the research snapshot (2026-11-21, the trader: "Can we backtest the new assets via
+# Noculus as well"). Each comes from its own snapshot (data/research/snapshots/<snapshot>/); `file` names its parquet
+# there when it differs from the instrument; `profile` is its broker profile when it isn't the run configuration's.
+# A session may start from `open[0]` to `open[1]`: from about five months after the data begins (the Thesis Engine's
+# 150-day warm-up and the ladder's D1/W1 context) to the export's last whole day.
+#
+# Only markets whose registered tests have run are listed, so what Noculus computes on them is exploration:
+# the eleven FX markets after H-AS (2ca0de0), the three cryptos after H-AT. USOIL and JP225 join once a second
+# broker's history is exported and their own test has run.
+
+# ── H-AS's FX markets: Exness demo M1 (mt5-m1-assets, 2021-07-02 to 2026-11-20) ──
+[USDJPY]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[AUDUSD]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[USDCAD]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[USDCHF]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[NZDUSD]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[EURJPY]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[GBPJPY]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[AUDJPY]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[NZDJPY]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[EURCAD]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+[GBPCAD]
+snapshot = "mt5-m1-assets"
+open = [2021-12-01, 2026-11-19]
+
+# ── H-AT's cryptos: Binance spot M1 (binance-m1-crypto, 2021-01-01 to 2026-11-19), Binance's own names ──
+[BTCUSDT]
+snapshot = "binance-m1-crypto"
+file = "BTCUSD"
+profile = "binance"
+open = [2021-06-01, 2026-11-19]
+
+[ETHUSDT]
+snapshot = "binance-m1-crypto"
+file = "ETHUSD"
+profile = "binance"
+open = [2021-06-01, 2026-11-19]
+
+[XRPUSDT]
+snapshot = "binance-m1-crypto"
+file = "XRPUSD"
+profile = "binance"
+open = [2021-06-01, 2026-11-19]

@@ -21,7 +21,8 @@
   check("with no call of yours it shows the week's real side, and says so",
         /no call of yours/.test(S.thesis.words) && S.thesis.hindsight === true, S.thesis.words);
   check("it knows its next entry (Next TE trade)", S.thesis.next_trade === 1741800000, S.thesis.next_trade);
-  check("it asks for V4 unless told otherwise", global.__urls.length > 0 && global.__urls.every((u) => /version=v4/.test(u)),
+  check("it asks for V1, the confirmed machine, unless told otherwise",
+        global.__urls.length > 0 && global.__urls.every((u) => /version=v1/.test(u)),
         global.__urls.join(" "));
   check("the card names the version, the order's frame and counts the orders and setups", /Thesis Engine V4/.test(thesisCard())
         && /1 setup\(s\)/.test(thesisCard())

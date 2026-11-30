@@ -41,6 +41,7 @@ from collections import OrderedDict
 import traceback
 import webbrowser
 from bisect import bisect_right
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -149,22 +150,50 @@ THESIS_WARMUP_DAYS = 150
 THESIS_AFTER_DAYS = 7
 THESIS_SHOWN_BEFORE = 7 * 86400
 #: ALGOMIND: AlgoMindDIS v1's sides from its thesis file (``algomind_dis.theses``, algomind-dis task 436).
-THESIS_SOURCES = ("SCENARIO", "CALL", "ALGOMIND", "ORACLE", "MIRROR", "RANDOM", "W1TREND")
-#: The machine's versions (thesis-engine Requirements 15, 17, 19): V4, setups on M30 and M15 with the entry refined
-#: on M3 or M1, unless the page asks for V3, V2 or V1.
-THESIS_VERSIONS = ("v4", "v3", "v2", "v1")
+#: FRAMEWORK / DAYREAL: the bias autopsy's daily theses (EXPLORATION, 2026-11-16; ``_autopsy_theses``).
+#: LLM: the language model's weekly calls on AlgoMindDIS's map (``algo_research.thesis.engine_theses``, EXPLORATION).
+THESIS_SOURCES = ("SCENARIO", "CALL", "ALGOMIND", "LLM", "FRAMEWORK", "DAYREAL", "ORACLE", "MIRROR", "RANDOM",
+                  "W1TREND")
+#: The machine's versions (thesis-engine Requirements 15, 17, 19, 21, 27). V1 first, the default: the only one
+#: CONFIRMED (H-AG, three windows). V2-V5 and V6/V7 (H-AU) failed their tests and stay in the menu to look at.
+THESIS_VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7")
+#: The bias autopsy (data/research/thesis_engine/bias_autopsy, git-ignored): its day trace and theses_for.
+AUTOPSY = REPO_ROOT / "data" / "research" / "thesis_engine" / "bias_autopsy"
+
+
+def _autopsy_theses(market: str, arm: str):
+    """The bias autopsy's daily theses for ``market``: F0 (FRAMEWORK, the D1 order flow's side at 00:00 New York, its
+    nearest untaken pool the draw, the nearest one on the other side protected) or OR0 (DAYREAL, the day's real side
+    from 00:00, hindsight), each live to the trading day's end. Empty, with the reason, when the trace is missing."""
+    import importlib.util
+    files = sorted((AUTOPSY / "out").glob(f"days_*_{market.upper()}.parquet"))
+    if not files:
+        return [], f"no autopsy day trace for {market} (run build.py in {AUTOPSY})"
+    spec = importlib.util.spec_from_file_location("bias_autopsy_build", AUTOPSY / "build.py")
+    if spec is None or spec.loader is None:
+        return [], f"the bias autopsy's build.py is missing from {AUTOPSY}"
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    days = pd.concat([pd.read_parquet(p) for p in files], ignore_index=True)
+    theses, _ = mod.theses_for(days, market.upper())
+    words = ("the bias framework's daily side: D1 order flow at 00:00 New York, its nearest untaken pool the draw"
+             if arm == "F0" else "the day's real side from 00:00 New York: hindsight, not a call")
+    return sorted(theses[arm], key=lambda x: x.since), words
 
 
 class SnapshotSource:
     """A CandleSource over a research snapshot: M1 only (the backtester builds every other timeframe from it)."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, files: Optional[dict[str, str]] = None) -> None:
+        """``files`` names an instrument's parquet when it differs (Noculus's BTCUSDT is ``BTCUSD_M1.parquet`` in
+        the crypto snapshot, 2026-11-21)."""
         self.root = Path(root)
+        self.files = dict(files or {})
         self._m1: dict[str, pd.DataFrame] = {}
 
     def _frame(self, instrument: str) -> pd.DataFrame:
         if instrument not in self._m1:
-            path = self.root / f"{instrument}_M1.parquet"
+            path = self.root / f"{self.files.get(instrument, instrument)}_M1.parquet"
             frame = pd.read_parquet(path) if path.exists() else pd.DataFrame(
                 columns=["time", "open", "high", "low", "close", "volume", "spread"])
             frame["time"] = pd.to_datetime(frame["time"], utc=True)
@@ -241,8 +270,10 @@ class WatchSession:
 
     def __init__(self, config: Path, variant: Optional[str], instrument: str, first_day: date, days: int,
                  snapshot: Path, studies_root: Path = REPO_ROOT, blind: bool = False,
-                 live: Optional[LiveSource] = None) -> None:
+                 live: Optional[LiveSource] = None, market: Optional["NoculusMarket"] = None) -> None:
+        """``market``: one of Noculus's added markets (2026-11-21), with its own file name and broker profile."""
         self.config, self.variant, self.instrument = Path(config), variant, instrument.upper()
+        self.market = market
         self.first_day, self.days = first_day, days
         # Noculus (Requirement 17.2): a blind session keeps the engine's work to itself until the trader reveals it.
         self.blind, self.revealed_at = bool(blind), None
@@ -251,7 +282,8 @@ class WatchSession:
         # Live (Requirement 27): the terminal's candles, a window that ends at its last closed minute, and the
         # engine's record at each close kept, so moving on reads only the new closes.
         self.live = live is not None
-        self.source = live if live is not None else SnapshotSource(self.snapshot)
+        self.source = live if live is not None else SnapshotSource(
+            self.snapshot, {self.instrument: market.file} if market is not None else None)
         self.version = 0
         self._records: dict = {}
         self._refreshing, self._refreshed_at = False, 0.0
@@ -290,6 +322,10 @@ class WatchSession:
         self._crt_lock = threading.Lock()
         self._sweep: Optional[tuple[int, list[dict]]] = None    # (M1 bars read, the M1 sweep model's trades on them)
         self._sweep_lock = threading.Lock()
+        self._c1c2: Optional[tuple[str, list[dict]]] = None     # (session end, the C1/C2 setups and their outcomes)
+        self._c1c2_lock = threading.Lock()
+        self._ladder: Optional[tuple[str, list[dict], dict]] = None   # (session end, H-AR's trades, how they're priced)
+        self._ladder_lock = threading.Lock()
 
     # ── preparing ───────────────────────────────────────────────────────────
     def prepare(self) -> None:
@@ -345,7 +381,8 @@ class WatchSession:
         run_end = end.date() + timedelta(days=1) if self.live else (end + pd.Timedelta(hours=12)).date()
         cfg = cfg.model_copy(update={"run": cfg.run.model_copy(update={"instruments": (self.instrument,),
                                                                          "start": run_start, "end": run_end})})
-        profile = load_profile(cfg.run.profile)
+        profile = load_profile(self.market.profile if self.market is not None and self.market.profile
+                               else cfg.run.profile)
         specs = profile.specs()
         own = specs[self.instrument]
         if specs.account_ccy not in (own.base_ccy, own.quote_ccy):
@@ -1011,9 +1048,9 @@ class WatchSession:
     def _thesis_run(self, source: str, version: str) -> dict:
         from thesis_engine.replay import run
         from thesis_engine.scenarios import for_market
-        from thesis_engine.settings import V1, V2, V3, V4
+        from thesis_engine.settings import V1, V2, V3, V4, V5, V6, V7
         from thesis_engine.thesis import call_theses, file_theses, research_theses
-        s = {"v1": V1, "v2": V2, "v3": V3, "v4": V4}[version]
+        s = {"v1": V1, "v2": V2, "v3": V3, "v4": V4, "v5": V5, "v6": V6, "v7": V7}[version]
         mk, runs = self._thesis_market(s)
         key = f"{source}|{version}"
         with self._thesis_lock:
@@ -1025,6 +1062,8 @@ class WatchSession:
                                                                        else ", not yet confirmed by you"))
                 elif source == "CALL":
                     theses, words = call_theses(self.instrument), "your /context calls"
+                elif source in ("FRAMEWORK", "DAYREAL"):
+                    theses, words = _autopsy_theses(self.instrument, "F0" if source == "FRAMEWORK" else "OR0")
                 elif source == "ALGOMIND":
                     from algomind_dis import theses as dis_theses
                     path = dis_theses.PATH
@@ -1032,6 +1071,14 @@ class WatchSession:
                     words = ("AlgoMindDIS v1 (your full spec): its side, draw and protected level at the last D1 "
                              "close before each trading date" if path.exists() else
                              "AlgoMindDIS v1: no thesis file yet (python -m algomind_dis.theses)")
+                elif source == "LLM":
+                    from algo_research.thesis import engine_theses
+                    path = engine_theses.PATH
+                    theses = file_theses(self.instrument, path) if path.exists() else []
+                    words = ("the language model's weekly call: at each Friday close it read the blind candles and "
+                             "AlgoMindDIS's map and named the side, the draw and the protected swing (exploration)"
+                             if path.exists() else
+                             "the language model: no thesis file yet (python -m algo_research.thesis.engine_theses)")
                 else:
                     theses, _ = research_theses(self.instrument, mk.book, source)
                     words = {"ORACLE": "the week's real side: hindsight, not a call",
@@ -1043,7 +1090,7 @@ class WatchSession:
             return runs[key]
 
     def thesis(self, q: dict) -> dict:
-        """The Thesis Engine (``version`` v4, v3, v2 or v1) on the session's bars with the source ``source``, up to the clock
+        """The Thesis Engine (``version``, one of ``THESIS_VERSIONS``; V1 by default) on the session's bars with the source ``source``, up to the clock
         ``t``: the theses in view, the levels it waited at, each state and why, its sweeps, skips, orders and trades.
         An order's outcome and a trade's exit show once they are in the past. Nothing while the session is blind."""
         clock = min(int(q["t"]), wall(self.end))
@@ -1095,6 +1142,83 @@ class WatchSession:
                 "setups": [{**x, **({} if x["ended"] is not None and x["ended"] <= clock else
                                     {"ended": None, "outcome": None})}
                            for x in v["setups"] if since <= x["t"] <= clock]}
+
+    # ── H-AR, the ladder pullback system (algo_research.search_ladder, 2026-11-21) ─────────────────────────────
+    def ladder(self, q: dict) -> dict:
+        """H-AR's trades on the session's market (``search_ladder.signals`` and ``price``, its judged BASE_FULL arm),
+        as of the clock ``t``: each order placed by the clock with its stop and D1 target, and its exit and R once in
+        the past. Priced as the market's registered test priced it: on an MT5 market the bars' spread and the
+        instrument's stop slippage (H-AR, H-AS); on a Binance market H-AT's fee (0.1% a side, in R), its floor (the
+        stop at least 2% of the entry) and stop slippage (1 bp of the median close). Nothing while the session is
+        blind."""
+        clock = min(int(q["t"]), wall(self.end))
+        if self.withheld:
+            return {"withheld": True, "rows": [], "summary": None}
+        import dataclasses
+        from agent.brokers.fill_model import FillModel
+        from algo_research.search_ladder import MIN_SPREADS, price, signals
+        from thesis_engine.settings import V1
+        with self._ladder_lock:
+            if self._ladder is None or self._ladder[0] != str(self.end):
+                mk, _ = self._thesis_market(V1)
+                crypto = self.spec is not None and self.spec.venue == "binance"
+                frame = self.source._frame(self.instrument)
+                m1 = frame[(frame["time"] >= self.start - pd.Timedelta(days=THESIS_WARMUP_DAYS))
+                           & (frame["time"] < self.end + pd.Timedelta(days=THESIS_AFTER_DAYS))].reset_index(drop=True)
+                since = int((self.start - pd.Timedelta(days=5)).value // 10**9)
+                sigs = signals(m1[["time", "open", "high", "low", "close"]], self.instrument, since)
+                if crypto:
+                    from algo_research.search_ladder_crypto import FEE, FLOOR_ROUND_TRIPS, SLIPPAGE_BP, fee_r, floor_ok
+                    low = float(m1["close"].min())
+                    mk = dataclasses.replace(mk, typical_spread=0.5 * FLOOR_ROUND_TRIPS * 2 * FEE * low / MIN_SPREADS)
+                    slip = SLIPPAGE_BP / 1e4 * float(m1["close"].median())
+                    how = ("H-AT's costs: 0.1% of the notional a side, the stop at least 2% of the entry, stop slippage "
+                           f"1 bp of the median close ({slip:.2f})")
+                elif self.market is not None and "spread" in frame:    # an added MT5 market: H-AS's own rule
+                    slip = 0.5 * float(frame["spread"].median())
+                    how = (f"H-AS's costs: the bars' spread, the stop at least {MIN_SPREADS:.0f} typical spreads, "
+                           f"stop slippage half the median spread ({slip:g})")
+                else:
+                    slip = float(self.spec.stop_slippage) if self.spec is not None else 0.0
+                    how = (f"H-AR's costs: the bars' spread, the stop at least {MIN_SPREADS:.0f} typical spreads, "
+                           f"stop slippage {slip:g}")
+                fm = FillModel(slip)
+                rows = []
+                for tf, lst in sigs.items():
+                    busy = -1
+                    for n, sg in enumerate(lst):
+                        if sg["t0"] < busy or sg["t0"] > self.end.value:
+                            continue
+                        rec, _why = price(mk, fm, f"{self.instrument}-L-{tf}-{n}", sg["t0"], sg["until"], sg["side"],
+                                          sg["stop"], sg["own"], sg["d1"], False)
+                        if rec is None or (crypto and not floor_ok(rec)):
+                            continue
+                        busy = rec["closed_at"]
+                        R = rec["net_r"] - (fee_r(rec, sg["side"]) if crypto else 0.0)
+                        exit_ = rec["fill"] + sg["side"] * rec["net_r"] * rec["risk"]
+                        i = int(np.searchsorted(mk.t, sg["t0"], "left"))
+                        rows.append({"tf": tf, "side": sg["side"], "placed": wall(sg["t0"]),
+                                     "fill_t": wall(int(mk.t[min(i, len(mk.t) - 1)])), "fill": rec["fill"],
+                                     "stop": sg["stop"], "own": sg["own"], "target": sg["d1"],
+                                     "until": wall(sg["until"]), "end": wall(rec["closed_at"]), "exit": exit_,
+                                     "exits": rec["exits"], "rr": round(rec["rr_d1"], 2), "R": round(float(R), 2)})
+                self._ladder = (str(self.end), sorted(rows, key=lambda r: r["placed"]), {"how": how})
+            rows, info = self._ladder[1], self._ladder[2]
+        shown = []
+        for r in rows:
+            if r["placed"] > clock or r["end"] < wall(self.start) - 86400:
+                continue                      # not yet placed, or long closed before the session
+            done = r["end"] <= clock
+            shown.append({**{k: r[k] for k in ("tf", "side", "placed", "fill_t", "fill", "stop", "own", "target",
+                                               "until", "rr")},
+                          "state": r["exits"] if done else "OPEN", "end": r["end"] if done else None,
+                          "exit": r["exit"] if done else None, "R": r["R"] if done else None})
+        closed = [r for r in shown if r["R"] is not None]
+        summary = {"orders": len(shown), "open": len(shown) - len(closed), "closed": len(closed),
+                   "total": round(sum(r["R"] for r in closed), 2), "won": sum(r["R"] > 0 for r in closed)}
+        return {"withheld": False, "rows": shown, "summary": summary, "how": info["how"],
+                "tested": "H-AR passed Jul-Nov 2026 (+0.23R a trade, not confirmed); H-AS failed on 11 FX markets "
+                          "(-0.01R); H-AT on crypto: see docs/research/SEARCH_2018_2024.md"}
 
     # ── H-N, the trader's M15 CRT at market on M1 (2026-10-27) ─────────────────
     def crt(self, q: dict) -> dict:
@@ -1191,6 +1315,81 @@ class WatchSession:
         return {"withheld": False, "rows": rows, "summary": summary,
                 "tested": "2021-07 to 2022, nine markets, 113,945 trades: -0.23R a trade net (+0.03R gross), 2R reached "
                           "24%; the mirror -0.24R. 2025 H1: -0.17R net, the mirror -0.17R"}
+
+    # ── the trader's two C1/C2 variations, combined (algomind_dis.c1c2, 2026-11-15) ──────────────────────────────
+    def c1c2(self, q: dict) -> dict:
+        """The C1/C2 setups (``algomind_dis.c1c2``) on the session's market, and how each order went
+        (``algomind_dis.fills``), as of the clock ``t``: the frame of the day the clock is in (C1, C2, the key level and
+        the draw, read from the two closed days before it), and each order placed by the clock with its fill, exit and
+        result once they are in the past. Nothing while the session is blind."""
+        clock = min(int(q["t"]), wall(self.end))
+        if self.withheld:
+            return {"withheld": True, "rows": [], "frame": None}
+        from algomind_dis.c1c2 import C12, c2_read, setups
+        from algomind_dis.fills import simulate
+        from algomind_dis.killzone import BULL
+        from thesis_engine.settings import V1
+        mk, _ = self._thesis_market(V1)
+        d1 = mk.book.frames["D1"].c
+        h1 = mk.book.frames["H1"].c
+        T = float(mk.typical_spread)
+        with self._c1c2_lock:
+            if self._c1c2 is None or self._c1c2[0] != str(self.end):
+                since = int((self.start - pd.Timedelta(days=3)).value)
+                found, _ = setups(mk, C12, since=since)
+                slip = self.spec.stop_slippage if self.spec else 0.0
+                rows = []
+                for st in found:
+                    if st.t > self.end.value:
+                        continue
+                    out = simulate(mk, st.side == BULL, st.t, st.day_end, st.week_end, st.entry, st.stop, st.draw, slip)
+                    up = st.side == BULL
+                    rows.append({"side": 1 if up else -1, "kind": st.kind, "killzone": st.killzone,
+                                 "c1": wall(d1.t[st.c1]), "c2": wall(d1.t[st.c1 + 1]), "c3": wall(d1.t[st.c1 + 2]),
+                                 "c3_end": wall(d1.end[st.c1 + 2]),
+                                 "c1_high": float(d1.h[st.c1]), "c1_low": float(d1.l[st.c1]),
+                                 "c2_high": float(d1.h[st.c1 + 1]), "c2_low": float(d1.l[st.c1 + 1]),
+                                 "key": st.c2_eq, "touch": wall(h1.t[st.touch]), "cisd": wall(h1.t[st.cisd]),
+                                 "placed": wall(st.t), "wick": st.extreme, "entry": st.entry,
+                                 "limit": st.entry + T if up else st.entry, "entry_from": st.entry_from,
+                                 "stop": st.stop, "draw": st.draw, "draw_from": st.draw_from, "rr": round(st.rr, 2),
+                                 "filled": bool(out["filled"]), "reason": out["reason"], "end": wall(out["end"]),
+                                 "fill_t": wall(out["fill_t"]) if out["filled"] else None,
+                                 "fill": out.get("fill"), "exit": out.get("exit"), "R": round(float(out["R"]), 2)})
+                self._c1c2 = (str(self.end), rows)
+            rows = self._c1c2[1]
+        shown = []
+        for r in rows:
+            if r["placed"] > clock:
+                continue
+            done = r["end"] <= clock
+            filled = r["filled"] and r["fill_t"] is not None and r["fill_t"] <= clock
+            shown.append({**{k: r[k] for k in ("side", "kind", "killzone", "c1", "c2", "c3", "c3_end", "c1_high", "c1_low",
+                                               "c2_high", "c2_low", "key", "touch", "cisd", "placed", "wick", "entry",
+                                               "limit", "entry_from", "stop", "draw", "draw_from", "rr")},
+                          "filled": filled, "fill_t": r["fill_t"] if filled else None, "fill": r["fill"] if filled else None,
+                          "state": (r["reason"] if done else "OPEN" if filled else "PENDING"),
+                          "end": r["end"] if done else None, "exit": r["exit"] if done and filled else None,
+                          "R": r["R"] if done else None})
+        # the frame of the day the clock is in: C1 and C2 are the two closed days before it
+        at = int(from_wall(clock).value)
+        d = int(np.searchsorted(d1.t, at, "right")) - 1
+        frame = None
+        if 2 <= d < len(d1) and d1.t[d] <= at < d1.end[d]:
+            read = c2_read(d1, d, C12)
+            c2h, c2l = float(d1.h[d - 1]), float(d1.l[d - 1])
+            frame = {"c1": wall(d1.t[d - 2]), "c2": wall(d1.t[d - 1]), "c3": wall(d1.t[d]), "c3_end": wall(d1.end[d]),
+                     "c1_high": float(d1.h[d - 2]), "c1_low": float(d1.l[d - 2]), "c2_high": c2h, "c2_low": c2l,
+                     "key": (c2h + c2l) / 2, "side": None, "kind": None, "draw": None}
+            if read is not None:
+                up = read[0] == BULL
+                frame.update(side=1 if up else -1, kind=read[1],
+                             draw=max(float(d1.h[d - 2]), c2h) if up else min(float(d1.l[d - 2]), c2l))
+        closed = [r for r in shown if r["R"] is not None and r["filled"]]
+        summary = {"orders": len(shown), "filled": sum(r["filled"] for r in shown), "closed": len(closed),
+                   "total": round(sum(r["R"] for r in closed), 2), "won": sum(r["state"] == "TARGET" for r in closed)}
+        return {"withheld": False, "rows": shown, "frame": frame, "summary": summary,
+                "tested": "exploration on 2025-26, 2021-22 and 2023-24: see data/research/thesis_engine/c1c2_explore"}
 
     def _m1(self, instrument: str, days: int) -> pd.DataFrame:
         """The session's M1 (the snapshot's or the terminal's) for ``instrument`` from ``days`` before the session to
@@ -1374,6 +1573,38 @@ def _thesis_view(j, words: str, source: str) -> dict:
             "skips": skips, "trades": out, "orders": orders, "no_displacement": no_displacement, "setups": setups}
 
 
+NOCULUS_MARKETS = REPO_ROOT / "config" / "research" / "noculus_markets.toml"
+
+
+@dataclass(frozen=True)
+class NoculusMarket:
+    """A market Noculus opens beyond the research snapshot (2026-11-21): its snapshot, its parquet's name there, its
+    broker profile (None: the run configuration's) and the first days a session may start on, [start, end)."""
+    instrument: str
+    snapshot: Path
+    file: str
+    profile: Optional[str]
+    start: date
+    end: date
+
+
+def noculus_markets(path: Path = NOCULUS_MARKETS) -> dict[str, NoculusMarket]:
+    """The added markets whose data is on disk (``config/research/noculus_markets.toml``); none when it's missing."""
+    import tomllib
+    if not Path(path).exists():
+        return {}
+    out = {}
+    for inst, row in tomllib.loads(Path(path).read_text(encoding="utf-8")).items():
+        inst = inst.upper()
+        snap = SNAPSHOTS_DIR / row["snapshot"]
+        file = row.get("file", inst)
+        if not (snap / f"{file}_M1.parquet").exists():
+            continue
+        a, b = (x if isinstance(x, date) else date.fromisoformat(str(x)) for x in row["open"])
+        out[inst] = NoculusMarket(inst, snap, file, row.get("profile"), a, b + timedelta(days=1))
+    return out
+
+
 def noculus_periods(research) -> list[tuple[date, date, Path]]:
     """The first days a Noculus session may start on, each period with the snapshot that holds it (2026-10-28, the
     trader's choice): the research snapshot's exploration and confirmation slices, up to the study's hold-out, and
@@ -1392,11 +1623,13 @@ class WatchApp:
     def __init__(self, config: Path, snapshot: Path, slice_: tuple[date, date], picks: Optional[Path] = None,
                  noculus_root: Optional[Path] = None, studies_root: Path = REPO_ROOT,
                  live: Optional[Callable[[], LiveSource]] = None,
-                 periods: Optional[list[tuple[date, date, Path]]] = None) -> None:
+                 periods: Optional[list[tuple[date, date, Path]]] = None,
+                 markets: Optional[dict[str, NoculusMarket]] = None) -> None:
         """``periods`` lists the first days a session may start on, [start, end), each with its snapshot; by
-        default ``slice_`` on ``snapshot``."""
+        default ``slice_`` on ``snapshot``. ``markets``: the added markets, each with its own snapshot and days."""
         self.config, self.snapshot, self.slice = Path(config), Path(snapshot), slice_
         self.periods = [(a, b, Path(p)) for a, b, p in periods] if periods else [(slice_[0], slice_[1], Path(snapshot))]
+        self.markets = dict(markets or {})
         self.picks_path = Path(picks) if picks else PICKS
         self.noculus_root = Path(noculus_root) if noculus_root else NOCULUS_DIR
         self.studies_root = Path(studies_root)
@@ -1415,7 +1648,11 @@ class WatchApp:
         import tomllib
         variants = sorted(tomllib.loads(self.config.read_text(encoding="utf-8")).get("variants", {})) or ["base"]
         instruments = sorted(p.name.split("_")[0] for p in self.snapshot.glob("*_M1.parquet"))
+        instruments += [m for m in self.markets if m not in instruments]
         return {"instruments": instruments, "variants": variants, "live": self._live_feed is not None,
+                # the added markets' own days (2026-11-21): the form follows the instrument picked
+                "instrument_periods": {m: [[x.start.isoformat(), (x.end - timedelta(days=1)).isoformat()]]
+                                       for m, x in self.markets.items()},
                 "default_variant": DEFAULT_VARIANT if DEFAULT_VARIANT in variants else variants[0],
                 "first": min(a for a, _, _ in self.periods).isoformat(),
                 "last": (max(b for _, b, _ in self.periods) - timedelta(days=1)).isoformat(),
@@ -1429,8 +1666,17 @@ class WatchApp:
             raise ValueError(f"days: 1 to {MAX_DAYS}")
         live = self.live_source() if body.get("live") else None
         snapshot = self.snapshot
+        instrument = str(body.get("instrument", "XAUUSD")).upper()
+        market = self.markets.get(instrument)
+        if market is not None and live is not None:
+            raise ValueError(f"live: {instrument} is an added market, read from its snapshot only")
         if live is not None:                                 # the last ``days`` trading days, up to now (Requirement 27.1)
             day = live_first_day(live.now(), days)
+        elif market is not None:                             # an added market: its own snapshot and days (2026-11-21)
+            day = date.fromisoformat(str(body.get("first_day")))
+            if not market.start <= day < market.end:
+                raise ValueError(f"first_day: {instrument} opens from {market.start} to {market.end - timedelta(days=1)}")
+            snapshot = market.snapshot
         else:
             day = date.fromisoformat(str(body.get("first_day")))
             held = next((p for a, b, p in self.periods if a <= day < b), None)
@@ -1439,7 +1685,6 @@ class WatchApp:
                 raise ValueError(f"first_day: within {spans} (2023-2024 is the search's unread test window)")
             snapshot = held
         variant = body.get("variant") or "base"
-        instrument = str(body.get("instrument", "XAUUSD")).upper()
         blind = bool(body.get("blind"))
         key = (instrument, day, days, variant, blind, live is not None)   # blind, open and live sessions are apart
         kept = self._kept.get(key)
@@ -1447,7 +1692,7 @@ class WatchApp:
             self.session = kept
             return kept.status()
         session = WatchSession(self.config, None if variant == "base" else variant, instrument, day, days, snapshot,
-                               studies_root=self.studies_root, blind=blind, live=live)
+                               studies_root=self.studies_root, blind=blind, live=live, market=market)
         session.noculus = self._journal(session)            # an open session's positions are kept too (D39)
         if self._live_feed is not None:
             session.history = lambda *a: self.live_source().rates(*a)
@@ -1547,6 +1792,10 @@ class _Handler(BaseHTTPRequestHandler):
             self._answer(lambda: self.app.need().crt(q))
         elif url.path == "/api/watch/sweep":
             self._answer(lambda: self.app.need().sweep(q))
+        elif url.path == "/api/watch/c1c2":
+            self._answer(lambda: self.app.need().c1c2(q))
+        elif url.path == "/api/watch/ladder":
+            self._answer(lambda: self.app.need().ladder(q))
         elif url.path == "/api/watch/noculus/trend_calls":
             self._answer(lambda: self.app.need().trend_calls(q))
         elif url.path == "/api/watch/fractal-defaults":
@@ -1603,7 +1852,7 @@ def make_watch_server(app: WatchApp, host: str = "127.0.0.1", port: int = 8767) 
 def serve(config: Path, port: int = 8767, browser: bool = True, picks: Optional[Path] = None) -> int:
     research = load_research_config()
     app = WatchApp(Path(config), SNAPSHOTS_DIR / research.snapshot, research.slices.explore, picks=picks,
-                   live=live_feed(config), periods=noculus_periods(research))
+                   live=live_feed(config), periods=noculus_periods(research), markets=noculus_markets())
     server = make_watch_server(app, port=port)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"engine watch at {url} (strategy from {config}; days from {', '.join(f'{a} to {b}' for a, b in app.meta()['periods'])})."
