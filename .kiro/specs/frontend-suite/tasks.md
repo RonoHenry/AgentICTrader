@@ -495,7 +495,7 @@
     - **This machine has no calls yet** (`data/journal/context/calls.json` is absent). The newest M1 snapshot ends on 2026-11-20, so later weeks wait for a newer export or the bars route (task 485).
   - **Validates: Requirements 7.1-7.3, 7.5-7.7, 10.8**
 
-- [ ] 484. Compass (Requirement 7)
+- [x] 484. Compass (Requirement 7)
   - **RED:**
     - The week's rows with the price now.
     - The side's rules shown before the save.
@@ -504,6 +504,27 @@
     - The history with its CIBar against the coin and the break-even.
     - The others hidden until the trader's call is saved (FE-D13), with the setting to turn that off.
   - **GREEN:** `features/compass/*`.
+  - **Done 2026-11-30.**
+    - **The Compass** (`/compass?week=`) shows the week of Mon … (NY), with "n of 8 called · saved calls reach the runner at its next cycle" and the previous and next weeks.
+    - **Each market's row:** the price now (or "—", saying why), the side (Bullish, Bearish, None), the draw and the protected level, the call in the runner, and the others.
+    - **Before a save** (`rules.ts`), a changed row shows:
+      - the rule it breaks, as the API words it, with Save off;
+      - or what saving changes: "The runner will trade only <side> on <market> from its next cycle" (or from the week's open; NONE trades nothing).
+    - **With a trade open,** the change line also says what happens to it. Checked on the runner: it replays the latest call only, so the replaced call's trade leaves its journal. At the broker it stays with its own stop and target, unmanaged, and the bridge sends nothing new there until it closes.
+    - **Saving:**
+      - Only the button saves.
+      - Success says in one sentence what it means for the runner, and the runner cell follows: PENDING, then "✓ in the runner" when the status holds the call.
+      - A refusal shows the API's reason.
+    - **History:** the CIBar of the final weeks' hit rate against the coin and the 57-60% break-even ("n too small" under 20), and a table of weeks × markets (✓ ✗ running ·), each saying why.
+    - **The others** are hidden until that market's call is saved (FE-D13), then shown with UNVALIDATED. The preference `ait-compass-others-first` (`prefs.ts`) shows them first; Settings (task 493) holds its switch.
+    - **The stream:** a status event now also refreshes the calls, since the runner column reads `status.json`.
+    - **Found and fixed:** two first requests at once got `agent/context_calls.py` half loaded ("no attribute 'week_monday'"). The loader now hands it out only once loaded, with a test that reproduces the race. The API's details now give NY times (FE-D10).
+    - **Tests:**
+      - `compass.test.tsx`: 17.
+      - `npm run verify`: all 5 steps; `/compass` 150 KB.
+      - e2e: 35 passed, 2 new in `compass.spec.ts`: a save writing the real calls journal, PENDING then in the runner by the stream, the others shown once saved, axe; and a broken rule before the save with nothing written.
+      - The Console API suites: 140 passed.
+    - **Seen by eye** in dark at 1440.
   - **Validates: Requirements 7.1-7.7, 2.3, 2.5**
 
 - [ ] 485. The API's bars (Requirement 6.2-6.4)

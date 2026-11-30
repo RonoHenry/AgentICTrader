@@ -35,7 +35,8 @@ export function topicKey(topic: string): string[] {
  * Journal's timeline (and its chains) merges the journals, the bridge, the ledger, the controls and the calls.
  */
 const FEEDS: Record<string, string[][]> = {
-  status: [['ledger'], ['account']],     // the ledger's divergence reads the journals; the budget reads the runner's risk
+  // the ledger's divergence reads the journals; the budget reads the runner's risk; the Compass, the runner's call
+  status: [['ledger'], ['account'], ['calls']],
   bridge: [['ledger'], ['timeline']],
   journal: [['ledger'], ['timeline']],
   ledger: [['timeline']],

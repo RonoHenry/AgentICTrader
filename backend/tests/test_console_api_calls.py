@@ -173,7 +173,8 @@ def test_the_call_the_runner_uses_and_one_that_hasnt_reached_it(tmp_path):
     save(client(tmp_path), "XAUUSD", **BULL)
     since = datetime.fromisoformat(Call("XAUUSD", WEEK, **BULL, made_at=NOW.isoformat()).since)
     write_status(tmp_path, at=NOW - timedelta(minutes=1), markets=[runner_row("XAUUSD")])
-    assert runner_state(tmp_path)["state"] == "PENDING"                    # saved after the runner's last cycle
+    pending = runner_state(tmp_path)
+    assert pending["state"] == "PENDING" and "(Tue 09:04 NY)" in pending["detail"]   # on the Console's clock
     write_status(tmp_path, at=NOW + timedelta(seconds=30),
                  markets=[runner_row("XAUUSD", [("BULLISH", 2712.4, 2655.0, ns(since), ns(CLOSES))])])
     using = runner_state(tmp_path)
@@ -318,6 +319,35 @@ def test_the_calls_code_is_agent_context_calls_loaded_without_the_agent_package(
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=REPO)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip().splitlines()[-1] == "True False False"
+
+
+def test_two_first_requests_at_once_both_get_the_whole_module():
+    """Found by the Compass's e2e test: the page asks /api/calls and /api/calls/others together, and the second request
+    got the module half-loaded ("no attribute 'week_monday'")."""
+    code = "\n".join([
+        "import threading, time",
+        "import console_api.context_calls as cc",
+        "real = cc.importlib.util.spec_from_file_location",
+        "def slow(*a, **k):",
+        "    spec = real(*a, **k)",
+        "    run = spec.loader.exec_module",
+        "    def exec_module(module):",
+        "        time.sleep(0.3)",
+        "        run(module)",
+        "    spec.loader.exec_module = exec_module",
+        "    return spec",
+        "cc.importlib.util.spec_from_file_location = slow",
+        "got = []",
+        "def ask():",
+        "    got.append(hasattr(cc.book_module(), 'week_monday'))",
+        "threads = [threading.Thread(target=ask) for _ in range(4)]",
+        "[t.start() or time.sleep(0.05) for t in threads]",
+        "[t.join() for t in threads]",
+        "print(got)",
+    ])
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60, cwd=REPO)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "[True, True, True, True]"
 
 
 # ── the terminal's price ─────────────────────────────────────────────────────────────────────────────────────────────
