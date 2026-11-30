@@ -105,6 +105,10 @@ async function api(p, b) {
     journal.trades.push(x);
     return x;
   }
+  if (p.startsWith("/api/watch/noculus/trend_calls")) {  // sync() reads these since task 357; none made here
+    return { calls: [], summary: { blind_calls: 0, next_right: null, resolved_next: 0, cont_right: null,
+                                   resolved_cont: 0, cont_geometry: null } };
+  }
   if (p.startsWith("/api/watch/noculus/positions")) {
     const hidden = status.blind && status.revealed_at == null;
     const pairs = journal.trades.map((x) => ({
@@ -249,8 +253,9 @@ const last = (a) => a[a.length - 1];
   // the clock moves: the trade fills and shows its live R
   await n.tick();
   check("the drawing carries its live R", drawing.status === "open +0.35R");
-  check("the clock settles the trades", sent.slice(-2)[0][0].startsWith("/api/watch/noculus/trades"));
-  check("then sets the positions beside the engine's", last(sent)[0].startsWith("/api/watch/noculus/positions"));
+  check("the clock settles the trades", sent.slice(-3)[0][0].startsWith("/api/watch/noculus/trades"));
+  check("then sets the positions beside the engine's", sent.slice(-2)[0][0].startsWith("/api/watch/noculus/positions"));
+  check("then scores the trend calls", last(sent)[0].startsWith("/api/watch/noculus/trend_calls"));
   check("an open trade shows its live R", panel.querySelector("#nTrades").innerHTML.includes("+0.35R now"));
   check("and offers to close it", panel.querySelector("#nTrades").innerHTML.includes('data-close="t1"'));
 

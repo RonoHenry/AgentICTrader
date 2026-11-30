@@ -1,0 +1,14 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "exclude": [
+    "**/__pycache__",
+    "**/node_modules",
+    ".venv",
+    "data",
+    "frontend",
+    "AgentICTrader documentaion"
+  ],
+  "typeCheckingMode": "basic"
+}
