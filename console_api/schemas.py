@@ -13,8 +13,9 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
-           "CalendarDay", "CalendarEvent", "Chain", "ChainStep", "ControlAck", "JournalEntry", "JournalPage",
-           "JournalSource",
+           "CalendarDay", "CalendarEvent", "CallRow", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "HitRate", "JournalEntry", "JournalPage", "JournalSource",
+           "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
@@ -381,3 +382,131 @@ class Chain(BaseModel):
     steps: List[ChainStep]
     outcome: Optional[str]                  # "open", or how it closed; None before a fill
     note: Optional[str] = None              # why there is no chain (a control action, a thesis not in the journal)
+
+
+# ── the calls (Requirement 7) ───────────────────────────────────────────────────────────────────────────────────────
+
+CallSide = Literal["BULLISH", "BEARISH", "NONE"]
+
+
+class SavedCall(BaseModel):
+    """The latest call of a market for the week, as ``agent.context_calls.ContextBook`` keeps it."""
+    side: CallSide
+    draw: Num = None
+    protected: Num = None
+    note: str = ""
+    made_at: datetime
+    since: datetime                         # when it goes live: the week's open, or the call if made later
+    late: bool                              # made after its week opened
+    versions: int                           # how many times this week's call was saved (every version is kept)
+
+
+class RunnerCall(BaseModel):
+    """The call the runner trades on, from its last status (Requirement 7.5)."""
+    state: Literal["IN_USE", "PENDING", "DIFFERS", "SCHEDULED", "NONE", "NOT_CALL", "NO_RUNNER"]
+    detail: str
+    side: Optional[str] = None              # the runner's thesis this week, as its last cycle held it
+    draw: Num = None
+    protected: Num = None
+    since: OptTime = None
+    at: OptTime = None                      # the runner's last cycle
+
+
+class OpenTrade(BaseModel):
+    paper: bool                             # the machine is in a trade on this market
+    broker_trade_id: Optional[str] = None
+    direction: Optional[str] = None
+
+
+class CallRow(BaseModel):
+    market: str
+    price: Num = None                       # the price now: the terminal's, when it runs
+    price_at: OptTime = None
+    price_source: Optional[str] = None
+    call: Optional[SavedCall] = None
+    runner: RunnerCall
+    open_trade: Optional[OpenTrade] = None
+
+
+class CallsWeek(BaseModel):
+    week: str                               # the week's Monday
+    opens: datetime
+    closes: datetime
+    open: bool
+    closed: bool
+    weeks: List[str]                        # the weeks with calls, and this one
+    called: int                             # the markets called this week (NONE is a call)
+    rows: List[CallRow]
+
+
+class CallSave(BaseModel):
+    week: str
+    side: CallSide
+    draw: Optional[float] = None
+    protected: Optional[float] = None
+    note: str = Field(default="", max_length=500)
+
+
+class CallSaved(BaseModel):
+    market: str
+    call: SavedCall
+    runner: RunnerCall
+    price: Num = None
+    price_checked: bool                     # False: no price now, so only the call's own rules were checked
+
+
+class CallScore(BaseModel):
+    market: str
+    week: str
+    side: CallSide
+    draw: Num = None
+    protected: Num = None
+    made_at: datetime
+    late: bool
+    final: bool                             # its week has closed
+    scored: bool                            # bars covered its week
+    hit: Optional[bool] = None              # the week closed on the call's side
+    outcome: Optional[str] = None           # delivered, invalidated, expired or open
+    at: OptTime = None                      # when the outcome happened
+    walk: Num = None                        # a random walk's chance of the draw before the protected level
+    week_open: Num = None
+    week_close: Num = None
+    note: Optional[str] = None
+
+
+class HitRate(BaseModel):
+    n: int
+    hits: int
+    rate: Num = None
+    low: Num = None                         # the Wilson interval, 95%
+    high: Num = None
+
+
+class CallsScorecard(BaseModel):
+    rows: List[CallScore]                   # newest week first
+    total: HitRate                          # the final weeks with a side
+    coin: float
+    break_even: List[float]                 # the hit rate a weekly side needs to pay after costs (H-N)
+    bars: str                               # where the bars came from
+
+
+class OtherSide(BaseModel):
+    source: Literal["DIS", "LLM"]
+    label: str
+    side: str
+    draw: Num = None
+    protected: Num = None
+    since: OptTime = None
+    validated: bool = False
+    note: str
+
+
+class OthersRow(BaseModel):
+    market: str
+    sides: List[OtherSide]
+
+
+class OthersWeek(BaseModel):
+    week: str
+    rows: List[OthersRow]
+    sources: List[JournalSource]

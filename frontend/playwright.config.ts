@@ -34,7 +34,7 @@ export default defineConfig({
       name: 'console-api',
       // A fresh fixture root each run (e2e/prepare-root.mjs), then the API on it.
       command: `node frontend/e2e/prepare-root.mjs && "${python}" -m console_api --port ${API_PORT} `
-        + `--console-port ${WEB_PORT} --root frontend/.e2e-root`,
+        + `--console-port ${WEB_PORT} --root frontend/.e2e-root --no-terminal`,     // never a real terminal
       cwd: REPO,
       url: `http://127.0.0.1:${API_PORT}/api/meta`,
       reuseExistingServer: false,

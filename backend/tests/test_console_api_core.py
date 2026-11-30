@@ -308,6 +308,15 @@ def test_the_command_binds_the_loopback_by_default(tmp_path):
     assert app.state.paths.root == tmp_path
 
 
+def test_the_command_reads_the_terminal_for_prices_unless_told_not_to(tmp_path):
+    """Task 483: the price now comes from a terminal already running; tests and the e2e build pass --no-terminal."""
+    from console_api.terminal import TerminalQuotes
+    app, *_ = build(["--root", str(tmp_path)])
+    assert app.state.settings.terminal is True and isinstance(app.state.quotes, TerminalQuotes)
+    app, *_ = build(["--root", str(tmp_path), "--no-terminal"])
+    assert app.state.settings.terminal is False and app.state.quotes("XAUUSD") is None
+
+
 def test_another_interface_needs_the_flag_and_warns(tmp_path):
     app, host, _port, warnings = build(["--root", str(tmp_path), "--host", "192.168.1.5"])
     assert host == "192.168.1.5" and warnings and "network" in warnings[0]

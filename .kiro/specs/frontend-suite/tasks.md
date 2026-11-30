@@ -456,7 +456,7 @@
 
 ## Phase 3: the Compass and the charts
 
-- [ ] 483. The API's calls (Requirement 7)
+- [x] 483. The API's calls (Requirement 7)
   - **RED** (`test_console_api_calls.py`):
     - The week's calls, from `ContextBook`.
     - `PUT` saves through `ContextBook.put` (every version kept), refuses each broken rule with 422 and its reason, passes the guard, and writes the audit line.
@@ -464,6 +464,35 @@
     - The scorecard through `score_call`, with Wilson intervals.
     - The others' sides, marked unvalidated.
   - **GREEN:** `routes/calls.py`.
+  - **Done 2026-11-30.**
+    - **The code Noculus /context saves through.** `console_api/context_calls.py` loads `agent/context_calls.py` itself, under a private name. Importing it as `agent.context_calls` runs `agent/__init__`, which takes 5.4 s and loads MetaTrader5. A test pins the file and that neither `agent` nor MetaTrader5 gets loaded.
+    - **`GET /api/calls?week=`:** one row per runner market, with the price now, the latest call with its version count, an open paper or broker trade, and the call the runner trades on:
+      - IN_USE: the status holds this call's side, levels and since;
+      - PENDING: saved after its last cycle;
+      - DIFFERS: it holds another thesis;
+      - SCHEDULED: saved before the week opens;
+      - NONE;
+      - NOT_CALL: the runner's source isn't CALL;
+      - NO_RUNNER.
+      The default week is `week_monday`: this one, or the next at the weekend.
+    - **`PUT /api/calls/{market}`** saves through `ContextBook.put`, so every version is kept. Its refusals are 422 `{refused: INVALID_CALL, detail}`. Every save and every refusal is audited. The rules:
+      - the market is the runner's;
+      - the week is a Monday and hasn't closed (a call after its week is hindsight, and the scorecard measures calls);
+      - NONE carries no levels;
+      - the call's own rules apply;
+      - with a price, a BULLISH draw is above it and its protected level below, and the other way round for BEARISH.
+    - **`GET /api/calls/scorecard`:**
+      - `score_call` runs on the newest snapshot's M1 that covers the week. A week the snapshots don't cover is listed "not scored".
+      - The final weeks with a side give the hit rate with its Wilson 95% interval, the coin and the break-even `(0.57, 0.60)` (pinned to Noculus's).
+      - No calls gives NO_DATA.
+    - **`GET /api/calls/others?week=`:** for each market, the first entry of the week in `dis_theses.json` and `llm_weekly.json`, `validated: false`, each with its note. The "hidden until saved" part is the Compass's (task 484).
+    - **The price now** (`console_api/terminal.py`): only from a terminal already running, never launched. MetaTrader5 is imported lazily in one worker thread, with a 3 s wait and a 5 s cache. `Settings.terminal` is off by default, `python -m console_api` turns it on, and `--no-terminal` (as the e2e API runs) keeps it off.
+    - **Tests:**
+      - `test_console_api_calls.py` (28): the week, saving through the book (every version, the thesis file, the audit), each broken rule (8), a closed or non-Monday week, no price, the write guard, each runner state, an open trade, Wilson, the scorecard, NO_DATA, the others, the paths pinned to their writers, the loader, and the terminal (never launched, slow then answering, off).
+      - The Console API suites: 139 passed.
+      - `npm run verify`: all 5 steps passed.
+      - e2e: 33 passed.
+    - **This machine has no calls yet** (`data/journal/context/calls.json` is absent). The newest M1 snapshot ends on 2026-11-20, so later weeks wait for a newer export or the bars route (task 485).
   - **Validates: Requirements 7.1-7.3, 7.5-7.7, 10.8**
 
 - [ ] 484. Compass (Requirement 7)

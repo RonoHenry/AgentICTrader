@@ -658,6 +658,160 @@
         }
       }
     },
+    "/api/calls": {
+      "get": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Get Calls",
+        "operationId": "get_calls_api_calls_get",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend)",
+              "title": "Week"
+            },
+            "description": "the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CallsWeek_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why."
+          }
+        }
+      }
+    },
+    "/api/calls/{market}": {
+      "put": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Put Call",
+        "operationId": "put_call_api_calls__market__put",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Market"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CallSaved_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why."
+          }
+        }
+      }
+    },
+    "/api/calls/scorecard": {
+      "get": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Get Scorecard",
+        "operationId": "get_scorecard_api_calls_scorecard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CallsScorecard_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calls/others": {
+      "get": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Get Others",
+        "operationId": "get_others_api_calls_others_get",
+        "parameters": [
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend)",
+              "title": "Week"
+            },
+            "description": "the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OthersWeek_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why."
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -1231,6 +1385,408 @@
           "markets"
         ],
         "title": "CalendarEvent"
+      },
+      "CallRow": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price At"
+          },
+          "price_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Source"
+          },
+          "call": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavedCall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runner": {
+            "$ref": "#/components/schemas/RunnerCall"
+          },
+          "open_trade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpenTrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "runner"
+        ],
+        "title": "CallRow"
+      },
+      "CallSave": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "BULLISH",
+              "BEARISH",
+              "NONE"
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "side"
+        ],
+        "title": "CallSave"
+      },
+      "CallSaved": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "call": {
+            "$ref": "#/components/schemas/SavedCall"
+          },
+          "runner": {
+            "$ref": "#/components/schemas/RunnerCall"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_checked": {
+            "type": "boolean",
+            "title": "Price Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "call",
+          "runner",
+          "price_checked"
+        ],
+        "title": "CallSaved"
+      },
+      "CallScore": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "BULLISH",
+              "BEARISH",
+              "NONE"
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "made_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Made At"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final"
+          },
+          "scored": {
+            "type": "boolean",
+            "title": "Scored"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "walk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walk"
+          },
+          "week_open": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Open"
+          },
+          "week_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Close"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "week",
+          "side",
+          "made_at",
+          "late",
+          "final",
+          "scored"
+        ],
+        "title": "CallScore"
+      },
+      "CallsScorecard": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CallScore"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "$ref": "#/components/schemas/HitRate"
+          },
+          "coin": {
+            "type": "number",
+            "title": "Coin"
+          },
+          "break_even": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Break Even"
+          },
+          "bars": {
+            "type": "string",
+            "title": "Bars"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total",
+          "coin",
+          "break_even",
+          "bars"
+        ],
+        "title": "CallsScorecard"
+      },
+      "CallsWeek": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "opens": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opens"
+          },
+          "closes": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "weeks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "called": {
+            "type": "integer",
+            "title": "Called"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CallRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "opens",
+          "closes",
+          "open",
+          "closed",
+          "weeks",
+          "called",
+          "rows"
+        ],
+        "title": "CallsWeek"
       },
       "Chain": {
         "properties": {
@@ -1885,6 +2441,210 @@
         ],
         "title": "Envelope[CalendarDay]"
       },
+      "Envelope_CallSaved_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallSaved"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[CallSaved]"
+      },
+      "Envelope_CallsScorecard_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallsScorecard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[CallsScorecard]"
+      },
+      "Envelope_CallsWeek_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CallsWeek"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[CallsWeek]"
+      },
       "Envelope_Chain_": {
         "properties": {
           "state": {
@@ -2365,6 +3125,74 @@
         ],
         "title": "Envelope[Meta]"
       },
+      "Envelope_OthersWeek_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OthersWeek"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[OthersWeek]"
+      },
       "Envelope_RunnerStatus_": {
         "properties": {
           "state": {
@@ -2445,6 +3273,57 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HitRate": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "hits"
+        ],
+        "title": "HitRate"
       },
       "JournalEntry": {
         "properties": {
@@ -2814,6 +3693,162 @@
         ],
         "title": "Meta"
       },
+      "OpenTrade": {
+        "properties": {
+          "paper": {
+            "type": "boolean",
+            "title": "Paper"
+          },
+          "broker_trade_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Trade Id"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper"
+        ],
+        "title": "OpenTrade"
+      },
+      "OtherSide": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "DIS",
+              "LLM"
+            ],
+            "title": "Source"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "validated": {
+            "type": "boolean",
+            "title": "Validated",
+            "default": false
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "label",
+          "side",
+          "note"
+        ],
+        "title": "OtherSide"
+      },
+      "OthersRow": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/OtherSide"
+            },
+            "type": "array",
+            "title": "Sides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "sides"
+        ],
+        "title": "OthersRow"
+      },
+      "OthersWeek": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/OthersRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/JournalSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "rows",
+          "sources"
+        ],
+        "title": "OthersWeek"
+      },
       "PaperOnly": {
         "properties": {
           "order_id": {
@@ -2990,6 +4025,91 @@
         ],
         "title": "PaperTrade",
         "description": "A trade of the machine on paper (the fields the runner keeps of ``thesis_engine.replay``'s trade record)."
+      },
+      "RunnerCall": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "IN_USE",
+              "PENDING",
+              "DIFFERS",
+              "SCHEDULED",
+              "NONE",
+              "NOT_CALL",
+              "NO_RUNNER"
+            ],
+            "title": "State"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "detail"
+        ],
+        "title": "RunnerCall",
+        "description": "The call the runner trades on, from its last status (Requirement 7.5)."
       },
       "RunnerSettings": {
         "properties": {
@@ -3175,6 +4295,74 @@
         ],
         "title": "RunnerStatus",
         "description": "``status.json``, as ``thesis_engine.live.Runner.cycle`` writes it each cycle."
+      },
+      "SavedCall": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "BULLISH",
+              "BEARISH",
+              "NONE"
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "made_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Made At"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late"
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "made_at",
+          "since",
+          "late",
+          "versions"
+        ],
+        "title": "SavedCall",
+        "description": "The latest call of a market for the week, as ``agent.context_calls.ContextBook`` keeps it."
       },
       "SyncEvent": {
         "properties": {

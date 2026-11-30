@@ -76,6 +76,26 @@ class Paths:
         """The trader's weekly calls (``agent.context_calls.CALLS_FILE``)."""
         return self.root / "data" / "journal" / "context" / "calls.json"
 
+    @property
+    def context_theses(self) -> Path:
+        """The thesis file the calls are written to (``agent.context_calls.THESIS_FILE``)."""
+        return self.root / "data" / "research" / "theses" / "context_theses.json"
+
+    @property
+    def dis_theses(self) -> Path:
+        """AlgoMindDIS's sides, reader v0 (``algo_mind.shadow.DIS_THESES``)."""
+        return self.root / "data" / "research" / "theses" / "dis_theses.json"
+
+    @property
+    def llm_weekly(self) -> Path:
+        """The language model's weekly calls (``algo_research.thesis.engine_theses.PATH``)."""
+        return self.root / "data" / "research" / "theses" / "llm_weekly.json"
+
+    @property
+    def snapshots(self) -> Path:
+        """The research snapshots' M1 bars (``algo_research``'s ``SNAPSHOTS_DIR``): what past calls are scored on."""
+        return self.root / "data" / "research" / "snapshots"
+
     def rel(self, path: Path) -> str:
         """``path`` as the envelope's source: relative to the root, with forward slashes."""
         return Path(path).relative_to(self.root).as_posix()

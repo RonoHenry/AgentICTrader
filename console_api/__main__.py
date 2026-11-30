@@ -1,6 +1,6 @@
 """python -m console_api: the Console API on this machine only (frontend-suite Requirements 20.1, 21.3).
 
-    python -m console_api [--port 8780] [--root <data root>] [--console-port 3100] [--runner-every 300]
+    python -m console_api [--port 8780] [--root <data root>] [--console-port 3100] [--runner-every 300] [--no-terminal]
 
 It binds 127.0.0.1. ``--host`` answers on another interface, with a warning: every device that reaches it can read
 the trading data (writes still need the Console's origin and header).
@@ -32,6 +32,8 @@ def build(argv: Optional[List[str]] = None) -> Tuple[FastAPI, str, int, List[str
                         help="the runner's broker profile, for the instruments' digits (default exness-standard-swapfree)")
     parser.add_argument("--runner-every", type=int, default=300,
                         help="the runner's cycle in seconds, for a status that doesn't carry its own (default 300)")
+    parser.add_argument("--no-terminal", action="store_true",
+                        help="never read the MT5 terminal for prices (it is only read while one already runs)")
     args = parser.parse_args(argv)
     warnings, extra = [], ()
     if args.host not in LOOPBACK:
@@ -39,7 +41,7 @@ def build(argv: Optional[List[str]] = None) -> Tuple[FastAPI, str, int, List[str
                         "trading data. Writes still need the Console's origin and header.")
         extra = (args.host,)
     settings = Settings(api_port=args.port, console_port=args.console_port, runner_every_s=args.runner_every,
-                        profile=args.profile,
+                        profile=args.profile, terminal=not args.no_terminal,
                         extra_hosts=extra)
     return create_app(Paths(args.root), settings), args.host, args.port, warnings
 

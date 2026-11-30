@@ -191,6 +191,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calls */
+        get: operations["get_calls_api_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/{market}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Call */
+        put: operations["put_call_api_calls__market__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scorecard */
+        get: operations["get_scorecard_api_calls_scorecard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Others */
+        get: operations["get_others_api_calls_others_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -371,6 +439,128 @@ export interface components {
             previous?: number | null;
             /** Markets */
             markets: string[];
+        };
+        /** CallRow */
+        CallRow: {
+            /** Market */
+            market: string;
+            /** Price */
+            price?: number | null;
+            /** Price At */
+            price_at?: string | null;
+            /** Price Source */
+            price_source?: string | null;
+            call?: components["schemas"]["SavedCall"] | null;
+            runner: components["schemas"]["RunnerCall"];
+            open_trade?: components["schemas"]["OpenTrade"] | null;
+        };
+        /** CallSave */
+        CallSave: {
+            /** Week */
+            week: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BULLISH" | "BEARISH" | "NONE";
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CallSaved */
+        CallSaved: {
+            /** Market */
+            market: string;
+            call: components["schemas"]["SavedCall"];
+            runner: components["schemas"]["RunnerCall"];
+            /** Price */
+            price?: number | null;
+            /** Price Checked */
+            price_checked: boolean;
+        };
+        /** CallScore */
+        CallScore: {
+            /** Market */
+            market: string;
+            /** Week */
+            week: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BULLISH" | "BEARISH" | "NONE";
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            /** Late */
+            late: boolean;
+            /** Final */
+            final: boolean;
+            /** Scored */
+            scored: boolean;
+            /** Hit */
+            hit?: boolean | null;
+            /** Outcome */
+            outcome?: string | null;
+            /** At */
+            at?: string | null;
+            /** Walk */
+            walk?: number | null;
+            /** Week Open */
+            week_open?: number | null;
+            /** Week Close */
+            week_close?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** CallsScorecard */
+        CallsScorecard: {
+            /** Rows */
+            rows: components["schemas"]["CallScore"][];
+            total: components["schemas"]["HitRate"];
+            /** Coin */
+            coin: number;
+            /** Break Even */
+            break_even: number[];
+            /** Bars */
+            bars: string;
+        };
+        /** CallsWeek */
+        CallsWeek: {
+            /** Week */
+            week: string;
+            /**
+             * Opens
+             * Format: date-time
+             */
+            opens: string;
+            /**
+             * Closes
+             * Format: date-time
+             */
+            closes: string;
+            /** Open */
+            open: boolean;
+            /** Closed */
+            closed: boolean;
+            /** Weeks */
+            weeks: string[];
+            /** Called */
+            called: number;
+            /** Rows */
+            rows: components["schemas"]["CallRow"][];
         };
         /**
          * Chain
@@ -575,6 +765,57 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[CallSaved] */
+        Envelope_CallSaved_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["CallSaved"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[CallsScorecard] */
+        Envelope_CallsScorecard_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["CallsScorecard"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[CallsWeek] */
+        Envelope_CallsWeek_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["CallsWeek"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[Chain] */
         Envelope_Chain_: {
             /**
@@ -695,6 +936,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[OthersWeek] */
+        Envelope_OthersWeek_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["OthersWeek"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[RunnerStatus] */
         Envelope_RunnerStatus_: {
             /**
@@ -716,6 +974,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HitRate */
+        HitRate: {
+            /** N */
+            n: number;
+            /** Hits */
+            hits: number;
+            /** Rate */
+            rate?: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
         };
         /**
          * JournalEntry
@@ -841,6 +1112,56 @@ export interface components {
             /** Console Origins */
             console_origins: string[];
         };
+        /** OpenTrade */
+        OpenTrade: {
+            /** Paper */
+            paper: boolean;
+            /** Broker Trade Id */
+            broker_trade_id?: string | null;
+            /** Direction */
+            direction?: string | null;
+        };
+        /** OtherSide */
+        OtherSide: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "DIS" | "LLM";
+            /** Label */
+            label: string;
+            /** Side */
+            side: string;
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /** Since */
+            since?: string | null;
+            /**
+             * Validated
+             * @default false
+             */
+            validated: boolean;
+            /** Note */
+            note: string;
+        };
+        /** OthersRow */
+        OthersRow: {
+            /** Market */
+            market: string;
+            /** Sides */
+            sides: components["schemas"]["OtherSide"][];
+        };
+        /** OthersWeek */
+        OthersWeek: {
+            /** Week */
+            week: string;
+            /** Rows */
+            rows: components["schemas"]["OthersRow"][];
+            /** Sources */
+            sources: components["schemas"]["JournalSource"][];
+        };
         /**
          * PaperOnly
          * @description A trade the machine made on paper that the broker never got.
@@ -887,6 +1208,29 @@ export interface components {
             /** Closed At */
             closed_at?: string | null;
         };
+        /**
+         * RunnerCall
+         * @description The call the runner trades on, from its last status (Requirement 7.5).
+         */
+        RunnerCall: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "IN_USE" | "PENDING" | "DIFFERS" | "SCHEDULED" | "NONE" | "NOT_CALL" | "NO_RUNNER";
+            /** Detail */
+            detail: string;
+            /** Side */
+            side?: string | null;
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /** Since */
+            since?: string | null;
+            /** At */
+            at?: string | null;
+        };
         /** RunnerSettings */
         RunnerSettings: {
             /** Source */
@@ -932,6 +1276,40 @@ export interface components {
             broker_sync: components["schemas"]["SyncEvent"][];
             /** Markets */
             markets: components["schemas"]["MarketStatus"][];
+        };
+        /**
+         * SavedCall
+         * @description The latest call of a market for the week, as ``agent.context_calls.ContextBook`` keeps it.
+         */
+        SavedCall: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BULLISH" | "BEARISH" | "NONE";
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Late */
+            late: boolean;
+            /** Versions */
+            versions: number;
         };
         /**
          * SyncEvent
@@ -1331,6 +1709,119 @@ export interface operations {
                 };
             };
             /** @description A filter or cursor this API can't read: the reason says which. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_calls_api_calls_get: {
+        parameters: {
+            query?: {
+                /** @description the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend) */
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CallsWeek_"];
+                };
+            };
+            /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_call_api_calls__market__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CallSaved_"];
+                };
+            };
+            /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_scorecard_api_calls_scorecard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CallsScorecard_"];
+                };
+            };
+        };
+    };
+    get_others_api_calls_others_get: {
+        parameters: {
+            query?: {
+                /** @description the week's Monday, 2026-11-30 (default: this trading week, the next at the weekend) */
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_OthersWeek_"];
+                };
+            };
+            /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */
             422: {
                 headers: {
                     [name: string]: unknown;

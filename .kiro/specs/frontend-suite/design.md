@@ -102,9 +102,9 @@ class Envelope(BaseModel, Generic[T]):
 | `GET /api/hands/limits` | max DD, max open, risk per trade | the run's risk configuration |
 | `GET /api/control` | mode (RUNNING, PAUSED, HALTED), the last request and its acknowledgement | `te_control.json`, `te_control_ack.json` |
 | `POST /api/control` | `{action, note}` → the new request with its sequence number | writes `te_control.json`, audit |
-| `GET /api/calls?week=` | the week's calls per market, the price now, the call in use by the runner | `ContextBook`, `status.json` |
-| `PUT /api/calls/{market}` | `{week, side, draw, protected}` → the saved call, or 422 with the rule broken | `ContextBook.put`, audit |
-| `GET /api/calls/scorecard` | past weeks scored, hit rate with Wilson interval | `score_call`, `week_move` |
+| `GET /api/calls?week=` | the week's calls per market, the price now, the call the runner trades on (IN_USE, PENDING, DIFFERS, SCHEDULED, NONE, NOT_CALL, NO_RUNNER) and an open trade | `ContextBook`, `status.json`, the terminal |
+| `PUT /api/calls/{market}` | `{week, side, draw, protected, note}` → the saved call, or 422 `{refused: INVALID_CALL, detail}` with the rule broken | `ContextBook.put` (loaded from `agent/context_calls.py` without the agent package), audit |
+| `GET /api/calls/scorecard` | each call of an opened week scored, the hit rate with its Wilson interval, the coin and the break-even | `score_call` on the snapshots' M1 |
 | `GET /api/calls/others?week=` | DIS and language-model sides, marked unvalidated | `dis_theses.json`, `llm_weekly.json` |
 | `GET /api/journal?from=&to=&day=&market=&kind=&q=&order=&cursor=&limit=` | the merged timeline, newest first, in pages, with each source's state | all of the above, plus the audit log and the runner's last acknowledgement |
 | `GET /api/journal/chain?market=&order=&thesis=&at=` | an entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone | the market's journal, the bridge, the ledger |
@@ -120,6 +120,11 @@ class Envelope(BaseModel, Generic[T]):
 | `GET /api/stream` | server-sent events: `{topic, at}` | the watcher |
 
 - **Large files.** `journal.csv` can be 17 MB, so it is read once per mtime with the columns needed and served in pages.
+- **The price now** (task 483, `console_api/terminal.py`) comes from a terminal that is already running. MetaTrader5's `initialize()` would launch one, so the API first checks that a terminal process runs. The read itself:
+  - imports MetaTrader5 lazily, in one worker thread;
+  - waits 3 seconds at most and caches for 5 seconds.
+
+  `--no-terminal` turns it off, and the e2e API always runs with it. Without a price, a call is checked by its own rules only, and the answer says so.
 - **The terminal.** It is reached only by the bars route, lazily, with a 3-second timeout. When it doesn't answer, the snapshot serves, and the answer says `source: SNAPSHOT`. `MetaTrader5` is never imported at start (Requirement 20.5).
 
 ### The stream (FE-D3)
