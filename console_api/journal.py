@@ -32,8 +32,8 @@ from console_api.paths import Paths
 from console_api.schemas import JOURNAL_KINDS, Chain, ChainStep, JournalEntry, JournalKind, JournalSource, from_ns
 from thesis_engine.markets import MARKETS
 
-__all__ = ["DATA_ENDED", "CSV_COLUMNS", "Filters", "chain", "csv_text", "decode_cursor", "page", "select",
-           "timeline"]
+__all__ = ["DATA_ENDED", "CSV_COLUMNS", "Filters", "chain", "csv_text", "decode_cursor", "machine_records", "page",
+           "select", "timeline"]
 
 NY = ZoneInfo("America/New_York")
 #: The machine's reason for the replay's END close (``thesis_engine.machine.on_fill``, pinned by test).
@@ -454,3 +454,50 @@ def chain(paths: Paths, market: Optional[str], order_id: Optional[str], thesis_i
                                      f"{_r(trade.get('net_r'))}", detail=mt5))
         outcome = f"{trade['reason']} {_r(trade.get('net_r'))}"
     return Chain(market=market, thesis_id=thesis_id, order_id=order_id, steps=steps, outcome=outcome)
+
+
+# ── the machine's records as the chart draws them (Requirement 6.5) ─────────────────────────────────────────────────
+
+def machine_records(records: List[dict], market: str, start: Optional[datetime], end: Optional[datetime]):
+    """The market's theses, moves, levels, intents, fills and trades that touch [start, end], with their prices. The
+    replay's END close and the move it causes are left out: that trade is open."""
+    from console_api.schemas import (MachineFill, MachineIntent, MachineLevel, MachineMove, MachineRecords,
+                                     MachineThesis, MachineTrade)
+
+    def within(t: Optional[datetime]) -> bool:
+        return t is not None and (start is None or t >= start) and (end is None or t <= end)
+
+    ended = _ended(records)
+    out = {"theses": [], "transitions": [], "levels": [], "intents": [], "fills": [], "trades": []}
+    for rec in records:
+        kind = rec.get("record")
+        if kind == "thesis":
+            since, until = _when(rec.get("since")), _when(rec.get("until"))
+            if since and until and (end is None or since <= end) and (start is None or until >= start):
+                out["theses"].append(MachineThesis(id=rec["id"], side=rec["side"], draw=rec["draw"],
+                                                   protected=rec["protected"], since=since, until=until,
+                                                   source=rec.get("source", ""), note=rec.get("note", "")))
+        elif kind == "transition" and within(_when(rec.get("t"))):
+            if str(rec.get("reason", "")).startswith(DATA_ENDED):
+                continue
+            out["transitions"].append(MachineMove(at=_when(rec["t"]), frm=rec["frm"], to=rec["to"],
+                                                  reason=rec.get("reason", ""), thesis_id=rec.get("thesis_id"),
+                                                  level_id=rec.get("level_id"), order_id=rec.get("order_id")))
+        elif kind == "note" and rec.get("note") == "level" and within(_when(rec.get("t"))):
+            out["levels"].append(MachineLevel(id=rec["array_id"], tf=rec["tf"], kind=rec["kind"], side=rec["side"],
+                                              low=rec["low"], high=rec["high"], at=_when(rec["t"])))
+        elif kind == "intent" and rec.get("order_id") and within(_when(rec.get("at"))):
+            out["intents"].append(MachineIntent(order_id=rec["order_id"], thesis_id=rec["thesis_id"],
+                                                at=_when(rec["at"]), side=rec["side"], kind=rec["kind"],
+                                                entry=rec["entry"], stop=rec["stop"], target=rec["target"]))
+        elif kind == "fill" and within(_when(rec.get("t"))):
+            out["fills"].append(MachineFill(order_id=rec["order_id"], at=_when(rec["t"]), event=rec["event"],
+                                            price=rec.get("price")))
+        elif kind == "trade" and rec.get("reason") != "END" and rec.get("order_id") not in ended \
+                and within(_when(rec.get("closed_at"))):
+            out["trades"].append(MachineTrade(order_id=rec["order_id"], thesis_id=rec.get("thesis_id"),
+                                              direction=rec["direction"], fill=rec.get("fill"), stop=rec.get("stop"),
+                                              target=rec.get("target"), exit=rec.get("exit"), reason=rec["reason"],
+                                              net_r=rec.get("net_r"), filled_at=_when(rec.get("filled_at")),
+                                              closed_at=_when(rec["closed_at"])))
+    return MachineRecords(market=market, **out)

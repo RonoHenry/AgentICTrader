@@ -563,7 +563,7 @@
       - e2e: 35 passed.
   - **Validates: Requirements 3.4, 6.2-6.4, 20.5**
 
-- [ ] 486. Charts (Requirement 6)
+- [x] 486. Charts (Requirement 6)
   - **RED:**
     - The layers as pure functions: machine, thesis, calls, killzones, calendar and broker, each from its fixture to the expected markers, lines and boxes.
     - No layer receives the forming bar.
@@ -576,6 +576,51 @@
     - `charts/layers/*`.
     - `features/charts/*`.
   - **Check:** a Playwright timing that 10,000 candles with every layer render within 300 ms.
+  - **Done 2026-12-01.**
+    - **API, so each layer has its data:**
+      - `GET /api/live/markets/{m}/journal?from=&to=`: the machine's theses, moves, levels, intents, fills and trades with their prices, the replay's END left out (`journal.machine_records`).
+      - `GET /api/calls/history?market=`: each week's latest call, every market without `market`.
+      - `GET /api/calendar/events?from=&to=&market=`: the releases over a range.
+      - `/api/bars` takes `limit` up to 10,000.
+    - **`charts/layers/*`: pure functions on the chart's axis** (New York wall seconds, `charts/wall.ts`).
+      - A layer gets `closedBars` only, so an event in the forming bar isn't drawn (`snap`).
+      - Machine: moves with their reasons, intents, fills, exits, and the stop, entry and target of the deep link's trade, else the open one, else the last.
+      - Thesis: the draw and protected level over the window, and the window shaded.
+      - Your calls: dashed, in ink.
+      - Killzones: Noculus's (London 02-05, NY AM 07-10, NY PM 13:30-16, Asia 20-24), intraday only.
+      - Calendar: off until asked.
+      - Broker: the MT5 fills and closes.
+      - `combine` keeps the layers switched on.
+    - **`charts/ChartPane.tsx`** on Lightweight Charts 4.2.0, loaded in the browser only (`LazyChartPane`):
+      - the forming candle hollow and labelled "forming";
+      - markers and price lines on the series, and boxes and segments drawn by a series primitive;
+      - colours read from the style's tokens and redrawn on any style or theme change;
+      - `role="figure"`;
+      - the render time in `data-render-ms`.
+    - **`charts/see.ts`, "What it sees":** state, since, reason, thesis and level by the crosshair bar's close; otherwise now. For a chart of the past it is the chart's end, said so ("at the chart's end"), and it never shows "FLAT" beside a live state.
+    - **`charts/styles.ts`:** TradingView, Mono and Color, under the mock's `ait-chart-style` key. `charts/summary.ts`: the one-line text alternative.
+    - **`features/charts`:**
+      - the URL holds the timeframe, `at`, `order` and `limit`; a deep link reads bars up to half a chart past `at`;
+      - the toolbar: market, timeframe, style, the layers, the source and "market closed";
+      - Go to now, Markers as a table (the deep link's rows marked), and the summary.
+      - `Panel` gained `dimStale` because the 60% dimming failed contrast on a chart of recorded bars.
+    - **Found by eye and fixed:**
+      - "IN TRADE · no thesis: FLAT" on a chart of the past;
+      - markers dark on the dark theme until a style change;
+      - raw floats in the MT5 marks;
+      - 16-character ids on the lines.
+    - **Tests:**
+      - `test_console_api_chart.py` (8).
+      - `layers.test.ts` (13).
+      - `charts.test.tsx` (13, the chart replaced by a stand-in): the styles, the toolbar and URL, the layers on and off with the calendar asked only when on, the bars and the forming bar apart, the summary, what it sees now, at the crosshair and on a chart of the past, the deep link and Go to now, the markers table, NO_DATA, axe.
+      - `Panel.test.tsx` (+1).
+      - `e2e/charts.spec.ts` (5, on the demo root, whose script now also writes its bars as the `demo-walk` snapshot):
+        - the run's candles, marks and broker beside them, with axe;
+        - TradingView white on the dark theme, and Mono and Color following it, read from the canvas's own pixels;
+        - the crosshair;
+        - a Journal row opening the chart at its trade;
+        - 10,000 M1 candles with every layer drawn in 17-26 ms, against the 300 ms bar.
+      - Totals: Python 170 passed; `npm run verify` passed all 5 steps (`/charts` 152.9 KB, Lightweight Charts in its own lazy chunk); e2e 40 passed.
   - **Validates: Requirements 6.1-6.8, 18.4, 19.3**
 
 - [ ] 487. Map (Requirement 8)

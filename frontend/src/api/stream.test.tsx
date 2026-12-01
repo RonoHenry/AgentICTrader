@@ -123,7 +123,7 @@ describe('the stream client', () => {
     // the budget reads the runner's risk; the Compass reads which call the runner trades on
     expect(topicKeys('status')).toEqual([['status'], ['ledger'], ['account'], ['calls']])
     expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger'], ['timeline']])
-    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger'], ['timeline']])
+    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger'], ['timeline'], ['machine']])
     expect(topicKeys('ledger')).toEqual([['ledger'], ['timeline']])
     expect(topicKeys('control')).toEqual([['control'], ['timeline']])
   })

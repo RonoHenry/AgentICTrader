@@ -23,7 +23,7 @@ REFUSED: Dict[Union[int, str], Dict[str, Any]] = {422: {"description": "A market
 def get_bars(market: str = Path(description="any market a snapshot or the terminal holds: XAUUSD"),
              tf: str = Query("H1", description=f"one of {', '.join(TIMEFRAMES)}"),
              to: Optional[datetime] = Query(None, description="the time to read up to (default now): a replay's clock"),
-             limit: Optional[int] = Query(None, ge=1, le=2000), ctx: Ctx = Depends(context)) -> Envelope:
+             limit: Optional[int] = Query(None, ge=1, le=10_000), ctx: Ctx = Depends(context)) -> Envelope:
     market = market.upper()
     if not MARKET.match(market):
         raise HTTPException(422, f"market: letters and digits, like XAUUSD, not {market!r}")

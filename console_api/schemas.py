@@ -13,9 +13,9 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
-           "CalendarDay", "CalendarEvent", "CallRow", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "HitRate", "JournalEntry", "JournalPage", "JournalSource",
-           "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
+           "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
            "RunnerStatus", "SyncEvent", "Thesis", "Transition", "from_ns"]
@@ -532,3 +532,97 @@ class Bars(BaseModel):
     market_open: bool
     note: Optional[str] = None              # "market closed: ..." at the weekend
     last: datetime                          # the close of the last bar read, UTC
+
+
+# ── what the chart's layers read (Requirement 6.5) ──────────────────────────────────────────────────────────────────
+
+class MachineThesis(BaseModel):
+    id: str
+    side: str
+    draw: float
+    protected: float
+    since: datetime
+    until: datetime
+    source: str
+    note: str = ""
+
+
+class MachineMove(BaseModel):
+    at: datetime
+    frm: str
+    to: str
+    reason: str
+    thesis_id: Optional[str] = None
+    level_id: Optional[str] = None
+    order_id: Optional[str] = None
+
+
+class MachineLevel(BaseModel):
+    id: str
+    tf: str
+    kind: str
+    side: str
+    low: float
+    high: float
+    at: datetime                            # when the machine reached it
+
+
+class MachineIntent(BaseModel):
+    order_id: str
+    thesis_id: str
+    at: datetime
+    side: str
+    kind: str
+    entry: float
+    stop: float
+    target: float
+
+
+class MachineFill(BaseModel):
+    order_id: str
+    at: datetime
+    event: str                              # FILLED, CANCELLED, REJECTED, EXPIRED
+    price: Num = None
+
+
+class MachineTrade(BaseModel):
+    order_id: str
+    thesis_id: Optional[str] = None
+    direction: str
+    fill: Num = None
+    stop: Num = None
+    target: Num = None
+    exit: Num = None
+    reason: str
+    net_r: Num = None
+    filled_at: OptTime = None
+    closed_at: datetime
+
+
+class MachineRecords(BaseModel):
+    """A market's machine journal, as the chart draws it: the replay's END close left out (the trade is open)."""
+    market: str
+    theses: List[MachineThesis]
+    transitions: List[MachineMove]
+    levels: List[MachineLevel]
+    intents: List[MachineIntent]
+    fills: List[MachineFill]
+    trades: List[MachineTrade]
+
+
+class CallWeek(BaseModel):
+    """A market's call for one week, the latest version: what the chart draws over that week."""
+    market: str
+    week: str
+    side: CallSide
+    draw: Num = None
+    protected: Num = None
+    since: datetime
+    closes: datetime
+
+
+class CalendarEvents(BaseModel):
+    events: List[CalendarEvent]
+    first_date: str                         # the calendar's span, UTC dates
+    last_date: str
+    covered: bool                           # False when the range reaches past it

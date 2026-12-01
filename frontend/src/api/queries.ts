@@ -24,7 +24,15 @@ export const queryKeys = {
   calls: (week?: string) => ['calls', 'week', week ?? 'this'] as const,
   callsScorecard: ['calls', 'scorecard'] as const,
   callsOthers: (week?: string) => ['calls', 'others', week ?? 'this'] as const,
+  callsHistory: (market: string) => ['calls', 'history', market] as const,
+  // The charts: the bars aren't a watched file (the terminal or a snapshot); the machine's records are its journal.
+  bars: (query: BarsQuery) => ['bars', query] as const,
+  machine: (market: string) => ['machine', market] as const,
+  calendarEvents: (query: CalendarQuery) => ['calendar', 'events', query] as const,
 }
+
+export type BarsQuery = { market: string; tf: string; to?: string; limit?: number }
+export type CalendarQuery = { from: string; to: string; market: string }
 
 /** The Journal's filters as the API reads them (`GET /api/journal`). */
 export type JournalQuery = { market?: string; kind?: string; day?: string; q?: string; order?: string }
@@ -155,6 +163,48 @@ export function useSaveCall() {
     mutationFn: async ({ market, call }: { market: string; call: CallDraft }) =>
       unwrap(await api.PUT('/api/calls/{market}', { params: { path: { market } }, body: call })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['calls'] }),
+  })
+}
+
+/**
+ * A market's bars (Requirement 6.2-6.4): closed ones, the forming one apart. Read again every 15 s while the market is
+ * open and they come from the terminal; a snapshot doesn't change.
+ */
+export function useBars(query: BarsQuery) {
+  return useQuery({
+    queryKey: queryKeys.bars(query),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/bars/{market}', {
+      signal, params: { path: { market: query.market }, query: { tf: query.tf, to: query.to, limit: query.limit } },
+    })),
+    refetchInterval: (q) => {
+      const data = q.state.data?.data
+      return data && data.source === 'TERMINAL' && data.market_open && !query.to ? 15_000 : false
+    },
+  })
+}
+
+/** The machine's records on a market, with their prices: the Machine and Thesis layers, and "What it sees". */
+export function useMachine(market: string) {
+  return useQuery({
+    queryKey: queryKeys.machine(market),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/live/markets/{market}/journal', { signal, params: { path: { market } } })),
+  })
+}
+
+/** A market's calls week by week: the "Your calls" layer. */
+export function useCallsHistory(market: string) {
+  return useQuery({
+    queryKey: queryKeys.callsHistory(market),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/calls/history', { signal, params: { query: { market } } })),
+  })
+}
+
+/** The releases over the chart's days: the Calendar layer, read only while it is on. */
+export function useCalendarEvents(query: CalendarQuery | null) {
+  return useQuery({
+    queryKey: queryKeys.calendarEvents(query ?? { from: '', to: '', market: '' }),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/calendar/events', { signal, params: { query: query! } })),
+    enabled: query !== null,
   })
 }
 

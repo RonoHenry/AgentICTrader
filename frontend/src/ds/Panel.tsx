@@ -44,6 +44,8 @@ type PanelProps<T> = {
   answer?: Answer<T>
   /** How long a first answer may take before the panel says OFFLINE (Requirement 3.2). */
   offlineAfterMs?: number
+  /** STALE data is dimmed by default; a chart of recorded bars keeps full contrast and just says its age. */
+  dimStale?: boolean
   level?: 2 | 3
   className?: string
   children: ReactNode | ((data: T, envelope: Envelope<T>) => ReactNode)
@@ -54,7 +56,8 @@ function message(error: unknown): string | null {
   return error instanceof Error ? error.message : String(error)
 }
 
-export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, level = 2, className, children }: PanelProps<T>) {
+export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, dimStale = true, level = 2, className,
+  children }: PanelProps<T>) {
   const id = useId()
   const pending = answer?.status === 'pending'
   const [waited, setWaited] = useState(false)
@@ -107,7 +110,7 @@ export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, level 
     body = (
       <>
         <p className="mb-2 text-small text-warn">Stale: written {formatAge(envelope?.age_s)} ago.</p>
-        <div className="opacity-60">{content(envelope?.data)}</div>
+        <div className={dimStale ? 'opacity-60' : undefined}>{content(envelope?.data)}</div>
       </>
     )
   } else {
