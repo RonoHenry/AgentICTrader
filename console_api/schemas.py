@@ -12,7 +12,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
-__all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
+__all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CallRow", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
            "CallsWeek", "Chain", "ChainStep", "ControlAck", "HitRate", "JournalEntry", "JournalPage", "JournalSource",
            "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
@@ -510,3 +510,25 @@ class OthersWeek(BaseModel):
     week: str
     rows: List[OthersRow]
     sources: List[JournalSource]
+
+
+# ── the bars (Requirement 6.2-6.4) ──────────────────────────────────────────────────────────────────────────────────
+
+class Bar(BaseModel):
+    time: int                               # the bar's start in New York wall-clock seconds: the chart's axis (Noculus's)
+    open: float
+    high: float
+    low: float
+    close: float
+
+
+class Bars(BaseModel):
+    market: str
+    tf: str
+    source: Literal["TERMINAL", "SNAPSHOT"]
+    snapshot: Optional[str] = None          # the snapshot's name, when the bars come from one
+    bars: List[Bar]                         # closed bars only, oldest first
+    forming: Optional[Bar] = None           # the bar still running at the time asked: never a closed bar
+    market_open: bool
+    note: Optional[str] = None              # "market closed: ..." at the weekend
+    last: datetime                          # the close of the last bar read, UTC

@@ -76,12 +76,18 @@ class TerminalQuotes:
         self._cache: Dict[str, Tuple[float, Optional[Quote]]] = {}
         self._lock = threading.Lock()
 
-    def _tick(self, symbol: str) -> Optional[Quote]:
+    def _ensure(self) -> Any:
+        """The module, attached to the running terminal: loaded and initialised once, in the worker."""
         if self._mt5 is None:
             mt5 = self.load()
             if not mt5.initialize():
                 return None
             self._mt5 = mt5
+        return self._mt5
+
+    def _tick(self, symbol: str) -> Optional[Quote]:
+        if self._ensure() is None:
+            return None
         tick = self._mt5.symbol_info_tick(symbol)
         if tick is None:
             self._mt5.symbol_select(symbol, True)
@@ -109,3 +115,35 @@ class TerminalQuotes:
         with self._lock:
             self._cache[market] = (time.monotonic(), quote)
         return quote
+
+    # ── bars (frontend-suite task 485) ──────────────────────────────────────────────────────────────────────────
+
+    def _rates(self, symbol: str, frame: str, start: datetime, end: datetime) -> Any:
+        mt5 = self._ensure()
+        if mt5 is None or self.server_offset_h is None:            # a server clock that isn't a fixed offset: no bars
+            return None
+        shift = int(round(self.server_offset_h * 3600))
+        args = (symbol, getattr(mt5, f"TIMEFRAME_{frame}"), int(start.timestamp()) + shift, int(end.timestamp()) + shift)
+        raw = mt5.copy_rates_range(*args)
+        if raw is None or len(raw) == 0:
+            mt5.symbol_select(symbol, True)
+            raw = mt5.copy_rates_range(*args)
+        if raw is None or len(raw) == 0:
+            return None
+        import pandas as pd
+        rows = pd.DataFrame(raw)
+        return pd.DataFrame({"time": pd.to_datetime(rows["time"].astype("int64") - shift, unit="s", utc=True),
+                             **{c: rows[c].astype(float) for c in ("open", "high", "low", "close")}})
+
+    def rates(self, market: str, frame: str, start: datetime, end: datetime) -> Any:
+        """The terminal's ``frame`` bars (M1, M5, M15, H1) of ``market`` opening in [start, end), times in UTC; None
+        when no terminal runs, or it doesn't answer within the wait (the caller then reads the snapshot)."""
+        if not self.running():
+            return None
+        future = self._pool.submit(self._rates, self.symbols.get(market, market), frame, start, end)
+        try:
+            return future.result(timeout=self.timeout_s)
+        except FutureTimeout:
+            return None
+        except Exception:                                  # the terminal went away mid-call: the snapshot serves
+            return None

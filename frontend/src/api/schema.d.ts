@@ -259,6 +259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bars/{market}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Bars */
+        get: operations["get_bars_api_bars__market__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -301,6 +318,45 @@ export interface components {
             risk_per_trade?: number | null;
             /** Budget */
             budget?: number | null;
+        };
+        /** Bar */
+        Bar: {
+            /** Time */
+            time: number;
+            /** Open */
+            open: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Close */
+            close: number;
+        };
+        /** Bars */
+        Bars: {
+            /** Market */
+            market: string;
+            /** Tf */
+            tf: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "TERMINAL" | "SNAPSHOT";
+            /** Snapshot */
+            snapshot?: string | null;
+            /** Bars */
+            bars: components["schemas"]["Bar"][];
+            forming?: components["schemas"]["Bar"] | null;
+            /** Market Open */
+            market_open: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Last
+             * Format: date-time
+             */
+            last: string;
         };
         /**
          * BridgeDecision
@@ -728,6 +784,23 @@ export interface components {
             /** Age S */
             age_s?: number | null;
             data?: components["schemas"]["Account"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[Bars] */
+        Envelope_Bars_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Bars"] | null;
             /** Error */
             error?: string | null;
         };
@@ -1822,6 +1895,42 @@ export interface operations {
                 };
             };
             /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_bars_api_bars__market__get: {
+        parameters: {
+            query?: {
+                /** @description one of M1, M5, M15, H1, H4, D1, W1, MN */
+                tf?: string;
+                /** @description the time to read up to (default now): a replay's clock */
+                to?: string | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description any market a snapshot or the terminal holds: XAUUSD */
+                market: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Bars_"];
+                };
+            };
+            /** @description A market or timeframe the chart doesn't have. */
             422: {
                 headers: {
                     [name: string]: unknown;

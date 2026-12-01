@@ -527,7 +527,7 @@
     - **Seen by eye** in dark at 1440.
   - **Validates: Requirements 7.1-7.7, 2.3, 2.5**
 
-- [ ] 485. The API's bars (Requirement 6.2-6.4)
+- [x] 485. The API's bars (Requirement 6.2-6.4)
   - **RED** (`test_console_api_bars.py`):
     - Closed bars with the forming bar apart.
     - D1 as trading dates (the 17:00 NY close), as Noculus.
@@ -535,6 +535,32 @@
     - Market closed at the weekend.
     - No `MetaTrader5` import at start.
   - **GREEN:** `routes/bars.py` over the Noculus loaders.
+  - **Done 2026-12-01.**
+    - **`GET /api/bars/{market}?tf=&to=&limit=`** (`console_api/bars.py`):
+      - Frames: M1, M5, M15, H1, H4, D1, W1, MN.
+      - Closed bars, oldest first, with the bar still running at `to` apart as `forming`. A base bar counts only once it has closed by `to`, except the terminal's own forming bar when `to` is now.
+      - Times are New York wall seconds (the chart's axis), aggregated by Noculus's own `algo_research/replay/timeframes.py`.
+      - D1 is the trading date closing at 17:00 NY, W1 opens Sunday 17:00, and MN covers the month's trading dates. A test checks D1 against Noculus's `aggregate`.
+      - Limits default to 700 bars, and 400 D1, 160 W1, 60 MN.
+    - **Loading:** `console_api/borrowed.py` loads a project file under a private name. It is used now for Noculus's `timeframes.py` and for `agent/context_calls.py`. A module is handed out only once fully loaded.
+    - **Sources:**
+      - The terminal (`TerminalQuotes.rates`): the same never-launched, single-worker reader as the price, with a 3 s wait. It reads M1, M5 and M15 as themselves and H1 for H1 and above, in the profile's server time.
+      - Otherwise the snapshots: the freshest first, the older ones for the history before it. "Now" reads to their end, giving STALE while the market is open.
+      - `source` and `snapshot` name what served.
+    - **At the weekend** the market is closed ("market closed: Friday 17:00 to Sunday 17:00 NY"), with an OK state, not STALE.
+    - **On this machine** (snapshots to 2026-11-20): XAUUSD D1 shows 400 bars from two snapshots, W1 160 from three, MN 60 from four, and M1, M5, M15 and H4 700 each, in 0.1-1 s once read.
+    - **Tests:**
+      - `test_console_api_bars.py` (19):
+        - forming apart, and nothing after `to`;
+        - D1 equal to Noculus's, each frame's first bar where Noculus puts it, the limits;
+        - the terminal or the snapshot, named, H4 read as H1;
+        - the freshest snapshot, the stitched history, the last bars without a terminal, an explicit `to` read as asked, NO_DATA;
+        - the weekend closed, an open market on old bars STALE;
+        - the terminal's symbol and server clock, a slow terminal;
+        - no MetaTrader5 or `algo_research` imported.
+      - The Console API suites: 159 passed.
+      - `npm run verify`: all 5 steps passed.
+      - e2e: 35 passed.
   - **Validates: Requirements 3.4, 6.2-6.4, 20.5**
 
 - [ ] 486. Charts (Requirement 6)

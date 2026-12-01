@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from fastapi import Request
 
@@ -20,8 +20,10 @@ class Ctx:
     settings: Settings
     clock: Callable[[], datetime]
     quotes: Callable[[str], Optional[Quote]] = lambda market: None      # the price now (console_api.terminal)
+    #: The terminal's bars, (market, frame, start, end) -> DataFrame or None; None: read the snapshots only.
+    terminal_bars: Optional[Callable[..., Any]] = None
 
 
 def context(request: Request) -> Ctx:
     state = request.app.state
-    return Ctx(state.paths, state.settings, state.clock, state.quotes)
+    return Ctx(state.paths, state.settings, state.clock, state.quotes, state.terminal_bars)
