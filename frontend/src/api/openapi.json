@@ -812,6 +812,92 @@
         }
       }
     },
+    "/api/bars/{market}": {
+      "get": {
+        "tags": [
+          "bars"
+        ],
+        "summary": "Get Bars",
+        "operationId": "get_bars_api_bars__market__get",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "any market a snapshot or the terminal holds: XAUUSD",
+              "title": "Market"
+            },
+            "description": "any market a snapshot or the terminal holds: XAUUSD"
+          },
+          {
+            "name": "tf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "one of M1, M5, M15, H1, H4, D1, W1, MN",
+              "default": "H1",
+              "title": "Tf"
+            },
+            "description": "one of M1, M5, M15, H1, H4, D1, W1, MN"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the time to read up to (default now): a replay's clock",
+              "title": "To"
+            },
+            "description": "the time to read up to (default now): a replay's clock"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Bars_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A market or timeframe the chart doesn't have."
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -892,6 +978,117 @@
         ],
         "title": "Account",
         "description": "The demo account as the runner last synced it (``data/live/te_mt5_account.json``)."
+      },
+      "Bar": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "open": {
+            "type": "number",
+            "title": "Open"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "open",
+          "high",
+          "low",
+          "close"
+        ],
+        "title": "Bar"
+      },
+      "Bars": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "tf": {
+            "type": "string",
+            "title": "Tf"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "TERMINAL",
+              "SNAPSHOT"
+            ],
+            "title": "Source"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot"
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/Bar"
+            },
+            "type": "array",
+            "title": "Bars"
+          },
+          "forming": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "market_open": {
+            "type": "boolean",
+            "title": "Market Open"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "last": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "tf",
+          "source",
+          "bars",
+          "market_open",
+          "last"
+        ],
+        "title": "Bars"
       },
       "BridgeDecision": {
         "properties": {
@@ -2304,6 +2501,74 @@
           "source"
         ],
         "title": "Envelope[Account]"
+      },
+      "Envelope_Bars_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bars"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[Bars]"
       },
       "Envelope_BrokerBook_": {
         "properties": {

@@ -109,7 +109,7 @@ class Envelope(BaseModel, Generic[T]):
 | `GET /api/journal?from=&to=&day=&market=&kind=&q=&order=&cursor=&limit=` | the merged timeline, newest first, in pages, with each source's state | all of the above, plus the audit log and the runner's last acknowledgement |
 | `GET /api/journal/chain?market=&order=&thesis=&at=` | an entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone | the market's journal, the bridge, the ledger |
 | `GET /api/journal.csv?` (the timeline's filters) | the filtered timeline as CSV, a download | as `/api/journal` |
-| `GET /api/bars/{m}?tf=&from=&to=` | closed bars, the forming bar apart, the source (TERMINAL or SNAPSHOT) | the Noculus loaders, the terminal when it answers |
+| `GET /api/bars/{m}?tf=&to=&limit=` | closed bars (New York wall seconds), the forming bar apart, the source (TERMINAL or SNAPSHOT, with the snapshots used), whether the market is open | Noculus's `timeframes.py` (borrowed by its file), the terminal when it answers, else the snapshots |
 | `GET /api/calendar?from=&to=` | events with impact and blackout | `mt5-calendar.parquet` |
 | `GET /api/dis/{m}?at=&from=&to=` | rows, transitions, detail | `algomind_dis.view.ChartView` |
 | `GET /api/research/runs` | the run list | each run's `manifest.json`, `summary.json` |
@@ -125,7 +125,11 @@ class Envelope(BaseModel, Generic[T]):
   - waits 3 seconds at most and caches for 5 seconds.
 
   `--no-terminal` turns it off, and the e2e API always runs with it. Without a price, a call is checked by its own rules only, and the answer says so.
-- **The terminal.** It is reached only by the bars route, lazily, with a 3-second timeout. When it doesn't answer, the snapshot serves, and the answer says `source: SNAPSHOT`. `MetaTrader5` is never imported at start (Requirement 20.5).
+- **The terminal's bars** (task 485) come through the same reader and worker thread. The frames are M1, M5 and M15 as themselves, and H1 for H1 and above: 17:00 New York is on the hour. Times are converted from the profile's server clock.
+- **Without the terminal, the snapshots serve.**
+  - The freshest snapshot is read first, then older ones for the history before it. On this machine the newest export starts in February 2026, so 400 D1 bars reach back into the 2024-26 export.
+  - When the time asked is "now", the window ends where the snapshots end, so the chart shows their last bars.
+  - The answer is then STALE while the market is open, and it says it is from a snapshot. When it doesn't answer, the snapshot serves, and the answer says `source: SNAPSHOT`. `MetaTrader5` is never imported at start (Requirement 20.5).
 
 ### The stream (FE-D3)
 
