@@ -30,6 +30,7 @@ from console_api.schemas import (
     CallRow,
     CallSave,
     CallSaved,
+    CallWeek,
     CallScore,
     CallsScorecard,
     CallsWeek,
@@ -45,7 +46,8 @@ from console_api.schemas import (
 )
 from thesis_engine.markets import MARKETS
 
-__all__ = ["BREAK_EVEN", "COIN", "Refused", "others", "parse_week", "save", "scorecard", "week_view", "wilson"]
+__all__ = ["BREAK_EVEN", "COIN", "Refused", "history", "others", "parse_week", "save", "scorecard", "week_view",
+           "wilson"]
 
 #: The hit rate one weekly side needs to clear the costs (``algo_research.replay.context.BREAK_EVEN``, pinned by
 #: test): H-N's trades with the week's own side, stops of ten spreads or more, 60% at 3R and 57% at 5R.
@@ -329,3 +331,14 @@ def others(ctx: Ctx, week: Optional[str]) -> Tuple[OthersWeek, List[str]]:
         sources.append(JournalSource(source=rel, state="OK", entries=count))
     rows = [OthersRow(market=market, sides=sides[market]) for market in MARKETS]
     return OthersWeek(week=monday.isoformat(), rows=rows, sources=sources), missing
+
+
+def history(ctx: Ctx, market: Optional[str]) -> List[CallWeek]:
+    """The call for each week with one (``market``'s, or every market's), the latest version, oldest week first; NONE
+    leaves nothing to draw."""
+    m = book_module()
+    wanted = market.strip().upper() if market else None
+    calls = [c for c in _book(ctx).calls() if (wanted is None or c.instrument == wanted) and c.side != "NONE"]
+    return [CallWeek(market=c.instrument, week=c.week, side=c.side, draw=c.draw, protected=c.protected,
+                     since=_utc(c.since), closes=m.week_close(date.fromisoformat(c.week)))
+            for c in sorted(calls, key=lambda c: (c.week, c.instrument))]

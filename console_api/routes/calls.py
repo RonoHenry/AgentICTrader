@@ -2,16 +2,16 @@
 logic is ``console_api.calls``. Every save, kept or refused, goes to the audit log (Requirement 10.8)."""
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from console_api.audit import append
-from console_api.calls import Refused, others, save, scorecard, week_view
+from console_api.calls import Refused, history, others, save, scorecard, week_view
 from console_api.deps import Ctx, context
 from console_api.envelope import Envelope, _mtime
-from console_api.schemas import CallSave, CallSaved, CallsScorecard, CallsWeek, OthersWeek
+from console_api.schemas import CallSave, CallSaved, CallsScorecard, CallsWeek, CallWeek, OthersWeek
 
 __all__ = ["router"]
 
@@ -71,3 +71,11 @@ def get_others(week: Optional[str] = WEEK, ctx: Ctx = Depends(context)) -> Envel
     if len(missing) == len(view.sources):
         return Envelope(state="NO_DATA", source=source, error="no other sides yet: " + "; ".join(missing))
     return Envelope(state="OK", source=source, data=view, as_of=ctx.clock(), age_s=0.0)
+
+
+@router.get("/api/calls/history", response_model=Envelope[List[CallWeek]], responses=REFUSED)
+def get_history(market: Optional[str] = Query(None, description="the market: XAUUSD (default: every market)"),
+                ctx: Ctx = Depends(context)) -> Envelope:
+    """The calls week by week, the latest version of each: the chart's "Your calls" layer (Requirement 6.5)."""
+    return Envelope(state="OK", source=ctx.paths.rel(ctx.paths.calls), data=history(ctx, market),
+                    **_age(ctx, ctx.paths.calls))

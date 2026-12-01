@@ -3,8 +3,9 @@
  * screen shows it. Fixtures exist only in tests (frontend-suite Requirement 2.2): the numbers are made up.
  */
 import type {
-  AccountEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CallRow, CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope,
-  ControlEnvelope, JournalEntry, JournalEnvelope, LedgerEnvelope, LimitsEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
+  AccountEnvelope, BarsEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CalendarEventsEnvelope, CallHistoryEnvelope, CallRow,
+  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, JournalEntry, JournalEnvelope, LedgerEnvelope,
+  LimitsEnvelope, MachineEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
 
 export const okStatus: StatusEnvelope = {
@@ -291,4 +292,60 @@ export const okOthers: OthersEnvelope = {
     sources: [{ source: 'data/research/theses/dis_theses.json', state: 'OK', error: null, entries: 2 },
               { source: 'data/research/theses/llm_weekly.json', state: 'OK', error: null, entries: 2 }],
   },
+}
+
+/** New York wall seconds, as the bars' axis reads them. */
+export const WALL = (ny: string) => Date.UTC(+ny.slice(0, 4), +ny.slice(5, 7) - 1, +ny.slice(8, 10), +ny.slice(11, 13),
+                                             +ny.slice(14, 16)) / 1000
+
+/** XAUUSD H1 from Tue 1 Dec 2026 03:00 to 09:00 New York, the 10:00 bar forming; from a snapshot. */
+export const okBars: BarsEnvelope = {
+  state: 'OK', as_of: '2026-12-01T15:00:00Z', source: 'data/research/snapshots/mt5-m1-2026-11b/XAUUSD_M1.parquet', age_s: 30,
+  error: null,
+  data: {
+    market: 'XAUUSD', tf: 'H1', source: 'SNAPSHOT', snapshot: 'mt5-m1-2026-11b', market_open: true, note: null,
+    last: '2026-12-01T15:00:00Z',
+    bars: Array.from({ length: 7 }, (_, i) => ({ time: WALL('2026-12-01 03:00') + i * 3600, open: 2680 + i, high: 2683 + i,
+                                                 low: 2678 + i, close: 2681 + i })),
+    forming: { time: WALL('2026-12-01 10:00'), open: 2687, high: 2690, low: 2686, close: 2689 },
+  },
+}
+
+export const okMachine: MachineEnvelope = {
+  state: 'OK', as_of: '2026-12-01T15:00:00Z', source: 'data/research/thesis_engine/live/XAUUSD.jsonl', age_s: 10, error: null,
+  data: {
+    market: 'XAUUSD',
+    theses: [{ id: 'th1', side: 'BULLISH', draw: 2712.4, protected: 2655, since: '2026-11-29T22:00:00Z',
+               until: '2026-12-04T22:00:00Z', source: 'CALL', note: '' }],
+    transitions: [
+      { at: '2026-11-29T22:00:00Z', frm: 'FLAT', to: 'THESIS', reason: 'your call: bullish, draw 2712.4', thesis_id: 'th1',
+        level_id: null, order_id: null },
+      { at: '2026-12-01T09:10:00Z', frm: 'THESIS', to: 'AT_LEVEL', reason: 'price reached the H1 FVG', thesis_id: 'th1',
+        level_id: 'lv1', order_id: null },
+      { at: '2026-12-01T11:25:00Z', frm: 'AT_LEVEL', to: 'ARMED', reason: 'M5 swept the Asia low: waiting for the M1 CISD',
+        thesis_id: 'th1', level_id: 'lv1', order_id: null },
+      { at: '2026-12-01T12:34:00Z', frm: 'ARMED', to: 'IN_TRADE', reason: 'M1 CISD: a market order', thesis_id: 'th1',
+        level_id: 'lv1', order_id: 'o1' },
+      { at: '2026-12-01T15:20:00Z', frm: 'IN_TRADE', to: 'SPENT', reason: 'in the forming hour', thesis_id: 'th1',
+        level_id: 'lv1', order_id: null },
+    ],
+    levels: [{ id: 'lv1', tf: 'H1', kind: 'FVG', side: 'BULLISH', low: 2684, high: 2688.5, at: '2026-12-01T09:10:00Z' }],
+    intents: [{ order_id: 'o1', thesis_id: 'th1', at: '2026-12-01T12:34:00Z', side: 'BULLISH', kind: 'MARKET', entry: 2690,
+                stop: 2680, target: 2712 }],
+    fills: [{ order_id: 'o1', at: '2026-12-01T12:35:00Z', event: 'FILLED', price: 2690.1 }],
+    trades: [],
+  },
+}
+
+export const okCallsHistory: CallHistoryEnvelope = {
+  state: 'OK', as_of: '2026-11-29T10:00:00Z', source: 'data/journal/context/calls.json', age_s: 100, error: null,
+  data: [{ market: 'XAUUSD', week: '2026-11-30', side: 'BULLISH', draw: 2712.4, protected: 2655, since: '2026-11-29T22:00:00Z',
+           closes: '2026-12-04T22:00:00Z' }],
+}
+
+export const okCalendarEvents: CalendarEventsEnvelope = {
+  state: 'OK', as_of: '2026-11-20T10:00:00Z', source: 'data/research/calendar/mt5-calendar.parquet', age_s: 100, error: null,
+  data: { first_date: '2024-09-02', last_date: '2026-12-31', covered: true,
+          events: [{ at: '2026-12-01T13:30:00Z', currency: 'USD', country: 'US', event: 'CPI m/m', importance: 'HIGH',
+                     actual: null, forecast: 0.3, previous: 0.2, markets: ['XAUUSD'] }] },
 }

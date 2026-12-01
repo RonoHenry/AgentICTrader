@@ -38,7 +38,7 @@ const FEEDS: Record<string, string[][]> = {
   // the ledger's divergence reads the journals; the budget reads the runner's risk; the Compass, the runner's call
   status: [['ledger'], ['account'], ['calls']],
   bridge: [['ledger'], ['timeline']],
-  journal: [['ledger'], ['timeline']],
+  journal: [['ledger'], ['timeline'], ['machine']],              // the chart's Machine and Thesis layers
   ledger: [['timeline']],
   control: [['timeline']],
   calls: [['timeline']],

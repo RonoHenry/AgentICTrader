@@ -65,6 +65,7 @@ def test_the_run_writes_what_the_runner_and_its_broker_side_write(built):
         assert f.exists(), f
     status = json.loads(paths.status.read_text(encoding="utf-8"))
     assert status["broker"] == "mt5" and status["source"] == "ORACLE" and status["validated"] is False
+    assert (paths.snapshots / "demo-walk" / f"{summary['market']}_M1.parquet").exists()      # the chart's candles
     assert status["every"] == summary["every_s"] and status["at"].startswith(summary["end"].isoformat()[:16])
 
 

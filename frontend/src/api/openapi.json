@@ -47,6 +47,76 @@
         }
       }
     },
+    "/api/live/markets/{market}/journal": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Get Machine",
+        "description": "The market's machine journal as the chart draws it (frontend-suite Requirement 6.5): its theses, moves, levels,\nintents, fills and trades with their prices, those touching [from, to].",
+        "operationId": "get_machine_api_live_markets__market__journal_get",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Market"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MachineRecords_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A market name this API can't read."
+          }
+        }
+      }
+    },
     "/api/hands/bridge": {
       "get": {
         "tags": [
@@ -180,6 +250,92 @@
           },
           "409": {
             "description": "A PAUSE or RESUME while another request is pending."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Get Events",
+        "description": "The releases over a range of New York days, as the chart's Calendar layer marks them (Requirement 6.5).",
+        "operationId": "get_events_api_calendar_events_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only the releases in its currencies",
+              "title": "Market"
+            },
+            "description": "only the releases in its currencies"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CalendarEvents_"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -812,6 +968,51 @@
         }
       }
     },
+    "/api/calls/history": {
+      "get": {
+        "tags": [
+          "calls"
+        ],
+        "summary": "Get History",
+        "description": "The calls week by week, the latest version of each: the chart's \"Your calls\" layer (Requirement 6.5).",
+        "operationId": "get_history_api_calls_history_get",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the market: XAUUSD (default: every market)",
+              "title": "Market"
+            },
+            "description": "the market: XAUUSD (default: every market)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_List_CallWeek__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why."
+          }
+        }
+      }
+    },
     "/api/bars/{market}": {
       "get": {
         "tags": [
@@ -870,7 +1071,7 @@
               "anyOf": [
                 {
                   "type": "integer",
-                  "maximum": 2000,
+                  "maximum": 10000,
                   "minimum": 1
                 },
                 {
@@ -1583,6 +1784,37 @@
         ],
         "title": "CalendarEvent"
       },
+      "CalendarEvents": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "first_date": {
+            "type": "string",
+            "title": "First Date"
+          },
+          "last_date": {
+            "type": "string",
+            "title": "Last Date"
+          },
+          "covered": {
+            "type": "boolean",
+            "title": "Covered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "first_date",
+          "last_date",
+          "covered"
+        ],
+        "title": "CalendarEvents"
+      },
       "CallRow": {
         "properties": {
           "market": {
@@ -1890,6 +2122,69 @@
           "scored"
         ],
         "title": "CallScore"
+      },
+      "CallWeek": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "BULLISH",
+              "BEARISH",
+              "NONE"
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "closes": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "week",
+          "side",
+          "since",
+          "closes"
+        ],
+        "title": "CallWeek",
+        "description": "A market's call for one week, the latest version: what the chart draws over that week."
       },
       "CallsScorecard": {
         "properties": {
@@ -2706,6 +3001,74 @@
         ],
         "title": "Envelope[CalendarDay]"
       },
+      "Envelope_CalendarEvents_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalendarEvents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[CalendarEvents]"
+      },
       "Envelope_CallSaved_": {
         "properties": {
           "state": {
@@ -3322,6 +3685,146 @@
         ],
         "title": "Envelope[List[BridgeDecision]]"
       },
+      "Envelope_List_CallWeek__": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CallWeek"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[List[CallWeek]]"
+      },
+      "Envelope_MachineRecords_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MachineRecords"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[MachineRecords]"
+      },
       "Envelope_Meta_": {
         "properties": {
           "state": {
@@ -3805,6 +4308,415 @@
         ],
         "title": "Limits",
         "description": "The risk gate's limits, from its own code (``services.risk_engine.main``)."
+      },
+      "MachineFill": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "at",
+          "event"
+        ],
+        "title": "MachineFill"
+      },
+      "MachineIntent": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "thesis_id": {
+            "type": "string",
+            "title": "Thesis Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "stop": {
+            "type": "number",
+            "title": "Stop"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "thesis_id",
+          "at",
+          "side",
+          "kind",
+          "entry",
+          "stop",
+          "target"
+        ],
+        "title": "MachineIntent"
+      },
+      "MachineLevel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tf": {
+            "type": "string",
+            "title": "Tf"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tf",
+          "kind",
+          "side",
+          "low",
+          "high",
+          "at"
+        ],
+        "title": "MachineLevel"
+      },
+      "MachineMove": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "frm": {
+            "type": "string",
+            "title": "Frm"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "thesis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
+          },
+          "level_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Id"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "frm",
+          "to",
+          "reason"
+        ],
+        "title": "MachineMove"
+      },
+      "MachineRecords": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "theses": {
+            "items": {
+              "$ref": "#/components/schemas/MachineThesis"
+            },
+            "type": "array",
+            "title": "Theses"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/MachineMove"
+            },
+            "type": "array",
+            "title": "Transitions"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/MachineLevel"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "intents": {
+            "items": {
+              "$ref": "#/components/schemas/MachineIntent"
+            },
+            "type": "array",
+            "title": "Intents"
+          },
+          "fills": {
+            "items": {
+              "$ref": "#/components/schemas/MachineFill"
+            },
+            "type": "array",
+            "title": "Fills"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/MachineTrade"
+            },
+            "type": "array",
+            "title": "Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "theses",
+          "transitions",
+          "levels",
+          "intents",
+          "fills",
+          "trades"
+        ],
+        "title": "MachineRecords",
+        "description": "A market's machine journal, as the chart draws it: the replay's END close left out (the trade is open)."
+      },
+      "MachineThesis": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "draw": {
+            "type": "number",
+            "title": "Draw"
+          },
+          "protected": {
+            "type": "number",
+            "title": "Protected"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Until"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "side",
+          "draw",
+          "protected",
+          "since",
+          "until",
+          "source"
+        ],
+        "title": "MachineThesis"
+      },
+      "MachineTrade": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "thesis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "exit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "net_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net R"
+          },
+          "filled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filled At"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "direction",
+          "reason",
+          "closed_at"
+        ],
+        "title": "MachineTrade"
       },
       "MarketStatus": {
         "properties": {

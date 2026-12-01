@@ -37,6 +37,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/live/markets/{market}/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Machine
+         * @description The market's machine journal as the chart draws it (frontend-suite Requirement 6.5): its theses, moves, levels,
+         *     intents, fills and trades with their prices, those touching [from, to].
+         */
+        get: operations["get_machine_api_live_markets__market__journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hands/bridge": {
         parameters: {
             query?: never;
@@ -117,6 +138,26 @@ export interface paths {
         put?: never;
         /** Post Control */
         post: operations["post_control_api_control_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Events
+         * @description The releases over a range of New York days, as the chart's Calendar layer marks them (Requirement 6.5).
+         */
+        get: operations["get_events_api_calendar_events_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -251,6 +292,26 @@ export interface paths {
         };
         /** Get Others */
         get: operations["get_others_api_calls_others_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calls/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description The calls week by week, the latest version of each: the chart's "Your calls" layer (Requirement 6.5).
+         */
+        get: operations["get_history_api_calls_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -496,6 +557,17 @@ export interface components {
             /** Markets */
             markets: string[];
         };
+        /** CalendarEvents */
+        CalendarEvents: {
+            /** Events */
+            events: components["schemas"]["CalendarEvent"][];
+            /** First Date */
+            first_date: string;
+            /** Last Date */
+            last_date: string;
+            /** Covered */
+            covered: boolean;
+        };
         /** CallRow */
         CallRow: {
             /** Market */
@@ -580,6 +652,35 @@ export interface components {
             week_close?: number | null;
             /** Note */
             note?: string | null;
+        };
+        /**
+         * CallWeek
+         * @description A market's call for one week, the latest version: what the chart draws over that week.
+         */
+        CallWeek: {
+            /** Market */
+            market: string;
+            /** Week */
+            week: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "BULLISH" | "BEARISH" | "NONE";
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Closes
+             * Format: date-time
+             */
+            closes: string;
         };
         /** CallsScorecard */
         CallsScorecard: {
@@ -838,6 +939,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[CalendarEvents] */
+        Envelope_CalendarEvents_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["CalendarEvents"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[CallSaved] */
         Envelope_CallSaved_: {
             /**
@@ -992,6 +1110,41 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[List[CallWeek]] */
+        Envelope_List_CallWeek__: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            /** Data */
+            data?: components["schemas"]["CallWeek"][] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[MachineRecords] */
+        Envelope_MachineRecords_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["MachineRecords"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[Meta] */
         Envelope_Meta_: {
             /**
@@ -1134,6 +1287,158 @@ export interface components {
             one_per_market: boolean;
             /** Risk Per Trade */
             risk_per_trade?: number | null;
+        };
+        /** MachineFill */
+        MachineFill: {
+            /** Order Id */
+            order_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Event */
+            event: string;
+            /** Price */
+            price?: number | null;
+        };
+        /** MachineIntent */
+        MachineIntent: {
+            /** Order Id */
+            order_id: string;
+            /** Thesis Id */
+            thesis_id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Side */
+            side: string;
+            /** Kind */
+            kind: string;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+        };
+        /** MachineLevel */
+        MachineLevel: {
+            /** Id */
+            id: string;
+            /** Tf */
+            tf: string;
+            /** Kind */
+            kind: string;
+            /** Side */
+            side: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** MachineMove */
+        MachineMove: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Frm */
+            frm: string;
+            /** To */
+            to: string;
+            /** Reason */
+            reason: string;
+            /** Thesis Id */
+            thesis_id?: string | null;
+            /** Level Id */
+            level_id?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /**
+         * MachineRecords
+         * @description A market's machine journal, as the chart draws it: the replay's END close left out (the trade is open).
+         */
+        MachineRecords: {
+            /** Market */
+            market: string;
+            /** Theses */
+            theses: components["schemas"]["MachineThesis"][];
+            /** Transitions */
+            transitions: components["schemas"]["MachineMove"][];
+            /** Levels */
+            levels: components["schemas"]["MachineLevel"][];
+            /** Intents */
+            intents: components["schemas"]["MachineIntent"][];
+            /** Fills */
+            fills: components["schemas"]["MachineFill"][];
+            /** Trades */
+            trades: components["schemas"]["MachineTrade"][];
+        };
+        /** MachineThesis */
+        MachineThesis: {
+            /** Id */
+            id: string;
+            /** Side */
+            side: string;
+            /** Draw */
+            draw: number;
+            /** Protected */
+            protected: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+            /** Source */
+            source: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** MachineTrade */
+        MachineTrade: {
+            /** Order Id */
+            order_id: string;
+            /** Thesis Id */
+            thesis_id?: string | null;
+            /** Direction */
+            direction: string;
+            /** Fill */
+            fill?: number | null;
+            /** Stop */
+            stop?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Exit */
+            exit?: number | null;
+            /** Reason */
+            reason: string;
+            /** Net R */
+            net_r?: number | null;
+            /** Filled At */
+            filled_at?: string | null;
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
         };
         /** MarketStatus */
         MarketStatus: {
@@ -1507,6 +1812,38 @@ export interface operations {
             };
         };
     };
+    get_machine_api_live_markets__market__journal_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path: {
+                market: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_MachineRecords_"];
+                };
+            };
+            /** @description A market name this API can't read. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_bridge_api_hands_bridge_get: {
         parameters: {
             query?: never;
@@ -1635,6 +1972,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_events_api_calendar_events_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                /** @description only the releases in its currencies */
+                market?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CalendarEvents_"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -1892,6 +2263,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_OthersWeek_"];
+                };
+            };
+            /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_history_api_calls_history_get: {
+        parameters: {
+            query?: {
+                /** @description the market: XAUUSD (default: every market) */
+                market?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_List_CallWeek__"];
                 };
             };
             /** @description A call a rule refuses: `{refused: INVALID_CALL, detail}` says which, and why. */

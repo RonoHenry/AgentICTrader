@@ -11,7 +11,8 @@
 - it cycles every 4 hours from 24 Jan 2022 to 12:00 UTC on the 26th.
 
 The files are the runner's own (its status and journals) and its MT5 side's (`te_bridge.json`, the `MT5Ledger`,
-`LiveAccount`'s state), written by the project's writers.
+`LiveAccount`'s state), written by the project's writers, and the recorded bars as a snapshot (`demo-walk`) for the
+chart.
 
 The fake MT5:
 - fills a market order at the last closed minute's close (plus the spread for a buy);
@@ -228,6 +229,10 @@ def build(root: Path, start: datetime = START, end: datetime = END, every: timed
     while clock[0] <= end:
         runner.cycle(clock[0])
         clock[0] += every
+    # The recorded bars themselves, as a snapshot: the chart draws the run's candles under its marks (task 486).
+    shot = Path(root) / "data" / "research" / "snapshots" / "demo-walk" / f"{MARKET}_M1.parquet"
+    shot.parent.mkdir(parents=True, exist_ok=True)
+    walk[["time", "open", "high", "low", "close", "spread"]].to_parquet(shot, index=False)
     sent = [o for o, d in bridge.decided.items() if d["event"] == "SENT"]
     open_ = broker.ledger.active()
     return {"market": MARKET, "end": end, "every_s": int(every.total_seconds()), "sent": len(sent),

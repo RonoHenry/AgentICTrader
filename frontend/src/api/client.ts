@@ -51,6 +51,15 @@ export type CallScore = Schemas['CallScore']
 export type OthersEnvelope = Schemas['Envelope_OthersWeek_']
 export type OthersWeek = Schemas['OthersWeek']
 export type OtherSide = Schemas['OtherSide']
+export type BarsEnvelope = Schemas['Envelope_Bars_']
+export type Bars = Schemas['Bars']
+export type MachineEnvelope = Schemas['Envelope_MachineRecords_']
+export type MachineRecords = Schemas['MachineRecords']
+export type MachineThesis = Schemas['MachineThesis']
+export type CallWeek = Schemas['CallWeek']
+export type CallHistoryEnvelope = Schemas['Envelope_List_CallWeek__']
+export type CalendarEvent = Schemas['CalendarEvent']
+export type CalendarEventsEnvelope = Schemas['Envelope_CalendarEvents_']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

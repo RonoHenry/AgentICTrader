@@ -95,7 +95,7 @@ class Envelope(BaseModel, Generic[T]):
 |---|---|---|
 | `GET /api/meta` | version, data root, markets, runner config (every, broker, source), Noculus URL | `thesis_engine.live.MARKETS`, `status.json` |
 | `GET /api/live/status` | per market: state, why, theses, last transition, paper trades, broker events, broker trade | `status.json` |
-| `GET /api/live/markets/{m}/journal?since=` | the machine's records after a cursor | `<market>.jsonl` (thesis_engine journal records) |
+| `GET /api/live/markets/{m}/journal?from=&to=` | the machine's theses, moves, levels, intents, fills and trades with their prices, the replay's END left out (task 486) | `<market>.jsonl` (thesis_engine journal records) |
 | `GET /api/hands/bridge` | decisions by order id, newest first | `te_bridge.json` |
 | `GET /api/hands/ledger` | trades with tickets, part and rest, BE state, status, result | `te_mt5_ledger.json` (`MT5Ledger`) |
 | `GET /api/hands/account` | balance, equity, budget, DD daily and weekly, open trades, snapshots | `te_mt5_account.json` (`LiveAccount`), `exposure()` |
@@ -106,11 +106,12 @@ class Envelope(BaseModel, Generic[T]):
 | `PUT /api/calls/{market}` | `{week, side, draw, protected, note}` → the saved call, or 422 `{refused: INVALID_CALL, detail}` with the rule broken | `ContextBook.put` (loaded from `agent/context_calls.py` without the agent package), audit |
 | `GET /api/calls/scorecard` | each call of an opened week scored, the hit rate with its Wilson interval, the coin and the break-even | `score_call` on the snapshots' M1 |
 | `GET /api/calls/others?week=` | DIS and language-model sides, marked unvalidated | `dis_theses.json`, `llm_weekly.json` |
+| `GET /api/calls/history?market=` | each week's call, the latest version, over its week: the chart's Your calls layer | `ContextBook` |
 | `GET /api/journal?from=&to=&day=&market=&kind=&q=&order=&cursor=&limit=` | the merged timeline, newest first, in pages, with each source's state | all of the above, plus the audit log and the runner's last acknowledgement |
 | `GET /api/journal/chain?market=&order=&thesis=&at=` | an entry's chain, thesis → level → hand → order → fill → exit, as far as it has gone | the market's journal, the bridge, the ledger |
 | `GET /api/journal.csv?` (the timeline's filters) | the filtered timeline as CSV, a download | as `/api/journal` |
 | `GET /api/bars/{m}?tf=&to=&limit=` | closed bars (New York wall seconds), the forming bar apart, the source (TERMINAL or SNAPSHOT, with the snapshots used), whether the market is open | Noculus's `timeframes.py` (borrowed by its file), the terminal when it answers, else the snapshots |
-| `GET /api/calendar?from=&to=` | events with impact and blackout | `mt5-calendar.parquet` |
+| `GET /api/calendar?day=` and `/api/calendar/events?from=&to=&market=` | a NY day's releases; the releases over a range for a market (the chart's Calendar layer) | `mt5-calendar.parquet` |
 | `GET /api/dis/{m}?at=&from=&to=` | rows, transitions, detail | `algomind_dis.view.ChartView` |
 | `GET /api/research/runs` | the run list | each run's `manifest.json`, `summary.json` |
 | `GET /api/research/runs/{id}` and `/trades?cursor=` | the summary, breakdowns, R series; trades in pages | `summary.json`, `journal.csv`, `executions.json` |
@@ -421,7 +422,7 @@ or:    ⚠ No answer from the runner in 15 s. It may not be running: the broker 
 ```
 
 - **Layers are pure functions** (`charts/layers/*.ts`): data in, series, markers, price lines and boxes out. They are unit-tested without a canvas.
-- **`ChartPane`** owns the Lightweight Charts instance and applies them. Shaded windows and zones are drawn on an overlay canvas synced to the chart's time and price scales.
+- **`ChartPane`** owns the Lightweight Charts instance and applies them. Shaded windows, zones and segments are drawn by a series primitive (`attachPrimitive`, as Noculus draws its sessions), which the library keeps in step with its time and price scales.
 - **The forming bar** comes from the API apart from the closed bars. It is drawn hollow, and no layer receives it (Requirement 6.3).
 
 ### Journal
