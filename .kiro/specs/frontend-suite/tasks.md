@@ -707,7 +707,7 @@
     - **Shared code:** the stream refreshes `['scorecard']` on calls, ledger, journal and account events. `closeDate` moved to `lib/days.ts` (shared with the Map).
     - **Tests:** Vitest scorecard 14 and stream +1; `npm run verify` 363. E2e `scorecard.spec.ts` (demo root: the parts, task 497's note, the paper copy, the real equity chart, the road without its file, axe in three themes); the full e2e suite 46/46.
 
-- [ ] 490. The API's research (Requirement 13)
+- [x] 490. The API's research (Requirement 13)
   - **RED** (`test_console_api_research.py`):
     - The runs from manifest and summary, with the commit and dirty flag.
     - A run's breakdowns and R series.
@@ -716,6 +716,23 @@
     - No route starts a backtest.
   - **GREEN:** `routes/research.py`.
   - **Validates: Requirements 13.1-13.5**
+  - **Done 2026-12-02.** `console_api/research.py`, with the fixtures written by the backtester's own `write_run`.
+    - **`GET /api/research/runs`:** each `data/backtests/<run>/` with a manifest, newest first.
+      - Per run: the variant ("base" without one), study, windows, markets, trades, net R per trade with `expectancy_ci`, win rate, evidence, commit, dirty, created, final validation, and whether a report exists.
+      - An unreadable manifest or summary is listed as UNREADABLE with what failed. The patch files and `samples/` are not runs.
+    - **`/runs/{id}`:** the overall stats, breakdowns, walk-forward windows and counts (`RunStats` is `metrics.Stats`, pinned by test); the R series of closed trades in exit order; the engine, profile, costs, hold-out, news and AI flags; and the report's API path.
+    - **`/runs/{id}/trades?cursor=&limit=`:** the filled orders of `journal.csv`, in fill order, with `executions.json`'s lots, risk and P&L.
+      - The journal is read once per change of its mtime and size, then paged; a trade still open at the end has no R.
+    - **`/runs/{id}/report.html`:** the run's own report, served under `Content-Security-Policy: sandbox allow-scripts`. Its scripts run in an origin of their own, so the write guard refuses anything they send.
+    - **`/api/research/compare?a=&b=`:** b's net R per trade less a's, with a two-sample bootstrap interval, n each side, and which manifest fields differ.
+      - Different data is compared but said ("not the same data"); `algo_backtester.compare` refuses it.
+      - Without two runs the answer is NO_DATA, so every read still answers an envelope.
+    - **`/api/research/hypotheses`:** `config/research/hypotheses/*.toml` with id, title, family, statement, created and file.
+      - The status comes from `git ls-files` (and `-m`): pre-registered, changed since registered, draft ("not pre-registered: committing the file registers it"), unknown without git, or unreadable TOML.
+      - Each hypothesis carries its results from `docs/research/ledger.csv` when there is one.
+    - **Read only:** every research route is GET. The API imports neither `algo_backtester` nor `algo_research` (checked in a subprocess).
+    - **Your data:** 28 runs listed in 0.19 s. The largest run's page takes 1.2 s the first time (54 MB journal) and 0.01 s after; a trades page 0.06 s; its 93 MB report 0.8 s; a comparison 1.1 s. All 8 hypotheses are drafts, and there is no ledger yet.
+    - **Tests:** research 17; the Console API 201.
 
 - [ ] 491. Research (Requirement 13, platform task 40)
   - **RED:**

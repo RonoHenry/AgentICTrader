@@ -371,6 +371,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runs */
+        get: operations["get_runs_api_research_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_research_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/runs/{run_id}/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trades */
+        get: operations["get_trades_api_research_runs__run_id__trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/runs/{run_id}/report.html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description The run's own report.html, as the backtester wrote it. It is served on the Console's origin, so its scripts
+         *     run sandboxed, in an origin of their own: whatever they send, the write guard refuses.
+         */
+        get: operations["get_report_api_research_runs__run_id__report_html_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Compare */
+        get: operations["get_compare_api_research_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/hypotheses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Hypotheses */
+        get: operations["get_hypotheses_api_research_hypotheses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -1339,6 +1445,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[Hypotheses] */
+        Envelope_Hypotheses_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Hypotheses"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[JournalPage] */
         Envelope_JournalPage_: {
             /**
@@ -1409,6 +1532,24 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[List[RunRow]] */
+        Envelope_List_RunRow__: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            /** Data */
+            data?: components["schemas"]["RunRow"][] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[MachineRecords] */
         Envelope_MachineRecords_: {
             /**
@@ -1457,6 +1598,57 @@ export interface components {
             /** Age S */
             age_s?: number | null;
             data?: components["schemas"]["OthersWeek"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[RunCompare] */
+        Envelope_RunCompare_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["RunCompare"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[RunDetail] */
+        Envelope_RunDetail_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["RunDetail"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[RunTrades] */
+        Envelope_RunTrades_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["RunTrades"] | null;
             /** Error */
             error?: string | null;
         };
@@ -1558,6 +1750,62 @@ export interface components {
             low?: number | null;
             /** High */
             high?: number | null;
+        };
+        /** Hypotheses */
+        Hypotheses: {
+            /** Hypotheses */
+            hypotheses: components["schemas"]["Hypothesis"][];
+            /** Ledger */
+            ledger?: string | null;
+        };
+        /**
+         * Hypothesis
+         * @description A hypothesis file: committed is pre-registered; changed since its commit or untracked, it isn't.
+         */
+        Hypothesis: {
+            /** Id */
+            id: string;
+            /** Title */
+            title?: string | null;
+            /** Family */
+            family?: string | null;
+            /** Statement */
+            statement?: string | null;
+            /** Created */
+            created?: string | null;
+            /** File */
+            file: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pre-registered" | "changed since registered" | "draft" | "unknown" | "unreadable";
+            /** Note */
+            note?: string | null;
+            /**
+             * Results
+             * @default []
+             */
+            results: components["schemas"]["HypothesisResult"][];
+        };
+        /** HypothesisResult */
+        HypothesisResult: {
+            /** Test */
+            test: string;
+            /** Verdict */
+            verdict: string;
+            /** Run At */
+            run_at?: string | null;
+            /** N Events */
+            n_events?: number | null;
+            /** Stat Name */
+            stat_name?: string | null;
+            /** Stat */
+            stat?: number | null;
+            /** Stat Lo */
+            stat_lo?: number | null;
+            /** Stat Hi */
+            stat_hi?: number | null;
         };
         /**
          * JournalEntry
@@ -1931,6 +2179,23 @@ export interface components {
             /** Closed At */
             closed_at?: string | null;
         };
+        /**
+         * RPoint
+         * @description A closed trade's net R, at its close: the equity in R and the distribution.
+         */
+        RPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** R */
+            r: number;
+            /** Instrument */
+            instrument: string;
+            /** Order Id */
+            order_id: string;
+        };
         /** Road */
         Road: {
             /**
@@ -1975,6 +2240,244 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /**
+         * RunCompare
+         * @description Two runs on the same measures: b's net R per trade less a's, with its bootstrap interval, and what differs.
+         */
+        RunCompare: {
+            a: components["schemas"]["RunRow"];
+            b: components["schemas"]["RunRow"];
+            /** N A */
+            n_a: number;
+            /** N B */
+            n_b: number;
+            /** Difference */
+            difference?: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
+            /** Same Data */
+            same_data: boolean;
+            /** Differs */
+            differs: string[];
+            /** Note */
+            note?: string | null;
+        };
+        /** RunDetail */
+        RunDetail: {
+            run: components["schemas"]["RunRow"];
+            overall: components["schemas"]["RunStats"];
+            /** Breakdowns */
+            breakdowns: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["RunStats"];
+                };
+            };
+            /** Windows */
+            windows: components["schemas"]["RunWindow"][];
+            /** Counts */
+            counts: {
+                [key: string]: unknown;
+            };
+            /** R Series */
+            r_series: components["schemas"]["RPoint"][];
+            /** Report */
+            report?: string | null;
+            /** Engine */
+            engine?: string | null;
+            /** Broker Profile */
+            broker_profile?: string | null;
+            /** Costs From */
+            costs_from?: string | null;
+            /** Holdout Start */
+            holdout_start?: string | null;
+            /** News Filter */
+            news_filter?: string | null;
+            /** Ai Modifiers */
+            ai_modifiers?: string | null;
+        };
+        /**
+         * RunRow
+         * @description A backtest run in the list: its manifest's what and its summary's net R per trade with the interval.
+         */
+        RunRow: {
+            /** Id */
+            id: string;
+            /** Variant */
+            variant: string;
+            /** Study */
+            study?: string | null;
+            /** Windows */
+            windows: string[][];
+            /** Markets */
+            markets: string[];
+            /** Trades */
+            trades?: number | null;
+            /** Net R */
+            net_r?: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
+            /** Win Rate */
+            win_rate?: number | null;
+            /** Evidence */
+            evidence?: string | null;
+            /** Commit */
+            commit?: string | null;
+            /** Dirty */
+            dirty?: boolean | null;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Final Validation
+             * @default false
+             */
+            final_validation: boolean;
+            /**
+             * Report
+             * @default false
+             */
+            report: boolean;
+            /**
+             * State
+             * @default OK
+             * @enum {string}
+             */
+            state: "OK" | "UNREADABLE";
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * RunStats
+         * @description ``algo_backtester.metrics.Stats`` as ``summary.json`` writes it (pinned by test); older summaries may lack a
+         *     field, which is then null.
+         */
+        RunStats: {
+            /** Trades */
+            trades?: number | null;
+            /** Wins */
+            wins?: number | null;
+            /** Win Rate */
+            win_rate?: number | null;
+            /** Avg Gross R */
+            avg_gross_r?: number | null;
+            /** Avg Net R */
+            avg_net_r?: number | null;
+            /** Total Net R */
+            total_net_r?: number | null;
+            /** Expectancy R */
+            expectancy_r?: number | null;
+            /** Expectancy Ci */
+            expectancy_ci?: number[] | null;
+            /** Profit Factor */
+            profit_factor?: number | null;
+            /** Max Drawdown R */
+            max_drawdown_r?: number | null;
+            /** Max Drawdown Pct */
+            max_drawdown_pct?: number | null;
+            /** Longest Losing Streak */
+            longest_losing_streak?: number | null;
+            /** Avg Holding Minutes */
+            avg_holding_minutes?: number | null;
+            /** Avg Cost R */
+            avg_cost_r?: number | null;
+            /** Avg Cost R Spread */
+            avg_cost_r_spread?: number | null;
+            /** Avg Cost R Slippage */
+            avg_cost_r_slippage?: number | null;
+            /** Avg Cost R Commission */
+            avg_cost_r_commission?: number | null;
+            /** Avg Cost R Swap */
+            avg_cost_r_swap?: number | null;
+            /** Cost Share */
+            cost_share?: number | null;
+            /** Evidence */
+            evidence?: string | null;
+        };
+        /**
+         * RunTrade
+         * @description A filled order of ``journal.csv`` (the backtester's columns), with ``executions.json``'s money.
+         */
+        RunTrade: {
+            /** Order Id */
+            order_id: string;
+            /** Instrument */
+            instrument: string;
+            /** Direction */
+            direction?: string | null;
+            /** Grade */
+            grade?: string | null;
+            /** Setup Id */
+            setup_id?: string | null;
+            /** Order Kind */
+            order_kind?: string | null;
+            /** Killzone */
+            killzone?: string | null;
+            /** Time Window */
+            time_window?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Signal At */
+            signal_at?: string | null;
+            /** Placed At */
+            placed_at?: string | null;
+            /**
+             * Filled At
+             * Format: date-time
+             */
+            filled_at: string;
+            /** Entry */
+            entry?: number | null;
+            /** Stop */
+            stop?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Fill */
+            fill?: number | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Exit */
+            exit?: number | null;
+            /** Exit Reason */
+            exit_reason?: string | null;
+            /** Gross R */
+            gross_r?: number | null;
+            /** Net R */
+            net_r?: number | null;
+            /** Mae R */
+            mae_r?: number | null;
+            /** Mfe R */
+            mfe_r?: number | null;
+            /** Holding Minutes */
+            holding_minutes?: number | null;
+            /** Lots */
+            lots?: number | null;
+            /** Risk Amount */
+            risk_amount?: number | null;
+            /** Pnl */
+            pnl?: number | null;
+        };
+        /** RunTrades */
+        RunTrades: {
+            /** Run */
+            run: string;
+            /** Total */
+            total: number;
+            /** Trades */
+            trades: components["schemas"]["RunTrade"][];
+            /** Next */
+            next?: string | null;
+        };
+        /** RunWindow */
+        RunWindow: {
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            overall: components["schemas"]["RunStats"];
         };
         /**
          * RunnerCall
@@ -2859,6 +3362,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Scorecard_"];
+                };
+            };
+        };
+    };
+    get_runs_api_research_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_List_RunRow__"];
+                };
+            };
+        };
+    };
+    get_run_api_research_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the run's folder under data/backtests (its id) */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description A run id that isn't one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_trades_api_research_runs__run_id__trades_get: {
+        parameters: {
+            query?: {
+                /** @description where the page starts: the last page's next */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description the run's folder under data/backtests (its id) */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunTrades_"];
+                };
+            };
+            /** @description A run id that isn't one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_report_api_research_runs__run_id__report_html_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the run's folder under data/backtests (its id) */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A run id that isn't one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_compare_api_research_compare_get: {
+        parameters: {
+            query?: {
+                /** @description the first run's id */
+                a?: string | null;
+                /** @description the second run's id */
+                b?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunCompare_"];
+                };
+            };
+            /** @description A run id that isn't one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_hypotheses_api_research_hypotheses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Hypotheses_"];
                 };
             };
         };
