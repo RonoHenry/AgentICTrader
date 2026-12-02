@@ -63,6 +63,21 @@ class Paths:
         return self.data_live / "console_audit.jsonl"
 
     @property
+    def equity(self) -> Path:
+        """The demo account's snapshots, a line a sync (``LiveAccount``'s ``history_path``, ``thesis_engine.live``)."""
+        return self.data_live / "te_mt5_equity.jsonl"
+
+    @property
+    def blind_calls(self) -> Path:
+        """The trader's blind weekly calls (Noculus /weekly, ``algo_research.replay.weekly``: ``calls.jsonl``)."""
+        return self.root / "data" / "journal" / "weekly_blind" / "calls.jsonl"
+
+    @property
+    def road(self) -> Path:
+        """The road to real money: each stage's pre-registered bar (frontend-suite Requirement 12.3)."""
+        return self.root / "config" / "research" / "road.toml"
+
+    @property
     def calendar_dir(self) -> Path:
         """The imported economic calendar (``algo_research.calendar``: ``<name>.parquet`` and its manifest)."""
         return self.root / "data" / "research" / "calendar"

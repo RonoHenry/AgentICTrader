@@ -655,7 +655,7 @@
 
 ## Phase 4: learn and research
 
-- [ ] 488. The API's scorecard (Requirement 12)
+- [x] 488. The API's scorecard (Requirement 12)
   - **RED** (`test_console_api_scorecard.py`):
     - Each row of Requirement 12.1 from its source, with n and its Wilson or bootstrap interval.
     - "n too small" below 20 calls or 30 trades.
@@ -664,6 +664,25 @@
     - No ranking or weights.
   - **GREEN:** `routes/scorecard.py`.
   - **Validates: Requirements 12.1-12.5, 2.4**
+  - **Done 2026-12-02.** `GET /api/scorecard` (`console_api/scorecard.py`) gives `rows`, `equity` and `road`. Each part says its own state (OK, NO_DATA or UNREADABLE), with what writes it.
+    - **The rows**, in Requirement 12.1's order, each with n, its minimum, its interval and its nulls:
+      - **Your weekly calls:** the Compass's scorecard total (`calls.scorecard`). Nulls: the coin and the 57-60% break-even.
+      - **Your blind weekly calls:** Noculus /weekly's `data/journal/weekly_blind/calls.jsonl`, read directly (importing `algo_research.replay.weekly` is slow). It counts the last save per chart, leaving out NONE and recognised charts. Nulls: the coin and the markets' drift.
+      - **AlgoMindDIS and the language model:** each market-week's first side, from its `since`, scored with `score_call` on the snapshots' M1 once the week has closed. Running weeks wait. A week without bars counts as unscored and is named. Levels a `Call` can't have are counted too.
+      - **V1 on the demo:** R per trade from the ledger (`routes.hands.trade_result`), against 0R and the paper copy (the journals' net R for the same orders). Until task 497 a closed trade has no R, and the note says so.
+    - **The minimum:** 20 for a hit rate, 30 for R per trade (the paper copy included). Below it the row carries no value, interval or hits, only "n too small (n of minimum)".
+    - **Intervals:** Wilson for hit rates; for R per trade, a percentile bootstrap of the mean (10,000 resamples, fixed seed, in chunks).
+    - **Nothing ranked:** no rank, weight or score field.
+    - **Equity snapshots, which didn't exist:** `LiveAccount` kept only its latest state. It now takes `history_path` and writes a line per sync (t, balance, equity, open trades), at most every 5 min unless the balance or the open trades change. `thesis_engine.live` writes `data/live/te_mt5_equity.jsonl`, and so does the demo root.
+      - The API gives the points and each closed trading day's last snapshot (the day closes 17:00 New York).
+      - **The running runner needs a restart to start the file.**
+    - **The road:** `config/research/road.toml` (new) holds four stages.
+      - **Replay** has H-AG's bar, its registration (`SEARCH_2018_2024.md`) and its result (`THESIS_ENGINE_HAG.md`), whose `**Verdict:**` line is read, not retyped.
+      - **Demo, small live and live** have no bar: "no pre-registered bar yet". They are the trader's to register.
+      - A stage after one that hasn't passed waits for it. A missing registration or result file is named. Without the file every stage has no bar.
+      - The demo stage's evidence is the demo row.
+    - **On this machine:** your calls none; blind calls 2; AlgoMindDIS 3; the language model 16, each "n too small". No ledger or equity log yet. Replay passed (H-AG). The first answer takes 1.5 s, the next 0.3 s.
+    - **Tests:** the scorecard 17; `LiveAccount`'s history 4; the Console API, account and demo-root suites 205.
 
 - [ ] 489. Scorecard (Requirement 12)
   - **RED:**

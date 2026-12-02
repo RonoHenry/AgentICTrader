@@ -240,7 +240,8 @@ def mt5_hands(profile_name: str, risk: float, every: int, root: Path = LIVE,
                                server=credentials["server"], path=credentials.get("path"), magic=MAGIC,
                                symbol_of=profile.symbol, specs=profile.specs(), server_clock=profile.clock(),
                                ledger_path=Path(root) / "te_mt5_ledger.json")
-    account = LiveAccount(risk, state_path=Path(root) / "te_mt5_account.json")
+    account = LiveAccount(risk, state_path=Path(root) / "te_mt5_account.json",
+                          history_path=Path(root) / "te_mt5_equity.jsonl")       # the Console's equity curve
     redis = fakeredis.FakeRedis(decode_responses=True)
 
     def refresh_exposure() -> None:

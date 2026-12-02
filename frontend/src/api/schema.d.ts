@@ -354,6 +354,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scorecard */
+        get: operations["get_scorecard_api_scorecard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -1460,6 +1477,70 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[Scorecard] */
+        Envelope_Scorecard_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["Scorecard"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** EquityCurve */
+        EquityCurve: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "UNREADABLE";
+            /** Source */
+            source: string;
+            /** Points */
+            points: components["schemas"]["EquityPoint"][];
+            /** Day Closes */
+            day_closes: components["schemas"]["EquityDayClose"][];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * EquityDayClose
+         * @description A closed trading day's last snapshot (the day closes at 17:00 New York).
+         */
+        EquityDayClose: {
+            /** Date */
+            date: string;
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Balance */
+            balance: number;
+            /** Equity */
+            equity: number;
+        };
+        /** EquityPoint */
+        EquityPoint: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Balance */
+            balance: number;
+            /** Equity */
+            equity: number;
+            /** Open Trades */
+            open_trades: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1850,6 +1931,51 @@ export interface components {
             /** Closed At */
             closed_at?: string | null;
         };
+        /** Road */
+        Road: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "UNREADABLE";
+            /** Source */
+            source: string;
+            /** Stages */
+            stages: components["schemas"]["RoadStage"][];
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * RoadStage
+         * @description A stage of the road to real money: its pre-registered bar (none: "no pre-registered bar yet"), the file that
+         *     registered it, its result's file and verdict, and where the evidence stands.
+         */
+        RoadStage: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Bar */
+            bar?: string | null;
+            /** Registered */
+            registered?: string | null;
+            /** Result */
+            result?: string | null;
+            /** Verdict */
+            verdict?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "open" | "no bar" | "waits";
+            /** Evidence */
+            evidence?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /**
          * RunnerCall
          * @description The call the runner trades on, from its last status (Requirement 7.5).
@@ -1952,6 +2078,84 @@ export interface components {
             late: boolean;
             /** Versions */
             versions: number;
+        };
+        /**
+         * ScoreNull
+         * @description What a row is measured against: a value (the coin's 50%, 0R) or a band (the 57-60% break-even), or another
+         *     measured number with its own n (the market's drift, the paper copy's R), below its minimum not a number.
+         */
+        ScoreNull: {
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
+            /** N */
+            n?: number | null;
+        };
+        /**
+         * ScoreRow
+         * @description One part of the system on the evidence so far. Below ``minimum`` there is no number: ``value``, ``low``,
+         *     ``high`` and ``hits`` are null and ``note`` says "n too small (n of minimum)" (Requirement 2.4).
+         */
+        ScoreRow: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "calls" | "blind" | "dis" | "llm" | "demo";
+            /** Label */
+            label: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "hit rate" | "R per trade";
+            /** Unvalidated */
+            unvalidated: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "UNREADABLE";
+            /** Source */
+            source: string;
+            /** N */
+            n: number;
+            /** Minimum */
+            minimum: number;
+            /** Value */
+            value?: number | null;
+            /** Low */
+            low?: number | null;
+            /** High */
+            high?: number | null;
+            /** Hits */
+            hits?: number | null;
+            /** Interval */
+            interval: string;
+            /** Nulls */
+            nulls: components["schemas"]["ScoreNull"][];
+            /**
+             * Unscored
+             * @default 0
+             */
+            unscored: number;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * Scorecard
+         * @description Each part against its null, the demo's equity and the road. Nothing fitted, weighted or ranked (12.5).
+         */
+        Scorecard: {
+            /** Rows */
+            rows: components["schemas"]["ScoreRow"][];
+            equity: components["schemas"]["EquityCurve"];
+            road: components["schemas"]["Road"];
         };
         /**
          * SyncEvent
@@ -2636,6 +2840,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_scorecard_api_scorecard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Scorecard_"];
+                };
             };
         };
     };

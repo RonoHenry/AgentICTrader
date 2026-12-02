@@ -51,7 +51,7 @@ def get_bridge(ctx: Ctx = Depends(context)) -> Envelope:
                      now=ctx.clock())
 
 
-def _result(trade: dict) -> tuple:
+def trade_result(trade: dict) -> tuple:
     """The closed trade's result in R and money, when the ledger has its exit; else why not."""
     if trade.get("status") != "CLOSED":
         return None, None, "open" if trade.get("status") == "OPEN" else "not filled"
@@ -66,7 +66,7 @@ def _book(raw: Any, decisions: Dict[str, dict], paper: Dict[str, dict]) -> Broke
     trades = []
     for t in list(raw):
         order_id = t.get("setup_id")
-        r, money, note = _result(t)
+        r, money, note = trade_result(t)
         partial = t.get("partial")
         found = diverged({"direction": t.get("direction"), "fill": t.get("fill_price"), "status": t.get("status")},
                          paper.get(order_id) if order_id else None, (decisions.get(order_id) or {}).get("followed"))

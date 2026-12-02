@@ -1169,6 +1169,27 @@
         }
       }
     },
+    "/api/scorecard": {
+      "get": {
+        "tags": [
+          "scorecard"
+        ],
+        "summary": "Get Scorecard",
+        "operationId": "get_scorecard_api_scorecard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Scorecard_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -4848,6 +4869,183 @@
         ],
         "title": "Envelope[RunnerStatus]"
       },
+      "Envelope_Scorecard_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scorecard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[Scorecard]"
+      },
+      "EquityCurve": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/EquityPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "day_closes": {
+            "items": {
+              "$ref": "#/components/schemas/EquityDayClose"
+            },
+            "type": "array",
+            "title": "Day Closes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source",
+          "points",
+          "day_closes"
+        ],
+        "title": "EquityCurve"
+      },
+      "EquityDayClose": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "t",
+          "balance",
+          "equity"
+        ],
+        "title": "EquityDayClose",
+        "description": "A closed trading day's last snapshot (the day closes at 17:00 New York)."
+      },
+      "EquityPoint": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "open_trades": {
+            "type": "integer",
+            "title": "Open Trades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "balance",
+          "equity",
+          "open_trades"
+        ],
+        "title": "EquityPoint"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -6022,6 +6220,139 @@
         "title": "PaperTrade",
         "description": "A trade of the machine on paper (the fields the runner keeps of ``thesis_engine.replay``'s trade record)."
       },
+      "Road": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/RoadStage"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source",
+          "stages"
+        ],
+        "title": "Road"
+      },
+      "RoadStage": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bar"
+          },
+          "registered": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "open",
+              "no bar",
+              "waits"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "title": "RoadStage",
+        "description": "A stage of the road to real money: its pre-registered bar (none: \"no pre-registered bar yet\"), the file that\nregistered it, its result's file and verdict, and where the evidence stands."
+      },
       "RunnerCall": {
         "properties": {
           "state": {
@@ -6359,6 +6690,227 @@
         ],
         "title": "SavedCall",
         "description": "The latest call of a market for the week, as ``agent.context_calls.ContextBook`` keeps it."
+      },
+      "ScoreNull": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "ScoreNull",
+        "description": "What a row is measured against: a value (the coin's 50%, 0R) or a band (the 57-60% break-even), or another\nmeasured number with its own n (the market's drift, the paper copy's R), below its minimum not a number."
+      },
+      "ScoreRow": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "calls",
+              "blind",
+              "dis",
+              "llm",
+              "demo"
+            ],
+            "title": "Part"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "measure": {
+            "type": "string",
+            "enum": [
+              "hit rate",
+              "R per trade"
+            ],
+            "title": "Measure"
+          },
+          "unvalidated": {
+            "type": "boolean",
+            "title": "Unvalidated"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "hits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hits"
+          },
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "nulls": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreNull"
+            },
+            "type": "array",
+            "title": "Nulls"
+          },
+          "unscored": {
+            "type": "integer",
+            "title": "Unscored",
+            "default": 0
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "label",
+          "measure",
+          "unvalidated",
+          "state",
+          "source",
+          "n",
+          "minimum",
+          "interval",
+          "nulls"
+        ],
+        "title": "ScoreRow",
+        "description": "One part of the system on the evidence so far. Below ``minimum`` there is no number: ``value``, ``low``,\n``high`` and ``hits`` are null and ``note`` says \"n too small (n of minimum)\" (Requirement 2.4)."
+      },
+      "Scorecard": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "equity": {
+            "$ref": "#/components/schemas/EquityCurve"
+          },
+          "road": {
+            "$ref": "#/components/schemas/Road"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "equity",
+          "road"
+        ],
+        "title": "Scorecard",
+        "description": "Each part against its null, the demo's equity and the road. Nothing fitted, weighted or ranked (12.5)."
       },
       "SyncEvent": {
         "properties": {
