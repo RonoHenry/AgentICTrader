@@ -66,6 +66,12 @@ export type DisRow = Schemas['DisRow']
 export type DisTransition = Schemas['DisTransition']
 export type DisDetail = Schemas['DisDetail']
 export type DisEvidence = Schemas['DisEvidence']
+export type ScorecardEnvelope = Schemas['Envelope_Scorecard_']
+export type Scorecard = Schemas['Scorecard']
+export type ScoreRow = Schemas['ScoreRow']
+export type ScoreNull = Schemas['ScoreNull']
+export type EquityCurve = Schemas['EquityCurve']
+export type RoadStage = Schemas['RoadStage']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

@@ -31,6 +31,8 @@ export const queryKeys = {
   calendarEvents: (query: CalendarQuery) => ['calendar', 'events', query] as const,
   // The Map: AlgoMindDIS reads the D1 bars, which aren't a watched file either.
   dis: (query: DisQuery) => ['dis', query] as const,
+  // The Scorecard: the calls, the ledger, the journals and the account's topics refresh it (stream.tsx FEEDS).
+  scorecard: ['scorecard'] as const,
 }
 
 export type BarsQuery = { market: string; tf: string; to?: string; limit?: number }
@@ -225,6 +227,14 @@ export function useDis(query: DisQuery, { enabled = true }: { enabled?: boolean 
     enabled,
     // The last answer stays while the next close loads, but never another market's.
     placeholderData: (previous, last) => (last?.queryKey[1].market === query.market ? previous : undefined),
+  })
+}
+
+/** Each part against its null, the demo's equity and the road (Requirement 12). */
+export function useScorecard() {
+  return useQuery({
+    queryKey: queryKeys.scorecard,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/scorecard', { signal })),
   })
 }
 

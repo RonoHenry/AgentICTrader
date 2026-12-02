@@ -123,8 +123,8 @@ describe('the stream client', () => {
     // the budget reads the runner's risk; the Compass reads which call the runner trades on
     expect(topicKeys('status')).toEqual([['status'], ['ledger'], ['account'], ['calls']])
     expect(topicKeys('bridge')).toEqual([['bridge'], ['ledger'], ['timeline']])
-    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger'], ['timeline'], ['machine']])
-    expect(topicKeys('ledger')).toEqual([['ledger'], ['timeline']])
+    expect(topicKeys('journal:XAUUSD')).toEqual([['journal', 'XAUUSD'], ['ledger'], ['timeline'], ['machine'], ['scorecard']])
+    expect(topicKeys('ledger')).toEqual([['ledger'], ['timeline'], ['scorecard']])
     expect(topicKeys('control')).toEqual([['control'], ['timeline']])
   })
 
@@ -133,6 +133,13 @@ describe('the stream client', () => {
       expect(topicKeys(topic)).toContainEqual(['timeline'])
     }
     expect(topicKeys('account')).not.toContainEqual(['timeline'])
+  })
+
+  it('refreshes the Scorecard with every file it reads: the calls, the ledger, the journals and the account', () => {
+    for (const topic of ['calls', 'ledger', 'journal:XAUUSD', 'account']) {
+      expect(topicKeys(topic)).toContainEqual(['scorecard'])
+    }
+    expect(topicKeys('control')).not.toContainEqual(['scorecard'])
   })
 })
 

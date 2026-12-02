@@ -9,9 +9,9 @@ import type { ReactNode } from 'react'
 import type { DisDetail, DisEvidence } from '@/api/client'
 import { SideTag } from '@/ds/SideTag'
 import { formatPct, formatPrice } from '@/lib/format'
+import { closeDate } from '@/lib/days'
 import { cn } from '@/lib/utils'
 
-import { closeDate } from './dates'
 
 const CATEGORIES: Record<string, string> = {
   STRUCTURE: 'Structure', LIQUIDITY: 'Liquidity', PREMIUM_DISCOUNT: 'Premium / discount', PD_ARRAY: 'PD arrays',

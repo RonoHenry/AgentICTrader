@@ -4,7 +4,8 @@
  */
 import type {
   AccountEnvelope, BarsEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CalendarEventsEnvelope, CallHistoryEnvelope, CallRow,
-  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, JournalEntry, JournalEnvelope, LedgerEnvelope,
+  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, JournalEntry, ScorecardEnvelope,
+  ScoreRow, JournalEnvelope, LedgerEnvelope,
   LimitsEnvelope, MachineEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
 
@@ -408,6 +409,62 @@ export const okDis: DisEnvelope = {
       draw_text: 'the W1 high 2712.4',
       narrative: 'XAUUSD at 2026-12-01 00:00 UTC: TRANSITIONAL (BULLISH), confidence 0.41.\nDelivery on D1: TRANSITIONAL.',
       time: 'Monday', volatility: { adr: 31.2, ratio: 1.4, phase: 'expansion' },
+    },
+  },
+}
+
+/** The scorecard: one part in each relation to its null, one too small, one with nothing written yet. */
+const scoreRow = (row: Partial<ScoreRow> & Pick<ScoreRow, 'part' | 'label' | 'measure' | 'source'>): ScoreRow => ({
+  unvalidated: false, state: 'OK', n: 0, minimum: row.measure === 'hit rate' ? 20 : 30, value: null, low: null, high: null,
+  hits: null, interval: row.measure === 'hit rate' ? 'Wilson 95%' : 'bootstrap 95%', unscored: 0, note: null,
+  nulls: [{ label: 'coin', value: 0.5, low: null, high: null, n: null }], ...row })
+
+export const okScorecard: ScorecardEnvelope = {
+  state: 'OK', as_of: '2026-12-01T14:05:00Z', source: 'console_api.scorecard', age_s: 0, error: null,
+  data: {
+    rows: [
+      scoreRow({ part: 'calls', label: 'Your weekly calls', measure: 'hit rate', source: 'data/journal/context/calls.json',
+                 n: 28, value: 0.54, low: 0.35, high: 0.72, hits: 15,
+                 nulls: [{ label: 'coin', value: 0.5, low: null, high: null, n: null },
+                         { label: 'break-even', value: null, low: 0.57, high: 0.6, n: null }] }),
+      scoreRow({ part: 'blind', label: 'Your blind weekly calls', measure: 'hit rate',
+                 source: 'data/journal/weekly_blind/calls.jsonl', n: 40, value: 0.66, low: 0.51, high: 0.78, hits: 26,
+                 nulls: [{ label: 'coin', value: 0.5, low: null, high: null, n: null },
+                         { label: 'drift', value: 0.55, low: null, high: null, n: 40 }] }),
+      scoreRow({ part: 'dis', label: 'AlgoMindDIS side', measure: 'hit rate', unvalidated: true,
+                 source: 'data/research/theses/dis_theses.json', n: 120, value: 0.41, low: 0.32, high: 0.49, hits: 49,
+                 unscored: 3, note: '3 market-weeks without bars to score it on' }),
+      scoreRow({ part: 'llm', label: 'Language-model side', measure: 'hit rate', unvalidated: true,
+                 source: 'data/research/theses/llm_weekly.json', n: 16, note: 'n too small (16 of 20)' }),
+      scoreRow({ part: 'demo', label: 'V1 on the demo', measure: 'R per trade', state: 'NO_DATA',
+                 source: 'data/live/te_mt5_ledger.json',
+                 note: 'no broker trades yet: python -m thesis_engine live --broker mt5 writes data/live/te_mt5_ledger.json '
+                   + 'once it places an order',
+                 nulls: [{ label: '0R', value: 0, low: null, high: null, n: null },
+                         { label: 'the paper copy', value: null, low: null, high: null, n: 0 }] }),
+    ],
+    equity: {
+      state: 'OK', source: 'data/live/te_mt5_equity.jsonl', note: null,
+      points: [{ t: '2026-11-30T15:00:00Z', balance: 10_000, equity: 10_000, open_trades: 0 },
+               { t: '2026-11-30T21:30:00Z', balance: 10_050, equity: 10_050, open_trades: 0 },
+               { t: '2026-11-30T23:00:00Z', balance: 10_050, equity: 10_040, open_trades: 1 },
+               { t: '2026-12-01T14:00:00Z', balance: 10_100, equity: 10_100, open_trades: 0 }],
+      day_closes: [{ date: '2026-11-30', t: '2026-11-30T21:30:00Z', balance: 10_050, equity: 10_050 }],
+    },
+    road: {
+      state: 'OK', source: 'config/research/road.toml', note: null,
+      stages: [
+        { id: 'replay', name: 'Replay', status: 'passed', verdict: 'H-AG PASSES',
+          bar: "H-AG, V1 with the week's real side (hindsight): ORACLE net R > 0 with its interval above 0",
+          registered: 'docs/research/SEARCH_2018_2024.md', result: 'docs/research/THESIS_ENGINE_HAG.md',
+          evidence: 'H-AG PASSES: docs/research/THESIS_ENGINE_HAG.md', note: '' },
+        { id: 'demo', name: 'Demo', status: 'no bar', verdict: null, bar: null, registered: null, result: null,
+          evidence: 'V1 on the demo: n too small (0 of 30)', note: 'no pre-registered bar yet' },
+        { id: 'small_live', name: 'Small live', status: 'waits', verdict: null, bar: null, registered: null, result: null,
+          evidence: null, note: 'no pre-registered bar yet; waits for Demo' },
+        { id: 'live', name: 'Live', status: 'waits', verdict: null, bar: null, registered: null, result: null,
+          evidence: null, note: 'no pre-registered bar yet; waits for Small live' },
+      ],
     },
   },
 }
