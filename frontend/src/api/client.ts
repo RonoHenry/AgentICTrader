@@ -60,6 +60,12 @@ export type CallWeek = Schemas['CallWeek']
 export type CallHistoryEnvelope = Schemas['Envelope_List_CallWeek__']
 export type CalendarEvent = Schemas['CalendarEvent']
 export type CalendarEventsEnvelope = Schemas['Envelope_CalendarEvents_']
+export type DisEnvelope = Schemas['Envelope_DisMap_']
+export type DisMap = Schemas['DisMap']
+export type DisRow = Schemas['DisRow']
+export type DisTransition = Schemas['DisTransition']
+export type DisDetail = Schemas['DisDetail']
+export type DisEvidence = Schemas['DisEvidence']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

@@ -1099,6 +1099,76 @@
         }
       }
     },
+    "/api/dis/{market}": {
+      "get": {
+        "tags": [
+          "map"
+        ],
+        "summary": "Get Map",
+        "operationId": "get_map_api_dis__market__get",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "any market with D1 bars: XAUUSD",
+              "title": "Market"
+            },
+            "description": "any market with D1 bars: XAUUSD"
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "the D1 close to read at (default the last one)",
+              "title": "At"
+            },
+            "description": "the D1 close to read at (default the last one)"
+          },
+          {
+            "name": "closes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 400,
+              "minimum": 1,
+              "description": "how many D1 closes the strip shows, to the one read",
+              "default": 60,
+              "title": "Closes"
+            },
+            "description": "how many D1 closes the strip shows, to the one read"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DisMap_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A market name that isn't one."
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -2660,6 +2730,687 @@
         ],
         "title": "ControlState"
       },
+      "DisArray": {
+        "properties": {
+          "tf": {
+            "type": "string",
+            "title": "Tf"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "formed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formed"
+          },
+          "zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone"
+          },
+          "counts": {
+            "type": "boolean",
+            "title": "Counts"
+          },
+          "displaced": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Displaced"
+          },
+          "after_sweep": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Sweep"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tf",
+          "kind",
+          "direction",
+          "low",
+          "high",
+          "counts"
+        ],
+        "title": "DisArray"
+      },
+      "DisBar": {
+        "properties": {
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "lead": {
+            "type": "number",
+            "title": "Lead"
+          },
+          "challenge": {
+            "type": "number",
+            "title": "Challenge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "lead",
+          "challenge"
+        ],
+        "title": "DisBar"
+      },
+      "DisDetail": {
+        "properties": {
+          "close": {
+            "type": "integer",
+            "title": "Close"
+          },
+          "close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Close At"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "closes": {
+            "type": "integer",
+            "title": "Closes"
+          },
+          "bullish": {
+            "type": "number",
+            "title": "Bullish"
+          },
+          "bearish": {
+            "type": "number",
+            "title": "Bearish"
+          },
+          "htf": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Htf"
+          },
+          "categories": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Weights"
+          },
+          "bar": {
+            "$ref": "#/components/schemas/DisBar"
+          },
+          "supporting": {
+            "items": {
+              "$ref": "#/components/schemas/DisEvidence"
+            },
+            "type": "array",
+            "title": "Supporting"
+          },
+          "conflicting": {
+            "items": {
+              "$ref": "#/components/schemas/DisEvidence"
+            },
+            "type": "array",
+            "title": "Conflicting"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/DisEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "frames": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DisFrame"
+            },
+            "type": "object",
+            "title": "Frames"
+          },
+          "arrays": {
+            "items": {
+              "$ref": "#/components/schemas/DisArray"
+            },
+            "type": "array",
+            "title": "Arrays"
+          },
+          "objectives": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/DisObjective"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Objectives"
+          },
+          "draw_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw Text"
+          },
+          "narrative": {
+            "type": "string",
+            "title": "Narrative"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "volatility": {
+            "$ref": "#/components/schemas/DisVolatility"
+          }
+        },
+        "type": "object",
+        "required": [
+          "close",
+          "close_at",
+          "version",
+          "state",
+          "closes",
+          "bullish",
+          "bearish",
+          "htf",
+          "categories",
+          "weights",
+          "bar",
+          "supporting",
+          "conflicting",
+          "evidence",
+          "frames",
+          "arrays",
+          "objectives",
+          "narrative",
+          "volatility"
+        ],
+        "title": "DisDetail",
+        "description": "Everything AlgoMindDIS read at one D1 close (``ChartView.detail``)."
+      },
+      "DisEvidence": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "tf": {
+            "type": "string",
+            "title": "Tf"
+          },
+          "significance": {
+            "type": "number",
+            "title": "Significance"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "direction",
+          "tf",
+          "significance",
+          "text"
+        ],
+        "title": "DisEvidence"
+      },
+      "DisFrame": {
+        "properties": {
+          "structure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DisFrame"
+      },
+      "DisMap": {
+        "properties": {
+          "market": {
+            "type": "string",
+            "title": "Market"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "validated": {
+            "type": "boolean",
+            "title": "Validated",
+            "default": false
+          },
+          "tested": {
+            "type": "string",
+            "title": "Tested"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DisRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/DisTransition"
+            },
+            "type": "array",
+            "title": "Transitions"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "version",
+          "tested",
+          "days",
+          "at",
+          "rows",
+          "transitions"
+        ],
+        "title": "DisMap",
+        "description": "AlgoMindDIS's map of a market: never validated (H-AE and H-AF failed), shown to watch, not to trade."
+      },
+      "DisObjective": {
+        "properties": {
+          "tf": {
+            "type": "string",
+            "title": "Tf"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "significance": {
+            "type": "number",
+            "title": "Significance"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tf",
+          "source",
+          "price",
+          "kind",
+          "status",
+          "significance",
+          "text"
+        ],
+        "title": "DisObjective"
+      },
+      "DisRange": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "eq": {
+            "type": "number",
+            "title": "Eq"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "position": {
+            "type": "number",
+            "title": "Position"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "eq",
+          "zone",
+          "position",
+          "valid"
+        ],
+        "title": "DisRange"
+      },
+      "DisRow": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "close": {
+            "type": "integer",
+            "title": "Close"
+          },
+          "close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Close At"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
+          "protected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protected"
+          },
+          "bullish": {
+            "type": "number",
+            "title": "Bullish"
+          },
+          "bearish": {
+            "type": "number",
+            "title": "Bearish"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "close",
+          "close_at",
+          "state",
+          "bullish",
+          "bearish"
+        ],
+        "title": "DisRow",
+        "description": "The state at one D1 close (``ChartView.rows``); times are the chart's New York wall seconds."
+      },
+      "DisTransition": {
+        "properties": {
+          "close": {
+            "type": "integer",
+            "title": "Close"
+          },
+          "close_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Close At"
+          },
+          "previous": {
+            "type": "string",
+            "title": "Previous"
+          },
+          "new": {
+            "type": "string",
+            "title": "New"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "close",
+          "close_at",
+          "previous",
+          "new",
+          "trigger"
+        ],
+        "title": "DisTransition"
+      },
+      "DisVolatility": {
+        "properties": {
+          "adr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adr"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          }
+        },
+        "type": "object",
+        "title": "DisVolatility"
+      },
       "Divergence": {
         "properties": {
           "code": {
@@ -3476,6 +4227,74 @@
           "source"
         ],
         "title": "Envelope[ControlState]"
+      },
+      "Envelope_DisMap_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisMap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[DisMap]"
       },
       "Envelope_JournalPage_": {
         "properties": {
