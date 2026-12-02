@@ -19,10 +19,10 @@ import { useDis, useMeta } from '@/api/queries'
 import { wallSeconds } from '@/charts/wall'
 import { Panel } from '@/ds/Panel'
 import { Tag } from '@/ds/Tag'
+import { closeDate } from '@/lib/days'
 import { cn } from '@/lib/utils'
 
 import { Card } from './Card'
-import { closeDate } from './dates'
 import { Changes, Strip } from './Strip'
 
 export const WINDOWS = [20, 60, 120, 250] as const

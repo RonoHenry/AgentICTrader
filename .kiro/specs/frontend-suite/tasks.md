@@ -684,7 +684,7 @@
     - **On this machine:** your calls none; blind calls 2; AlgoMindDIS 3; the language model 16, each "n too small". No ledger or equity log yet. Replay passed (H-AG). The first answer takes 1.5 s, the next 0.3 s.
     - **Tests:** the scorecard 17; `LiveAccount`'s history 4; the Console API, account and demo-root suites 205.
 
-- [ ] 489. Scorecard (Requirement 12)
+- [x] 489. Scorecard (Requirement 12)
   - **RED:**
     - The CIBar in each relation to the null.
     - The wording check: a result at its null reads "no better than <null>" with both numbers, and the words of Requirement 2.6 appear only under a passed test's label.
@@ -692,6 +692,20 @@
     - The road's stages.
   - **GREEN:** `features/scorecard/*`.
   - **Validates: Requirements 12.1-12.5, 2.3, 2.4, 2.6**
+  - **Done 2026-12-02.**
+    - **The parts** (`Parts.tsx`): one row per part in the API's order, with the unvalidated ones tagged and its source.
+      - The estimate is the design system's CIBar against every null that has a number, said as above, below or "no better than" with both numbers. The 0R null reads "flat".
+      - Below the minimum: "n too small (n of minimum)" and "against <its nulls>", with no number. A null measured on too small a sample (the drift, the paper copy) is said the same way.
+      - A part with nothing written says what writes it.
+      - **The learning loop** line: "off: no part beats its null yet", or names the parts above every null and says the loop stays off until the trader turns it on.
+    - **The wording** (`wording.ts`): edge, works, confirmed and proven appear only inside a passed stage, which carries `data-passed-test` with its test's verdict. The test walks every text node.
+    - **The demo account** (`Equity.tsx`, `EquityChart.tsx`): Lightweight Charts, loaded in the browser only.
+      - The equity is a solid line and the balance a dashed one, on the New York wall axis, with a dot at each closed day's last snapshot.
+      - Its text alternative is the one-line summary and the table of each day's close.
+      - **The table shows the snapshot's own time:** the demo run stopped at 07:00 on 26 January, and that day shows 07:00, not a 17:00 close it never saw.
+    - **The road** (`Road.tsx`): numbered stages with their status, bar, registration and result files, verdict, evidence and note. A stage without a bar shows no target. A missing `road.toml` is said.
+    - **Shared code:** the stream refreshes `['scorecard']` on calls, ledger, journal and account events. `closeDate` moved to `lib/days.ts` (shared with the Map).
+    - **Tests:** Vitest scorecard 14 and stream +1; `npm run verify` 363. E2e `scorecard.spec.ts` (demo root: the parts, task 497's note, the paper copy, the real equity chart, the road without its file, axe in three themes); the full e2e suite 46/46.
 
 - [ ] 490. The API's research (Requirement 13)
   - **RED** (`test_console_api_research.py`):

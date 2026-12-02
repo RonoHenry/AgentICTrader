@@ -6,9 +6,9 @@
 import { type KeyboardEvent, useRef } from 'react'
 
 import type { DisRow, DisTransition } from '@/api/client'
+import { closeDate } from '@/lib/days'
 import { cn } from '@/lib/utils'
 
-import { closeDate } from './dates'
 
 export const STATE_FILL: Record<string, string> = {
   BULLISH: 'bg-long', BEARISH: 'bg-short', TRANSITIONAL: 'bg-warn', NEUTRAL: 'bg-ink-3', UNDETERMINED: 'bg-line-2',

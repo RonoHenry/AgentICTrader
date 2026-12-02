@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/features/shell/ScreenPlaceholder'
+import { Scorecard } from '@/features/scorecard/Scorecard'
 
 export default function Page() {
-  return <ScreenPlaceholder screen="scorecard" />
+  return <Scorecard />
 }
