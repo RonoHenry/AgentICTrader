@@ -73,6 +73,21 @@ class Paths:
         return self.root / "data" / "journal" / "weekly_blind" / "calls.jsonl"
 
     @property
+    def backtests(self) -> Path:
+        """The backtest runs (``algo_backtester.report.RUNS_DIR``): one folder a run."""
+        return self.root / "data" / "backtests"
+
+    @property
+    def hypotheses(self) -> Path:
+        """AlgoResearch's hypotheses: committed is pre-registered, untracked is a draft."""
+        return self.root / "config" / "research" / "hypotheses"
+
+    @property
+    def research_ledger(self) -> Path:
+        """AlgoResearch's ledger of official tests (``algo_research.ledger``: ``docs/research/ledger.csv``)."""
+        return self.root / "docs" / "research" / "ledger.csv"
+
+    @property
     def road(self) -> Path:
         """The road to real money: each stage's pre-registered bar (frontend-suite Requirement 12.3)."""
         return self.root / "config" / "research" / "road.toml"

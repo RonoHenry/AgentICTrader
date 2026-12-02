@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Road", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Hypotheses", "Road", "RunCompare", "RunDetail", "RunRow", "RunStats", "RunTrades", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
            "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
@@ -834,3 +834,163 @@ class Scorecard(BaseModel):
     rows: List[ScoreRow]
     equity: EquityCurve
     road: Road
+
+
+# ── Research: the backtests and the hypotheses (Requirement 13) ───────────────────────────────────────────────────
+
+class RunStats(BaseModel):
+    """``algo_backtester.metrics.Stats`` as ``summary.json`` writes it (pinned by test); older summaries may lack a
+    field, which is then null."""
+    trades: Optional[int] = None
+    wins: Optional[int] = None
+    win_rate: Num = None
+    avg_gross_r: Num = None
+    avg_net_r: Num = None
+    total_net_r: Num = None
+    expectancy_r: Num = None
+    expectancy_ci: Optional[List[float]] = None
+    profit_factor: Num = None
+    max_drawdown_r: Num = None
+    max_drawdown_pct: Num = None
+    longest_losing_streak: Optional[int] = None
+    avg_holding_minutes: Num = None
+    avg_cost_r: Num = None
+    avg_cost_r_spread: Num = None
+    avg_cost_r_slippage: Num = None
+    avg_cost_r_commission: Num = None
+    avg_cost_r_swap: Num = None
+    cost_share: Num = None
+    evidence: Optional[str] = None
+
+
+class RunRow(BaseModel):
+    """A backtest run in the list: its manifest's what and its summary's net R per trade with the interval."""
+    id: str
+    variant: str                            # "base" without one
+    study: Optional[str] = None
+    windows: List[List[str]]
+    markets: List[str]
+    trades: Optional[int] = None
+    net_r: Num = None
+    low: Num = None
+    high: Num = None
+    win_rate: Num = None
+    evidence: Optional[str] = None
+    commit: Optional[str] = None
+    dirty: Optional[bool] = None
+    created_at: Optional[datetime] = None
+    final_validation: bool = False
+    report: bool = False
+    state: Literal["OK", "UNREADABLE"] = "OK"
+    note: Optional[str] = None
+
+
+class RunWindow(BaseModel):
+    start: str
+    end: str
+    overall: RunStats
+
+
+class RPoint(BaseModel):
+    """A closed trade's net R, at its close: the equity in R and the distribution."""
+    at: datetime
+    r: float
+    instrument: str
+    order_id: str
+
+
+class RunDetail(BaseModel):
+    run: RunRow
+    overall: RunStats
+    breakdowns: Dict[str, Dict[str, RunStats]]
+    windows: List[RunWindow]
+    counts: Dict[str, Any]
+    r_series: List[RPoint]
+    report: Optional[str] = None            # the API's path that serves report.html, when there is one
+    engine: Optional[str] = None
+    broker_profile: Optional[str] = None
+    costs_from: Optional[str] = None
+    holdout_start: Optional[str] = None
+    news_filter: Optional[str] = None
+    ai_modifiers: Optional[str] = None
+
+
+class RunTrade(BaseModel):
+    """A filled order of ``journal.csv`` (the backtester's columns), with ``executions.json``'s money."""
+    order_id: str
+    instrument: str
+    direction: Optional[str] = None
+    grade: Optional[str] = None
+    setup_id: Optional[str] = None
+    order_kind: Optional[str] = None
+    killzone: Optional[str] = None
+    time_window: Optional[str] = None
+    reason: Optional[str] = None
+    signal_at: Optional[datetime] = None
+    placed_at: Optional[datetime] = None
+    filled_at: datetime
+    entry: Num = None
+    stop: Num = None
+    target: Num = None
+    fill: Num = None
+    closed_at: Optional[datetime] = None
+    exit: Num = None
+    exit_reason: Optional[str] = None
+    gross_r: Num = None
+    net_r: Num = None
+    mae_r: Num = None
+    mfe_r: Num = None
+    holding_minutes: Num = None
+    lots: Num = None
+    risk_amount: Num = None
+    pnl: Num = None
+
+
+class RunTrades(BaseModel):
+    run: str
+    total: int
+    trades: List[RunTrade]
+    next: Optional[str] = None              # the cursor of the next page; none after the last
+
+
+class RunCompare(BaseModel):
+    """Two runs on the same measures: b's net R per trade less a's, with its bootstrap interval, and what differs."""
+    a: RunRow
+    b: RunRow
+    n_a: int
+    n_b: int
+    difference: Num = None
+    low: Num = None
+    high: Num = None
+    same_data: bool
+    differs: List[str]
+    note: Optional[str] = None
+
+
+class HypothesisResult(BaseModel):
+    test: str
+    verdict: str
+    run_at: Optional[str] = None
+    n_events: Optional[int] = None
+    stat_name: Optional[str] = None
+    stat: Num = None
+    stat_lo: Num = None
+    stat_hi: Num = None
+
+
+class Hypothesis(BaseModel):
+    """A hypothesis file: committed is pre-registered; changed since its commit or untracked, it isn't."""
+    id: str
+    title: Optional[str] = None
+    family: Optional[str] = None
+    statement: Optional[str] = None
+    created: Optional[str] = None
+    file: str
+    status: Literal["pre-registered", "changed since registered", "draft", "unknown", "unreadable"]
+    note: Optional[str] = None
+    results: List[HypothesisResult] = []
+
+
+class Hypotheses(BaseModel):
+    hypotheses: List[Hypothesis]
+    ledger: Optional[str] = None            # the ledger read, when there is one
