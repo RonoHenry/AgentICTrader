@@ -337,6 +337,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dis/{market}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Map */
+        get: operations["get_map_api_dis__market__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -842,6 +859,236 @@ export interface components {
             request: components["schemas"]["ControlRequest"] | null;
             ack: components["schemas"]["ControlAck"] | null;
         };
+        /** DisArray */
+        DisArray: {
+            /** Tf */
+            tf: string;
+            /** Kind */
+            kind: string;
+            /** Direction */
+            direction: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Formed */
+            formed?: number | null;
+            /** Zone */
+            zone?: string | null;
+            /** Counts */
+            counts: boolean;
+            /** Displaced */
+            displaced?: boolean | null;
+            /** After Sweep */
+            after_sweep?: boolean | null;
+        };
+        /** DisBar */
+        DisBar: {
+            /** Score */
+            score: number;
+            /** Lead */
+            lead: number;
+            /** Challenge */
+            challenge: number;
+        };
+        /**
+         * DisDetail
+         * @description Everything AlgoMindDIS read at one D1 close (``ChartView.detail``).
+         */
+        DisDetail: {
+            /** Close */
+            close: number;
+            /**
+             * Close At
+             * Format: date-time
+             */
+            close_at: string;
+            /** Version */
+            version: string;
+            /** State */
+            state: string;
+            /** Side */
+            side?: string | null;
+            /** Since */
+            since?: number | null;
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /** Closes */
+            closes: number;
+            /** Bullish */
+            bullish: number;
+            /** Bearish */
+            bearish: number;
+            /** Htf */
+            htf: number[];
+            /** Categories */
+            categories: {
+                [key: string]: number[];
+            };
+            /** Weights */
+            weights: {
+                [key: string]: number;
+            };
+            bar: components["schemas"]["DisBar"];
+            /** Supporting */
+            supporting: components["schemas"]["DisEvidence"][];
+            /** Conflicting */
+            conflicting: components["schemas"]["DisEvidence"][];
+            /** Evidence */
+            evidence: components["schemas"]["DisEvidence"][];
+            /** Frames */
+            frames: {
+                [key: string]: components["schemas"]["DisFrame"];
+            };
+            /** Arrays */
+            arrays: components["schemas"]["DisArray"][];
+            /** Objectives */
+            objectives: {
+                [key: string]: components["schemas"]["DisObjective"][];
+            };
+            /** Draw Text */
+            draw_text?: string | null;
+            /** Narrative */
+            narrative: string;
+            /** Time */
+            time?: string | null;
+            volatility: components["schemas"]["DisVolatility"];
+        };
+        /** DisEvidence */
+        DisEvidence: {
+            /** Category */
+            category: string;
+            /** Direction */
+            direction: string;
+            /** Tf */
+            tf: string;
+            /** Significance */
+            significance: number;
+            /** Text */
+            text: string;
+        };
+        /** DisFrame */
+        DisFrame: {
+            /** Structure */
+            structure?: string | null;
+            /** Delivery */
+            delivery?: string | null;
+            range?: components["schemas"]["DisRange"] | null;
+        };
+        /**
+         * DisMap
+         * @description AlgoMindDIS's map of a market: never validated (H-AE and H-AF failed), shown to watch, not to trade.
+         */
+        DisMap: {
+            /** Market */
+            market: string;
+            /** Version */
+            version: string;
+            /**
+             * Validated
+             * @default false
+             */
+            validated: boolean;
+            /** Tested */
+            tested: string;
+            /** Days */
+            days: number;
+            /** First Day */
+            first_day?: string | null;
+            /** At */
+            at: number;
+            /** Rows */
+            rows: components["schemas"]["DisRow"][];
+            /** Transitions */
+            transitions: components["schemas"]["DisTransition"][];
+            detail?: components["schemas"]["DisDetail"] | null;
+        };
+        /** DisObjective */
+        DisObjective: {
+            /** Tf */
+            tf: string;
+            /** Source */
+            source: string;
+            /** Price */
+            price: number;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Significance */
+            significance: number;
+            /** Text */
+            text: string;
+        };
+        /** DisRange */
+        DisRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Eq */
+            eq: number;
+            /** Zone */
+            zone: string;
+            /** Position */
+            position: number;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * DisRow
+         * @description The state at one D1 close (``ChartView.rows``); times are the chart's New York wall seconds.
+         */
+        DisRow: {
+            /** Open */
+            open: number;
+            /** Close */
+            close: number;
+            /**
+             * Close At
+             * Format: date-time
+             */
+            close_at: string;
+            /** State */
+            state: string;
+            /** Side */
+            side?: string | null;
+            /** Draw */
+            draw?: number | null;
+            /** Protected */
+            protected?: number | null;
+            /** Bullish */
+            bullish: number;
+            /** Bearish */
+            bearish: number;
+        };
+        /** DisTransition */
+        DisTransition: {
+            /** Close */
+            close: number;
+            /**
+             * Close At
+             * Format: date-time
+             */
+            close_at: string;
+            /** Previous */
+            previous: string;
+            /** New */
+            new: string;
+            /** Trigger */
+            trigger: string;
+        };
+        /** DisVolatility */
+        DisVolatility: {
+            /** Adr */
+            adr?: number | null;
+            /** Ratio */
+            ratio?: number | null;
+            /** Phase */
+            phase?: string | null;
+        };
         /** Divergence */
         Divergence: {
             /**
@@ -1055,6 +1302,23 @@ export interface components {
             /** Age S */
             age_s?: number | null;
             data?: components["schemas"]["ControlState"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[DisMap] */
+        Envelope_DisMap_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["DisMap"] | null;
             /** Error */
             error?: string | null;
         };
@@ -2332,6 +2596,41 @@ export interface operations {
                 };
             };
             /** @description A market or timeframe the chart doesn't have. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_map_api_dis__market__get: {
+        parameters: {
+            query?: {
+                /** @description the D1 close to read at (default the last one) */
+                at?: string | null;
+                /** @description how many D1 closes the strip shows, to the one read */
+                closes?: number;
+            };
+            header?: never;
+            path: {
+                /** @description any market with D1 bars: XAUUSD */
+                market: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DisMap_"];
+                };
+            };
+            /** @description A market name that isn't one. */
             422: {
                 headers: {
                     [name: string]: unknown;

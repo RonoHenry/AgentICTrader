@@ -5,17 +5,17 @@
  * - **The URL** holds the market (the path), the timeframe, and the deep link: `at` and `order`, from a Journal row or
  *   a backtest trade, centre the chart on that time with that trade's marks.
  * - **The style** (TradingView, Mono, Color) is kept in this browser.
- * - **The layers** switch on and off: Machine, Thesis, Your calls, Killzones, Calendar (off until asked) and Broker.
- *   No layer receives the forming bar.
+ * - **The layers** switch on and off: Machine, Thesis, Your calls, Killzones, Calendar (off until asked), Broker, and
+ *   Map (AlgoMindDIS, unvalidated: off until asked, or `map=on` from the Map). No layer receives the forming bar.
  * - **"What it sees"** follows the crosshair, else now.
  * - **The text alternative** is the one-line summary and the markers as a table.
  */
 import { useMemo, useState } from 'react'
 
-import { useBars, useCalendarEvents, useCallsHistory, useLedger, useMachine, useMeta } from '@/api/queries'
+import { useBars, useCalendarEvents, useCallsHistory, useDis, useLedger, useMachine, useMeta } from '@/api/queries'
 import {
   brokerLayer, calendarLayer, callsLayer, closedBars, combine, EMPTY, killzonesLayer, LAYERS, type LayerId, type LayerOutput,
-  machineLayer, thesisLayer,
+  machineLayer, mapLayer, thesisLayer,
 } from '@/charts/layers'
 import { LazyChartPane } from '@/charts/LazyChartPane'
 import { CHART_STYLES, useChartStyle } from '@/charts/styles'
@@ -33,8 +33,11 @@ type Tf = (typeof TIMEFRAMES)[number]
 const SPAN: Record<Tf, number> = { M1: 60, M5: 300, M15: 900, H1: 3600, H4: 14_400, D1: 86_400, W1: 604_800, MN: 2_678_400 }
 const LIMITS: Partial<Record<Tf, number>> = { D1: 400, W1: 160, MN: 60 }
 const LAYER_LABEL = Object.fromEntries(LAYERS.map((l) => [l.id, l.label])) as Record<LayerId, string>
+/** The closes the map layer reads: a D1 chart's 400 candles. */
+const MAP_CLOSES = 400
+const UNVALIDATED_MAP = 'The map layer is AlgoMindDIS: it failed its tests (H-AE, H-AF). Shown to watch, not to trade.'
 
-type View = { tf: Tf; at: string | null; order: string | null; limit: number | null }
+type View = { tf: Tf; at: string | null; order: string | null; limit: number | null; map: boolean }
 
 export function parseView(search: string): View {
   const p = new URLSearchParams(search)
@@ -42,7 +45,7 @@ export function parseView(search: string): View {
   const at = p.get('at')
   const limit = Number(p.get('limit'))
   return { tf, at: at && !Number.isNaN(Date.parse(at)) ? at : null, order: p.get('order') || null,
-           limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 10_000) : null }
+           limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 10_000) : null, map: p.get('map') === 'on' }
 }
 
 function toSearch(v: View): string {
@@ -50,6 +53,7 @@ function toSearch(v: View): string {
   if (v.at) p.set('at', v.at)
   if (v.order) p.set('order', v.order)
   if (v.limit) p.set('limit', String(v.limit))
+  if (v.map) p.set('map', 'on')
   return p.toString()
 }
 
@@ -69,7 +73,7 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
   const clock = now ?? mounted
   const [style, setStyle] = useChartStyle()
   const [enabled, setEnabled] = useState<Record<LayerId, boolean>>(
-    () => Object.fromEntries(LAYERS.map((l) => [l.id, l.on])) as Record<LayerId, boolean>)
+    () => ({ ...(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])) as Record<LayerId, boolean>), map: view.map }))
   const [hover, setHover] = useState<number | null>(null)
   const [table, setTable] = useState(false)
 
@@ -88,6 +92,9 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
   const calendar = useCalendarEvents(enabled.calendar && first !== undefined && last !== undefined
     ? { from: wallDate(first), to: wallDate(last), market } : null)
   const records = machine.data?.state === 'OK' ? machine.data.data ?? null : null
+  // The map to the chart's end, not to the close a link opened: each read draws only from its own close on.
+  const dis = useDis({ market, at: to, closes: MAP_CLOSES }, { enabled: enabled.map })
+  const disMap = dis.data?.state === 'OK' ? dis.data.data ?? null : null
 
   const outputs = useMemo((): Partial<Record<LayerId, LayerOutput>> => {
     if (!closed) return {}
@@ -98,13 +105,19 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
       killzones: killzonesLayer(closed, tf),
       calendar: calendar.data?.data ? calendarLayer(calendar.data.data.events, closed) : EMPTY,
       broker: ledger.data?.data ? brokerLayer(ledger.data.data.trades, market, closed) : EMPTY,
+      map: disMap ? mapLayer(disMap, closed) : EMPTY,
     }
-  }, [closed, records, order, calls.data, tf, calendar.data, ledger.data, market])
+  }, [closed, records, order, calls.data, tf, calendar.data, ledger.data, market, disMap])
   const layers = useMemo(() => combine(outputs, enabled), [outputs, enabled])
   const focusAt = at ? wallSeconds(at) : null
   const summary = data ? chartSummary(data, layers.markers, digits) : ''
 
   const set = (change: Partial<View>) => onSearch(toSearch({ ...view, ...change }))
+  // The map is kept in the URL, so the Map's link and a reload keep it; the other layers are this view's own.
+  const toggle = (id: LayerId) => {
+    setEnabled((e) => ({ ...e, [id]: !e[id] }))
+    if (id === 'map') set({ map: !enabled.map })
+  }
   const chip = (on: boolean) => cn('rounded-ctl border px-2 py-0.5 text-small font-num',
     on ? 'border-agent bg-agent-soft text-ink' : 'border-line-2 text-ink-2 hover:text-ink')
 
@@ -134,10 +147,16 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
           <legend className="sr-only">Layers</legend>
           {LAYERS.map((l) => (
             <label key={l.id} className="inline-flex items-center gap-1 text-small text-ink-2">
-              <input type="checkbox" checked={enabled[l.id]} onChange={() => setEnabled((e) => ({ ...e, [l.id]: !e[l.id] }))} />
+              <input type="checkbox" checked={enabled[l.id]} onChange={() => toggle(l.id)} />
               {l.label}
             </label>
           ))}
+          {enabled.map && (
+            <span data-testid="map-unvalidated" title={UNVALIDATED_MAP}>
+              <Tag tone="warn">UNVALIDATED</Tag>
+              <span className="sr-only">: {UNVALIDATED_MAP}</span>
+            </span>
+          )}
         </fieldset>
         {data && (
           <span className="flex items-center gap-1.5">

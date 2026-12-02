@@ -623,12 +623,35 @@
       - Totals: Python 170 passed; `npm run verify` passed all 5 steps (`/charts` 152.9 KB, Lightweight Charts in its own lazy chunk); e2e 40 passed.
   - **Validates: Requirements 6.1-6.8, 18.4, 19.3**
 
-- [ ] 487. Map (Requirement 8)
+- [x] 487. Map (Requirement 8)
   - **RED:**
     - API (`test_console_api_dis.py`): rows, transitions and the detail from `ChartView`, with UNVALIDATED naming H-AE and H-AF.
     - UI: the strip, the card, the band, and Open on chart.
   - **GREEN:** `routes/dis.py`, `features/map/*`.
   - **Validates: Requirements 8.1-8.4, 2.5**
+  - **Done 2026-12-02.**
+    - **API:** `GET /api/dis/{m}?at=&closes=` (`console_api/dis.py`).
+      - It returns `ChartView`'s rows, transitions and detail, as Noculus's engine chart shows them (V2), each close with its UTC `close_at` for Charts' deep link.
+      - **The trading days** are the API's own D1 bars (the terminal, else the snapshots, stitched), up to 1500 as Noculus warms up. A D1 bar's date is the day it closes on.
+      - **Cache:** the view is built once per market until a new day closes or the source changes. On the real snapshots the first answer takes 4-6 s, the rest about 0.5 s.
+      - **Window:** `closes` counts D1 closes, not calendar days. `at` reads the map as of that close, with nothing after it.
+      - **Fewer than 260 trading days** answers NO_DATA, with the count.
+      - **Unvalidated:** every answer has `validated: false` and `tested` (UNVALIDATED, naming H-AE and H-AF, plus `algomind_dis.view.HAF`).
+      - **Start-up:** AlgoMindDIS's view loads on the first request (3 s, and it pulls in MetaTrader5). Its settings were already imported through `thesis_engine.settings`; they are light.
+    - **`features/map`:**
+      - The band, on every view, including NO_DATA and before the answer.
+      - The strip: one bar per close, coloured by state, as tall as the leading score, named in words, one tab stop with the arrows, Home and End.
+      - The changes table, the window (20/60/120/250 closes) and the market select.
+      - The card at the close picked: the side (once), draw and protected level, since; the scores by category with weights, the weighted and higher-frame totals and the bar to establish; the evidence both ways; both branches; the frames; the arrays in play; the narrative in the voice face.
+      - The strip keeps its window to the last close while the card reads the close picked (a second query, `closes=1`): the API reads a close as of itself.
+      - The panels wait 30 s before they say OFFLINE (the first build).
+    - **Charts: the Map layer** (`charts/layers/map.ts`): AlgoMindDIS's draw (dashed) and protected level (dotted) in the agent's colour, labelled "unvalidated".
+      - Each run of the same side and levels is drawn from the close that read it to the next close that read something else. The last read holds a day, never into the forming bar.
+      - Each change sits on the candle whose close made it.
+      - The layer is off until asked; `map=on` (the Map's "Open on chart") turns it on and keeps it in the URL. An UNVALIDATED tag shows while it is on.
+      - It reads the map to the chart's end, not to the close a link opened: each read only draws from its own close on.
+    - **Demo root:** a second snapshot, `demo-history`, holds a GBPUSD walk over 84 weeks with slow swings, so AlgoMindDIS takes sides (8 changes in the last 57 closes).
+    - **Tests:** API 7. Vitest: map 14, layers +3, charts +2. E2e `map.spec.ts`: the real AlgoMindDIS on the walk, the strip, a change opening its close, Open on chart with the layer's changes on the chart, axe on both screens, and a short-history market saying so. Full e2e 42/42; verify 348/348.
 
 ## Phase 4: learn and research
 

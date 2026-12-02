@@ -6,6 +6,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { okDis } from '@/test/fixtures'
+
 import { wallSeconds } from '../wall'
 import { brokerLayer } from './broker'
 import { calendarLayer } from './calendar'
@@ -13,6 +15,7 @@ import { callsLayer } from './calls'
 import { combine } from './index'
 import { killzonesLayer } from './killzones'
 import { machineLayer } from './machine'
+import { mapLayer } from './map'
 import { closedBars, snap } from './snap'
 import { thesisLayer } from './thesis'
 import type { ClosedBars } from './types'
@@ -141,6 +144,42 @@ describe('the calendar and the broker', () => {
       diverged: [] }], 'XAUUSD', BARS)
     expect(out.markers.map((m) => [m.time, m.text, m.tone])).toEqual([
       [W('2026-12-01 08:30'), 'MT5 fill 2690.4', 'ink'], [W('2026-12-01 09:30'), 'MT5 close', 'ink']])
+  })
+})
+
+describe('the map', () => {
+  const MAP = okDis.data!
+
+  it("draws AlgoMindDIS's draw and protected level from the close that read them, marked unvalidated", () => {
+    const out = mapLayer(MAP, BARS)
+    expect(out.segments.map((s) => [s.price, s.label, s.tone, s.style, s.from, s.to])).toEqual([
+      [2712.4, 'DIS draw · unvalidated', 'agent', 'dashed', W('2026-11-25 17:00'), W('2026-12-01 10:00')],
+      [2655, 'DIS protected · unvalidated', 'agent', 'dotted', W('2026-11-25 17:00'), W('2026-12-01 10:00')]])
+    expect(out.segments.every((s) => s.layer === 'map')).toBe(true)
+    expect(out.markers).toEqual([])                                                   // its changes are before this chart
+  })
+
+  it('marks each change on the D1 candle whose close made it, and ends the lines where the levels move', () => {
+    const days = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-29'].map((d) => W(`${d} 17:00`))
+    const d1 = closedBars(days.map((time) => ({ time, open: 1, high: 2, low: 0.5, close: 1.5 })),
+      { time: W('2026-11-30 17:00'), open: 1, high: 2, low: 0.5, close: 1.5 }, 'D1')          // Tue 1 Dec's candle forming
+    const moved = { ...MAP, rows: MAP.rows.map((r, i) => (i === 4 ? { ...r, draw: 2720 } : r)) }
+    const out = mapLayer(moved, d1)
+    expect(out.markers.map((m) => [m.time, m.text, m.title, m.at])).toEqual([
+      [W('2026-11-24 17:00'), 'DIS BULLISH', 'AlgoMindDIS (unvalidated): UNDETERMINED → BULLISH: established: 0.53 vs 0.26',
+       '2026-11-25T22:00:00Z'],
+      [W('2026-11-29 17:00'), 'DIS TRANSITIONAL',
+       'AlgoMindDIS (unvalidated): BULLISH → TRANSITIONAL: the D1 structure broke bearish', '2026-11-30T22:00:00Z'],
+    ])
+    expect(out.markers[0]).toMatchObject({ layer: 'map', tone: 'agent', shape: 'circle', position: 'aboveBar' })
+    // The 25th's levels hold to the 30th's close, where the draw moved; the 30th's read is for the forming candle.
+    expect(out.segments.map((s) => [s.price, s.from, s.to])).toEqual([
+      [2712.4, W('2026-11-25 17:00'), W('2026-11-30 17:00')], [2655, W('2026-11-25 17:00'), W('2026-11-30 17:00')]])
+  })
+
+  it('draws nothing when no side was read', () => {
+    const none = { ...MAP, rows: MAP.rows.map((r) => ({ ...r, side: null, draw: null, protected: null })), transitions: [] }
+    expect(mapLayer(none, BARS)).toEqual({ markers: [], lines: [], segments: [], boxes: [] })
   })
 })
 

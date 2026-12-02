@@ -29,10 +29,14 @@ export const queryKeys = {
   bars: (query: BarsQuery) => ['bars', query] as const,
   machine: (market: string) => ['machine', market] as const,
   calendarEvents: (query: CalendarQuery) => ['calendar', 'events', query] as const,
+  // The Map: AlgoMindDIS reads the D1 bars, which aren't a watched file either.
+  dis: (query: DisQuery) => ['dis', query] as const,
 }
 
 export type BarsQuery = { market: string; tf: string; to?: string; limit?: number }
 export type CalendarQuery = { from: string; to: string; market: string }
+/** The Map at a D1 close (default the last), with the closes up to it (`GET /api/dis/{market}`). */
+export type DisQuery = { market: string; at?: string; closes?: number }
 
 /** The Journal's filters as the API reads them (`GET /api/journal`). */
 export type JournalQuery = { market?: string; kind?: string; day?: string; q?: string; order?: string }
@@ -205,6 +209,22 @@ export function useCalendarEvents(query: CalendarQuery | null) {
     queryKey: queryKeys.calendarEvents(query ?? { from: '', to: '', market: '' }),
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/calendar/events', { signal, params: { query: query! } })),
     enabled: query !== null,
+  })
+}
+
+/**
+ * AlgoMindDIS's map of a market (Requirement 8), unvalidated. The API builds it once per trading day: the first answer
+ * takes seconds, the closes after it don't.
+ */
+export function useDis(query: DisQuery, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.dis(query),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/dis/{market}', {
+      signal, params: { path: { market: query.market }, query: { at: query.at, closes: query.closes } },
+    })),
+    enabled,
+    // The last answer stays while the next close loads, but never another market's.
+    placeholderData: (previous, last) => (last?.queryKey[1].market === query.market ? previous : undefined),
   })
 }
 

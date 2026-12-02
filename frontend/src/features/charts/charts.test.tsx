@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LayerOutput } from '@/charts/layers/types'
 import { candleTokens, chartScope } from '@/charts/styles'
 import { expectAccessible } from '@/test/axe'
-import { okBars, okCalendarEvents, okCallsHistory, okLedger, okMachine, okMeta, WALL } from '@/test/fixtures'
+import { okBars, okCalendarEvents, okCallsHistory, okDis, okLedger, okMachine, okMeta, WALL } from '@/test/fixtures'
 import { withQuery } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -49,6 +49,7 @@ beforeEach(() => {
     http.get('/api/calls/history', ({ request }) => { log(request.url); return HttpResponse.json(okCallsHistory) }),
     http.get('/api/calendar/events', ({ request }) => { log(request.url); return HttpResponse.json(okCalendarEvents) }),
     http.get('/api/hands/ledger', () => HttpResponse.json(okLedger)),
+    http.get('/api/dis/:market', ({ request }) => { log(decodeURIComponent(request.url)); return HttpResponse.json(okDis) }),
   )
 })
 
@@ -113,6 +114,32 @@ describe('the toolbar', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Calendar' }))
     await waitFor(() => expect(given!.layers.markers.some((m) => m.layer === 'calendar')).toBe(true))
     expect(asked.find((u) => u.startsWith('/api/calendar/events'))).toBe('/api/calendar/events?from=2026-12-01&to=2026-12-01&market=XAUUSD')
+  })
+})
+
+describe('the map layer', () => {
+  it('is off until asked; then AlgoMindDIS draws its draw and protected level, marked UNVALIDATED', async () => {
+    const user = userEvent.setup()
+    const { spy } = charts()
+    await ready()
+    expect(asked.some((u) => u.startsWith('/api/dis'))).toBe(false)
+    expect(screen.queryByTestId('map-unvalidated')).toBeNull()
+    await user.click(screen.getByRole('checkbox', { name: 'Map' }))
+    await waitFor(() => expect(given!.layers.segments.some((s) => s.layer === 'map')).toBe(true))
+    expect(given!.layers.segments.filter((s) => s.layer === 'map').map((s) => [s.price, s.label]))
+      .toEqual([[2712.4, 'DIS draw · unvalidated'], [2655, 'DIS protected · unvalidated']])
+    expect(screen.getByTestId('map-unvalidated')).toHaveTextContent(/UNVALIDATED/)
+    expect(screen.getByTestId('map-unvalidated')).toHaveAttribute('title', expect.stringMatching(/H-AE.*H-AF/))
+    expect(spy).toHaveBeenLastCalledWith('tf=H1&map=on')
+    expect(asked.find((u) => u.startsWith('/api/dis'))).toBe('/api/dis/XAUUSD?closes=400')
+  })
+
+  it("is on from the Map's link, read to the chart's end: each read draws only from its own close on", async () => {
+    charts('tf=D1&at=2026-11-30T22:00:00Z&map=on')
+    await waitFor(() => expect(asked.some((u) => u.startsWith('/api/dis/XAUUSD'))).toBe(true))
+    // The chart runs half a chart past the close opened, here to now: so does the map.
+    expect(asked.find((u) => u.startsWith('/api/dis'))).toBe(`/api/dis/XAUUSD?at=${NOW.toISOString()}&closes=400`)
+    expect(screen.getByRole('checkbox', { name: 'Map' })).toBeChecked()
   })
 })
 

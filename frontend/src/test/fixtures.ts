@@ -4,7 +4,7 @@
  */
 import type {
   AccountEnvelope, BarsEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CalendarEventsEnvelope, CallHistoryEnvelope, CallRow,
-  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, JournalEntry, JournalEnvelope, LedgerEnvelope,
+  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, JournalEntry, JournalEnvelope, LedgerEnvelope,
   LimitsEnvelope, MachineEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
 
@@ -348,4 +348,66 @@ export const okCalendarEvents: CalendarEventsEnvelope = {
   data: { first_date: '2024-09-02', last_date: '2026-12-31', covered: true,
           events: [{ at: '2026-12-01T13:30:00Z', currency: 'USD', country: 'US', event: 'CPI m/m', importance: 'HIGH',
                      actual: null, forecast: 0.3, previous: 0.2, markets: ['XAUUSD'] }] },
+}
+
+/** AlgoMindDIS's map of XAUUSD over five D1 closes, Tue 24 to Mon 30 Nov 2026: established bullish on the 25th,
+ * challenged on the 30th. Each close is 17:00 New York (22:00 UTC in November). */
+const disRow = (day: string, state: string, side: string | null, bullish: number, bearish: number): DisRow => ({
+  open: WALL(`${day} 17:00`) - 86400, close: WALL(`${day} 17:00`), close_at: `${day}T22:00:00Z`, state, side,
+  draw: side ? 2712.4 : null, protected: side ? 2655 : null, bullish, bearish })
+
+export const okDis: DisEnvelope = {
+  state: 'OK', as_of: '2026-11-30T22:00:00Z', source: 'data/research/snapshots/mt5-m1-2026-11b/XAUUSD_M1.parquet',
+  age_s: 61_200, error: null,
+  data: {
+    market: 'XAUUSD', version: 'v2', validated: false,
+    tested: 'UNVALIDATED: AlgoMindDIS failed its tests (H-AE, H-AF). v1 was tested 1996-2022 (H-AF, failed): its sides '
+      + 'reached their draw 12.4% of the time, random starts at the same distances 12.4%. Shown to watch, not to trade.',
+    days: 1386, first_day: '2021-07-16', at: WALL('2026-11-30 17:00'),
+    rows: [disRow('2026-11-24', 'UNDETERMINED', null, 0.31, 0.22), disRow('2026-11-25', 'BULLISH', 'BULLISH', 0.53, 0.26),
+           disRow('2026-11-26', 'BULLISH', 'BULLISH', 0.55, 0.24), disRow('2026-11-27', 'BULLISH', 'BULLISH', 0.5, 0.3),
+           disRow('2026-11-30', 'TRANSITIONAL', 'BULLISH', 0.41, 0.47)],
+    transitions: [
+      { close: WALL('2026-11-25 17:00'), close_at: '2026-11-25T22:00:00Z', previous: 'UNDETERMINED', new: 'BULLISH',
+        trigger: 'established: 0.53 vs 0.26' },
+      { close: WALL('2026-11-30 17:00'), close_at: '2026-11-30T22:00:00Z', previous: 'BULLISH', new: 'TRANSITIONAL',
+        trigger: 'the D1 structure broke bearish' },
+    ],
+    detail: {
+      close: WALL('2026-11-30 17:00'), close_at: '2026-11-30T22:00:00Z', version: 'v2', state: 'TRANSITIONAL', side: 'BULLISH',
+      since: WALL('2026-11-25 17:00'), draw: 2712.4, protected: 2655, closes: 4, bullish: 0.41, bearish: 0.47, htf: [0.6, 0.2],
+      categories: { STRUCTURE: [0, 1], LIQUIDITY: [0.5, 0], PREMIUM_DISCOUNT: [1, 0], PD_ARRAY: [0.75, 0],
+                    DELIVERY: [0.375, 0.25] },
+      weights: { STRUCTURE: 0.25, LIQUIDITY: 0.25, PREMIUM_DISCOUNT: 0.2, PD_ARRAY: 0.15, DELIVERY: 0.15 },
+      bar: { score: 0.5, lead: 0.2, challenge: 0.3 },
+      supporting: [{ category: 'PREMIUM_DISCOUNT', direction: 'BULLISH', tf: 'W1', significance: 0.8, text: 'price in the W1 discount' },
+                   { category: 'PD_ARRAY', direction: 'BULLISH', tf: 'D1', significance: 0.6, text: 'a D1 bullish FVG holds' }],
+      conflicting: [{ category: 'STRUCTURE', direction: 'BEARISH', tf: 'D1', significance: 0.9, text: 'the D1 structure broke bearish' }],
+      evidence: [{ category: 'PREMIUM_DISCOUNT', direction: 'BULLISH', tf: 'W1', significance: 0.8, text: 'price in the W1 discount' },
+                 { category: 'PD_ARRAY', direction: 'BULLISH', tf: 'D1', significance: 0.6, text: 'a D1 bullish FVG holds' },
+                 { category: 'STRUCTURE', direction: 'BEARISH', tf: 'D1', significance: 0.9, text: 'the D1 structure broke bearish' }],
+      frames: {
+        MN1: { structure: 'BULLISH', delivery: 'BULLISH_DELIVERY',
+               range: { low: 2400, high: 2800, eq: 2600, zone: 'PREMIUM', position: 0.21, valid: true } },
+        W1: { structure: 'BULLISH', delivery: 'TRANSITIONAL',
+              range: { low: 2610, high: 2740, eq: 2675, zone: 'DISCOUNT', position: -0.12, valid: false } },
+        D1: { structure: 'BEARISH', delivery: 'TRANSITIONAL', range: null },
+      },
+      arrays: [
+        { tf: 'D1', kind: 'FVG', direction: 'BULLISH', low: 2660, high: 2671.5, formed: WALL('2026-11-24 17:00'), zone: 'DISCOUNT',
+          counts: true, displaced: true, after_sweep: false },
+        { tf: 'W1', kind: 'OB', direction: 'BEARISH', low: 2730, high: 2745, formed: null, zone: 'PREMIUM', counts: false,
+          displaced: null, after_sweep: null },
+      ],
+      objectives: {
+        BULLISH: [{ tf: 'W1', source: 'SWING', price: 2712.4, kind: 'BSL', status: 'UNTAKEN', significance: 0.82,
+                    text: 'the W1 high 2712.4' }],
+        BEARISH: [{ tf: 'D1', source: 'SWING', price: 2655, kind: 'SSL', status: 'UNTAKEN', significance: 0.64,
+                    text: 'the D1 low 2655.0' }],
+      },
+      draw_text: 'the W1 high 2712.4',
+      narrative: 'XAUUSD at 2026-12-01 00:00 UTC: TRANSITIONAL (BULLISH), confidence 0.41.\nDelivery on D1: TRANSITIONAL.',
+      time: 'Monday', volatility: { adr: 31.2, ratio: 1.4, phase: 'expansion' },
+    },
+  },
 }

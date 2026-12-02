@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
            "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
@@ -626,3 +626,127 @@ class CalendarEvents(BaseModel):
     first_date: str                         # the calendar's span, UTC dates
     last_date: str
     covered: bool                           # False when the range reaches past it
+
+
+# ── the Map: AlgoMindDIS (Requirement 8) ───────────────────────────────────────────────────────────────────────────
+
+class DisRow(BaseModel):
+    """The state at one D1 close (``ChartView.rows``); times are the chart's New York wall seconds."""
+    open: int
+    close: int
+    close_at: datetime                      # the same close, UTC: what Charts' deep link takes
+    state: str
+    side: Optional[str] = None
+    draw: Num = None
+    protected: Num = None
+    bullish: float
+    bearish: float
+
+
+class DisTransition(BaseModel):
+    close: int
+    close_at: datetime
+    previous: str
+    new: str
+    trigger: str
+
+
+class DisEvidence(BaseModel):
+    category: str
+    direction: str
+    tf: str
+    significance: float
+    text: str
+
+
+class DisRange(BaseModel):
+    low: float
+    high: float
+    eq: float
+    zone: str
+    position: float
+    valid: bool
+
+
+class DisFrame(BaseModel):
+    structure: Optional[str] = None
+    delivery: Optional[str] = None
+    range: Optional[DisRange] = None
+
+
+class DisArray(BaseModel):
+    tf: str
+    kind: str
+    direction: str
+    low: float
+    high: float
+    formed: Optional[int] = None
+    zone: Optional[str] = None
+    counts: bool
+    displaced: Optional[bool] = None
+    after_sweep: Optional[bool] = None
+
+
+class DisObjective(BaseModel):
+    tf: str
+    source: str
+    price: float
+    kind: str
+    status: str
+    significance: float
+    text: str
+
+
+class DisBar(BaseModel):
+    score: float
+    lead: float
+    challenge: float
+
+
+class DisVolatility(BaseModel):
+    adr: Num = None
+    ratio: Num = None
+    phase: Optional[str] = None
+
+
+class DisDetail(BaseModel):
+    """Everything AlgoMindDIS read at one D1 close (``ChartView.detail``)."""
+    close: int
+    close_at: datetime
+    version: str
+    state: str
+    side: Optional[str] = None
+    since: Optional[int] = None
+    draw: Num = None
+    protected: Num = None
+    closes: int
+    bullish: float
+    bearish: float
+    htf: List[float]
+    categories: Dict[str, List[float]]      # each category's (bullish, bearish) score
+    weights: Dict[str, float]
+    bar: DisBar
+    supporting: List[DisEvidence]
+    conflicting: List[DisEvidence]
+    evidence: List[DisEvidence]
+    frames: Dict[str, DisFrame]
+    arrays: List[DisArray]
+    objectives: Dict[str, List[DisObjective]]
+    draw_text: Optional[str] = None
+    narrative: str
+    time: Optional[str] = None
+    volatility: DisVolatility
+
+
+class DisMap(BaseModel):
+    """AlgoMindDIS's map of a market: never validated (H-AE and H-AF failed), shown to watch, not to trade."""
+    market: str
+    version: str
+    validated: bool = False
+    tested: str                             # the UNVALIDATED band's text, naming the failed tests
+    days: int                               # the trading days it read
+    first_day: Optional[str] = None
+    at: int                                 # the close shown (wall seconds)
+    rows: List[DisRow]
+    transitions: List[DisTransition]
+    detail: Optional[DisDetail] = None

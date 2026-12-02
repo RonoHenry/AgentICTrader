@@ -12,7 +12,9 @@
 
 The files are the runner's own (its status and journals) and its MT5 side's (`te_bridge.json`, the `MT5Ledger`,
 `LiveAccount`'s state), written by the project's writers, and the recorded bars as a snapshot (`demo-walk`) for the
-chart.
+chart. A second snapshot (`demo-history`) holds another market's walk over 84 weeks, about 420 trading days: enough
+D1 closes for AlgoMindDIS's weekly and monthly frames, and slow swings so it takes sides now and then, for the Map
+(task 487).
 
 The fake MT5:
 - fills a market order at the last closed minute's close (plus the spread for a buy);
@@ -42,6 +44,7 @@ for p in (REPO, REPO / "backend"):                     # the project, and the su
 
 UTC = timezone.utc
 MARKET = "EURUSD"
+MAP_MARKET = "GBPUSD"                                  # the Map's market: its own long walk
 START = datetime(2022, 1, 24, 0, tzinfo=UTC)
 END = datetime(2022, 1, 26, 12, tzinfo=UTC)          # the 26th's trade is open: for the kill
 EVERY = timedelta(hours=4)
@@ -184,6 +187,7 @@ def build(root: Path, start: datetime = START, end: datetime = END, every: timed
     """The recorded run into ``root``. Returns what it did: the market, the run's end and cycle, the orders sent, the
     trade left open and its order."""
     import fakeredis
+    import numpy as np
     import pandas as pd
 
     from agent.brokers.mt5 import MT5Ledger
@@ -233,10 +237,15 @@ def build(root: Path, start: datetime = START, end: datetime = END, every: timed
     shot = Path(root) / "data" / "research" / "snapshots" / "demo-walk" / f"{MARKET}_M1.parquet"
     shot.parent.mkdir(parents=True, exist_ok=True)
     walk[["time", "open", "high", "low", "close", "spread"]].to_parquet(shot, index=False)
+    history = Path(root) / "data" / "research" / "snapshots" / "demo-history" / f"{MAP_MARKET}_M1.parquet"
+    history.parent.mkdir(parents=True, exist_ok=True)
+    long = walk_m1(84, seed=5, start="2020-08-02 17:00")
+    swing = 0.08 * np.sin(2 * np.pi * 3 * np.arange(len(long)) / len(long))     # slow swings: sides to take
+    long.assign(**{k: long[k] + swing for k in ("open", "high", "low", "close")}).to_parquet(history, index=False)
     sent = [o for o, d in bridge.decided.items() if d["event"] == "SENT"]
     open_ = broker.ledger.active()
     return {"market": MARKET, "end": end, "every_s": int(every.total_seconds()), "sent": len(sent),
-            "open": len(open_), "open_trade": open_[0]["trade_id"] if open_ else None,
+            "open": len(open_), "open_trade": open_[0]["trade_id"] if open_ else None, "map_market": MAP_MARKET,
             "open_order": open_[0]["setup_id"] if open_ else None}
 
 

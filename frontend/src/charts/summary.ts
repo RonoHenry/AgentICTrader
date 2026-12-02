@@ -9,7 +9,7 @@ import type { LayerId, Marker } from './layers/types'
 import { formatWall } from './wall'
 
 const NAMES: Record<LayerId, string> = { machine: 'machine', thesis: 'thesis', calls: 'calls', killzones: 'killzones',
-                                         calendar: 'calendar', broker: 'broker' }
+                                         calendar: 'calendar', broker: 'broker', map: 'map (unvalidated)' }
 
 export function chartSummary(bars: Bars, markers: Marker[], digits: number): string {
   const n = bars.bars.length
