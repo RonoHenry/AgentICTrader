@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import console_api
 from console_api.paths import Paths
-from console_api.routes import bars, calendar, calls, control, dis, hands, journal, live, meta
+from console_api.routes import bars, calendar, calls, control, dis, hands, journal, live, meta, scorecard
 from console_api.security import WriteGuard
 from console_api.settings import Settings
 from console_api.stream import Hub, Watcher, watched
@@ -79,6 +79,6 @@ def create_app(paths: Paths, settings: Settings = Settings(), clock: Callable[[]
                        allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Content-Type", "X-Console"],
                        max_age=600)
     for router in (meta.router, live.router, hands.router, control.router, calendar.router, journal.router,
-                   calls.router, bars.router, dis.router, stream_router):
+                   calls.router, bars.router, dis.router, scorecard.router, stream_router):
         app.include_router(router)
     return app

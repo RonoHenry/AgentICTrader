@@ -108,12 +108,20 @@ class SimAccount:
 
 class LiveAccount(SimAccount):
     """SimAccount on the broker's numbers (live-execution Requirement 4). ``sync`` replaces ``book`` and ``mark``:
-    the terminal's balance is the closed-trade equity, and its equity minus its balance is the open P&L."""
+    the terminal's balance is the closed-trade equity, and its equity minus its balance is the open P&L.
+
+    With ``history_path`` each sync is also a line of a JSON-lines file (t, balance, equity, open trades): the
+    Console's equity curve (frontend-suite Requirement 12.2). A line at most every ``HISTORY_EVERY`` unless the
+    balance or the open trades change, so a runner syncing every minute writes a few hundred lines a day."""
+
+    HISTORY_EVERY = timedelta(minutes=5)
 
     def __init__(self, risk_per_trade: float, compounding: bool = False,
-                 state_path: Optional[str | Path] = None) -> None:
+                 state_path: Optional[str | Path] = None, history_path: Optional[str | Path] = None) -> None:
         super().__init__(0.0, risk_per_trade, compounding)
         self._path = Path(state_path) if state_path else None
+        self._history = Path(history_path) if history_path else None
+        self._last_line: Optional[tuple] = None             # (t, balance, open trades) of the last line written
         self._started = False
         if self._path is not None and self._path.exists():
             self._load(json.loads(self._path.read_text(encoding="utf-8")))
@@ -130,6 +138,19 @@ class LiveAccount(SimAccount):
         self.equity = balance
         self.mark(t, equity - balance, open_trades)
         self._save()
+        self._record(t, balance, equity, open_trades)
+
+    def _record(self, t: datetime, balance: float, equity: float, open_trades: int) -> None:
+        if self._history is None:
+            return
+        last = self._last_line
+        if last is not None and t - last[0] < self.HISTORY_EVERY and (balance, open_trades) == last[1:]:
+            return
+        self._history.parent.mkdir(parents=True, exist_ok=True)
+        with self._history.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": t.isoformat(), "balance": balance, "equity": equity,
+                                "open_trades": open_trades}) + "\n")
+        self._last_line = (t, balance, open_trades)
 
     def _state(self) -> dict:
         return {

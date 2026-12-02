@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Road", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
            "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
@@ -750,3 +750,87 @@ class DisMap(BaseModel):
     rows: List[DisRow]
     transitions: List[DisTransition]
     detail: Optional[DisDetail] = None
+
+
+# ── the Scorecard: each part against its null (Requirement 12) ────────────────────────────────────────────────────
+
+class ScoreNull(BaseModel):
+    """What a row is measured against: a value (the coin's 50%, 0R) or a band (the 57-60% break-even), or another
+    measured number with its own n (the market's drift, the paper copy's R), below its minimum not a number."""
+    label: str
+    value: Num = None
+    low: Num = None
+    high: Num = None
+    n: Optional[int] = None
+
+
+class ScoreRow(BaseModel):
+    """One part of the system on the evidence so far. Below ``minimum`` there is no number: ``value``, ``low``,
+    ``high`` and ``hits`` are null and ``note`` says "n too small (n of minimum)" (Requirement 2.4)."""
+    part: Literal["calls", "blind", "dis", "llm", "demo"]
+    label: str
+    measure: Literal["hit rate", "R per trade"]
+    unvalidated: bool
+    state: Literal["OK", "NO_DATA", "UNREADABLE"]
+    source: str
+    n: int
+    minimum: int
+    value: Num = None
+    low: Num = None
+    high: Num = None
+    hits: Optional[int] = None
+    interval: str                           # "Wilson 95%" or "bootstrap 95%"
+    nulls: List[ScoreNull]
+    unscored: int = 0                       # entries with no bars to score them on
+    note: Optional[str] = None
+
+
+class EquityPoint(BaseModel):
+    t: datetime
+    balance: float
+    equity: float
+    open_trades: int
+
+
+class EquityDayClose(BaseModel):
+    """A closed trading day's last snapshot (the day closes at 17:00 New York)."""
+    date: str
+    t: datetime
+    balance: float
+    equity: float
+
+
+class EquityCurve(BaseModel):
+    state: Literal["OK", "NO_DATA", "UNREADABLE"]
+    source: str
+    points: List[EquityPoint]
+    day_closes: List[EquityDayClose]
+    note: Optional[str] = None
+
+
+class RoadStage(BaseModel):
+    """A stage of the road to real money: its pre-registered bar (none: "no pre-registered bar yet"), the file that
+    registered it, its result's file and verdict, and where the evidence stands."""
+    id: str
+    name: str
+    bar: Optional[str] = None
+    registered: Optional[str] = None
+    result: Optional[str] = None
+    verdict: Optional[str] = None
+    status: Literal["passed", "failed", "open", "no bar", "waits"]
+    evidence: Optional[str] = None
+    note: str = ""
+
+
+class Road(BaseModel):
+    state: Literal["OK", "NO_DATA", "UNREADABLE"]
+    source: str
+    stages: List[RoadStage]
+    note: Optional[str] = None
+
+
+class Scorecard(BaseModel):
+    """Each part against its null, the demo's equity and the road. Nothing fitted, weighted or ranked (12.5)."""
+    rows: List[ScoreRow]
+    equity: EquityCurve
+    road: Road

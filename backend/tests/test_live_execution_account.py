@@ -148,3 +148,42 @@ class TestTheAdaptersSnapshot:
             mt5.last_error.return_value = (-1, "no connection")
             with pytest.raises(MT5BrokerError):
                 MT5BrokerAdapter(login=1, password="x", server="Demo").account_snapshot()
+
+
+class TestTheEquityHistory:
+    """The account's snapshots for the Console's equity curve (frontend-suite Requirement 12.2, task 488): one line a
+    sync, at most every five minutes unless the balance or the open trades change."""
+
+    def lines(self, path):
+        return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+
+    def test_a_line_per_sync_thinned_to_five_minutes_unless_something_changes(self, tmp_path):
+        history = tmp_path / "te_mt5_equity.jsonl"
+        account = LiveAccount(0.01, state_path=tmp_path / "te_mt5_account.json", history_path=history)
+        account.sync(T0, 10_000.0, 10_000.0, 0)
+        account.sync(T0 + timedelta(minutes=1), 10_000.0, 10_010.0, 0)            # nothing changed but the equity
+        account.sync(T0 + timedelta(minutes=5), 10_000.0, 10_020.0, 0)            # five minutes on
+        account.sync(T0 + timedelta(minutes=6), 10_000.0, 10_015.0, 1)            # a trade opened
+        account.sync(T0 + timedelta(minutes=7), 10_050.0, 10_050.0, 0)            # it closed
+        assert self.lines(history) == [
+            {"t": T0.isoformat(), "balance": 10_000.0, "equity": 10_000.0, "open_trades": 0},
+            {"t": (T0 + timedelta(minutes=5)).isoformat(), "balance": 10_000.0, "equity": 10_020.0, "open_trades": 0},
+            {"t": (T0 + timedelta(minutes=6)).isoformat(), "balance": 10_000.0, "equity": 10_015.0, "open_trades": 1},
+            {"t": (T0 + timedelta(minutes=7)).isoformat(), "balance": 10_050.0, "equity": 10_050.0, "open_trades": 0},
+        ]
+
+    def test_a_restart_carries_on_the_same_file(self, tmp_path):
+        history = tmp_path / "te_mt5_equity.jsonl"
+        LiveAccount(0.01, state_path=tmp_path / "a.json", history_path=history).sync(T0, 10_000.0, 10_000.0, 0)
+        LiveAccount(0.01, state_path=tmp_path / "a.json", history_path=history).sync(
+            T0 + timedelta(minutes=1), 10_000.0, 10_000.0, 0)
+        assert len(self.lines(history)) == 2                                       # a restart's first sync is kept
+
+    def test_no_history_unless_asked(self, tmp_path):
+        LiveAccount(0.01, state_path=tmp_path / "a.json").sync(T0, 10_000.0, 10_000.0, 0)
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.json"]
+
+    def test_the_runner_keeps_it_beside_the_account(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[2] / "thesis_engine" / "live.py").read_text(encoding="utf-8")
+        assert 'history_path=Path(root) / "te_mt5_equity.jsonl"' in source

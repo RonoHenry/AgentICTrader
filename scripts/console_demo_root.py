@@ -211,7 +211,7 @@ def build(root: Path, start: datetime = START, end: datetime = END, every: timed
 
     live = _live(root)
     broker = FakeMT5(MT5Ledger(live / "te_mt5_ledger.json"), lambda: clock[0], bars)
-    account = LiveAccount(RISK, state_path=live / "te_mt5_account.json")
+    account = LiveAccount(RISK, state_path=live / "te_mt5_account.json", history_path=live / "te_mt5_equity.jsonl")
     redis = fakeredis.FakeRedis(decode_responses=True)
 
     def refresh() -> None:

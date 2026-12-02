@@ -1,0 +1,28 @@
+# The road to real money (frontend-suite Requirement 12.3), read by the Console's Scorecard.
+#
+# Each stage has its bar, the file that registered the bar before the test ran, and its result's file. The Console
+# reads the verdict from the result's "**Verdict: ...**" line; it isn't retyped here. A stage without a bar shows
+# "no pre-registered bar yet", never a target. A stage after one that hasn't passed waits for it.
+#
+# Only the replay has a pre-registered bar so far: H-AG, the Thesis Engine's conversion test (its sides were the
+# week's real ones, hindsight: it measures how well V1 turns a right side into R, not whether a side is right).
+# The demo's, small live's and live's bars are the trader's to register, each before its stage runs.
+
+[[stage]]
+id = "replay"
+name = "Replay"
+bar = "H-AG, V1 with the week's real side (hindsight): ORACLE net R > 0 with its interval above 0; positive in at least 6 of 8 markets; a break-even weekly hit rate of at most 60%"
+registered = "docs/research/SEARCH_2018_2024.md"
+result = "docs/research/THESIS_ENGINE_HAG.md"
+
+[[stage]]
+id = "demo"
+name = "Demo"
+
+[[stage]]
+id = "small_live"
+name = "Small live"
+
+[[stage]]
+id = "live"
+name = "Live"
