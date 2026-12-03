@@ -215,6 +215,19 @@ def test_a_trade_still_open_at_the_end_is_listed_but_has_no_r(tmp_path):
     assert len(c.get(f"/api/research/runs/{run.name}").json()["data"]["r_series"]) == 1
 
 
+def test_one_trade_by_its_order_for_the_chart(tmp_path):
+    run = write(tmp_path)
+    big_journal(run, 3, quiet=1)
+    c = client(tmp_path)
+    body = c.get(f"/api/research/runs/{run.name}/trades/sim-000001").json()
+    assert body["state"] == "OK" and body["source"] == f"data/backtests/{run.name}/journal.csv"
+    t = body["data"]
+    assert (t["order_id"], t["instrument"], t["fill"], t["stop"], t["target"], t["exit_reason"], t["net_r"]) == (
+        "sim-000001", "EURUSD", 1.1, 1.099, 1.103, "SL", -1.0)
+    assert c.get(f"/api/research/runs/{run.name}/trades/sim-999999").json()["state"] == "NO_DATA"
+    assert c.get(f"/api/research/runs/{run.name}/trades/a.b").status_code == 422
+
+
 # ── two runs compared (Requirement 13.3) ─────────────────────────────────────────────────────────────────────────────
 
 def test_two_runs_compared_on_the_same_measures_with_the_difference_and_its_interval(tmp_path):

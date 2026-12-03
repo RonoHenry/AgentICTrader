@@ -422,6 +422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/runs/{run_id}/trades/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trade
+         * @description One trade, for Charts' deep link from a backtest (Requirement 6.8).
+         */
+        get: operations["get_trade_api_research_runs__run_id__trades__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research/runs/{run_id}/report.html": {
         parameters: {
             query?: never;
@@ -1632,6 +1652,23 @@ export interface components {
             /** Age S */
             age_s?: number | null;
             data?: components["schemas"]["RunDetail"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** Envelope[RunTrade] */
+        Envelope_RunTrade_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["RunTrade"] | null;
             /** Error */
             error?: string | null;
         };
@@ -3439,6 +3476,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RunTrades_"];
+                };
+            };
+            /** @description A run id that isn't one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_trade_api_research_runs__run_id__trades__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description the run's folder under data/backtests (its id) */
+                run_id: string;
+                /** @description the order's id in the journal: sim-000001 */
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunTrade_"];
                 };
             };
             /** @description A run id that isn't one. */

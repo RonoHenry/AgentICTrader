@@ -41,7 +41,8 @@ from console_api.schemas import (
     RunWindow,
 )
 
-__all__ = ["NO_HYPOTHESES", "NO_RUNS", "RUN_ID", "compare", "hypotheses", "run_detail", "runs", "trades_page"]
+__all__ = ["NO_HYPOTHESES", "NO_RUNS", "RUN_ID", "compare", "hypotheses", "one_trade", "run_detail", "runs",
+           "trades_page"]
 
 RUN_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 NO_RUNS = "no backtests yet: python -m algo_backtester run writes data/backtests/<run>/, one run at a time"
@@ -196,6 +197,17 @@ def trades_page(ctx: Ctx, run_id: str, cursor: int, limit: int) -> Optional[RunT
                                 "pnl": extra.get("pnl")}))
     nxt = cursor + limit
     return RunTrades(run=run_id, total=len(trades), trades=page, next=str(nxt) if nxt < len(trades) else None)
+
+
+def one_trade(ctx: Ctx, run_id: str, order_id: str) -> Optional[RunTrade]:
+    """One filled order of the run, for the chart (Requirement 6.8); None when the run or the order isn't there."""
+    run_dir = _run_dir(ctx, run_id)
+    found = next((t for t in (_trades(run_dir) or []) if t["order_id"] == order_id), None) if run_dir else None
+    if run_dir is None or found is None:
+        return None
+    extra = _money(run_dir).get(order_id, {})
+    return RunTrade(**{**found, "lots": extra.get("lots", found["lots"]), "risk_amount": extra.get("risk_amount"),
+                       "pnl": extra.get("pnl")})
 
 
 def _closed_r(trades: Sequence[dict]) -> List[dict]:

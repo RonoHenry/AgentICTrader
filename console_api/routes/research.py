@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from console_api import research
 from console_api.deps import Ctx, context
 from console_api.envelope import Envelope
-from console_api.schemas import Hypotheses, RunCompare, RunDetail, RunRow, RunTrades
+from console_api.schemas import Hypotheses, RunCompare, RunDetail, RunRow, RunTrade, RunTrades
 
 __all__ = ["router"]
 
@@ -68,6 +68,18 @@ def get_trades(run_id: str = RUN, cursor: str = Query("0", description="where th
         return Envelope(state="NO_DATA", source=f"data/backtests/{run_id}/journal.csv",
                         error=f"no journal.csv for run {run_id} in data/backtests")
     return _ok(ctx, f"data/backtests/{run_id}/journal.csv", page)
+
+
+@router.get("/api/research/runs/{run_id}/trades/{order_id}", response_model=Envelope[RunTrade], responses=REFUSED)
+def get_trade(run_id: str = RUN, order_id: str = Path(description="the order's id in the journal: sim-000001"),
+              ctx: Ctx = Depends(context)) -> Envelope:
+    """One trade, for Charts' deep link from a backtest (Requirement 6.8)."""
+    run_id, order_id = _id(run_id), _id(order_id)
+    trade = research.one_trade(ctx, run_id, order_id)
+    source = f"data/backtests/{run_id}/journal.csv"
+    if trade is None:
+        return Envelope(state="NO_DATA", source=source, error=f"no filled order {order_id} in run {run_id}")
+    return _ok(ctx, source, trade)
 
 
 @router.get("/api/research/runs/{run_id}/report.html", response_class=FileResponse, responses=REFUSED)

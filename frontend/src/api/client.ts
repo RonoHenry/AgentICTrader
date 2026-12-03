@@ -72,6 +72,18 @@ export type ScoreRow = Schemas['ScoreRow']
 export type ScoreNull = Schemas['ScoreNull']
 export type EquityCurve = Schemas['EquityCurve']
 export type RoadStage = Schemas['RoadStage']
+export type RunsEnvelope = Schemas['Envelope_List_RunRow__']
+export type RunRow = Schemas['RunRow']
+export type RunStats = Schemas['RunStats']
+export type RunDetailEnvelope = Schemas['Envelope_RunDetail_']
+export type RunDetail = Schemas['RunDetail']
+export type RunTradesEnvelope = Schemas['Envelope_RunTrades_']
+export type RunTrade = Schemas['RunTrade']
+export type RunTradeEnvelope = Schemas['Envelope_RunTrade_']
+export type RunCompareEnvelope = Schemas['Envelope_RunCompare_']
+export type RunCompare = Schemas['RunCompare']
+export type HypothesesEnvelope = Schemas['Envelope_Hypotheses_']
+export type Hypothesis = Schemas['Hypothesis']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

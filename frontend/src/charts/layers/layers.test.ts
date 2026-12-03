@@ -6,9 +6,10 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { okDis } from '@/test/fixtures'
+import { okDis, RUN_TRADE } from '@/test/fixtures'
 
 import { wallSeconds } from '../wall'
+import { backtestLayer } from './backtest'
 import { brokerLayer } from './broker'
 import { calendarLayer } from './calendar'
 import { callsLayer } from './calls'
@@ -180,6 +181,28 @@ describe('the map', () => {
   it('draws nothing when no side was read', () => {
     const none = { ...MAP, rows: MAP.rows.map((r) => ({ ...r, side: null, draw: null, protected: null })), transitions: [] }
     expect(mapLayer(none, BARS)).toEqual({ markers: [], lines: [], segments: [], boxes: [] })
+  })
+})
+
+describe('a backtest trade', () => {
+  it('marks its fill and its exit, and draws its entry, stop and target, all in focus', () => {
+    const out = backtestLayer(RUN_TRADE, 'aaaaaaaaaaaa', BARS)                      // filled 08:35, closed 08:55 New York
+    expect(out.markers.map((m) => [m.time, m.text, m.tone, m.shape, m.position, m.focus])).toEqual([
+      [W('2026-12-01 08:30'), 'fill 2684.2', 'long', 'arrowUp', 'belowBar', true],
+      [W('2026-12-01 08:45'), 'exit TP +2.96R', 'long', 'square', 'aboveBar', true]])
+    expect(out.markers[0].title).toBe('backtest aaaaaa: LIMIT LONG filled at 2684.2 · stop 2679 · target 2699')
+    expect(out.lines.map((l) => [l.price, l.title, l.tone, l.style])).toEqual([
+      [2684.2, 'Entry sim-000002', 'ink-2', 'dotted'], [2679, 'Stop sim-000002', 'short', 'dashed'],
+      [2699, 'Target sim-000002', 'long', 'dashed']])
+    expect([...out.markers, ...out.lines].every((x) => x.layer === 'backtest')).toBe(true)
+  })
+
+  it('a short points down, a loss is short-toned, and a trade open at the end has no exit', () => {
+    const short = backtestLayer({ ...RUN_TRADE, direction: 'SHORT', net_r: -1.04, exit_reason: 'SL' }, 'run', BARS)
+    expect(short.markers.map((m) => [m.shape, m.position, m.tone])).toEqual([['arrowDown', 'aboveBar', 'short'],
+                                                                           ['square', 'aboveBar', 'short']])
+    const open = backtestLayer({ ...RUN_TRADE, closed_at: null, exit: null, net_r: null, exit_reason: null }, 'run', BARS)
+    expect(open.markers.map((m) => m.text)).toEqual(['fill 2684.2'])
   })
 })
 

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LayerOutput } from '@/charts/layers/types'
 import { candleTokens, chartScope } from '@/charts/styles'
 import { expectAccessible } from '@/test/axe'
-import { okBars, okCalendarEvents, okCallsHistory, okDis, okLedger, okMachine, okMeta, WALL } from '@/test/fixtures'
+import { okBars, okCalendarEvents, okCallsHistory, okDis, okLedger, okMachine, okMeta, RUN_TRADE, RUNS, WALL } from '@/test/fixtures'
 import { withQuery } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -50,6 +50,11 @@ beforeEach(() => {
     http.get('/api/calendar/events', ({ request }) => { log(request.url); return HttpResponse.json(okCalendarEvents) }),
     http.get('/api/hands/ledger', () => HttpResponse.json(okLedger)),
     http.get('/api/dis/:market', ({ request }) => { log(decodeURIComponent(request.url)); return HttpResponse.json(okDis) }),
+    http.get('/api/research/runs/:run/trades/:order', ({ request }) => {
+      log(request.url)
+      return HttpResponse.json({ state: 'OK', as_of: '2026-12-02T12:00:00Z', source: 'data/backtests/x/journal.csv',
+                                 age_s: 0, error: null, data: RUN_TRADE })
+    }),
   )
 })
 
@@ -140,6 +145,26 @@ describe('the map layer', () => {
     // The chart runs half a chart past the close opened, here to now: so does the map.
     expect(asked.find((u) => u.startsWith('/api/dis'))).toBe(`/api/dis/XAUUSD?at=${NOW.toISOString()}&closes=400`)
     expect(screen.getByRole('checkbox', { name: 'Map' })).toBeChecked()
+  })
+})
+
+describe('a backtest trade', () => {
+  it('opens at its fill with its fill, exit, entry, stop and target, from the run it came from', async () => {
+    charts(`tf=H1&at=2026-12-01T13:35:00Z&run=${RUNS.a}&trade=sim-000002`)
+    await waitFor(() => expect(given?.layers.markers.some((m) => m.layer === 'backtest')).toBe(true))
+    expect(asked).toContain(`/api/research/runs/${RUNS.a}/trades/sim-000002`)
+    expect(given!.layers.markers.filter((m) => m.layer === 'backtest').map((m) => m.text)).toEqual(['fill 2684.2', 'exit TP +2.96R'])
+    expect(given!.layers.lines.filter((l) => l.layer === 'backtest').map((l) => l.title))
+      .toEqual(['Entry sim-000002', 'Stop sim-000002', 'Target sim-000002'])
+    expect(given!.focusAt).toBe(WALL('2026-12-01 08:35'))
+    expect(screen.getByRole('checkbox', { name: 'Backtest trade' })).toBeChecked()
+  })
+
+  it('has no backtest switch without a backtest trade', async () => {
+    charts()
+    await ready()
+    expect(screen.queryByRole('checkbox', { name: 'Backtest trade' })).toBeNull()
+    expect(asked.some((u) => u.startsWith('/api/research'))).toBe(false)
   })
 })
 

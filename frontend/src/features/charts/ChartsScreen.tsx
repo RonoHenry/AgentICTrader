@@ -13,8 +13,7 @@ export function ChartsScreen({ market }: { market: string }) {
     { scroll: false }), [router, market])
   const onMarket = useCallback((next: string) => {
     const keep = new URLSearchParams(search)
-    keep.delete('at')
-    keep.delete('order')
+    for (const key of ['at', 'order', 'run', 'trade']) keep.delete(key)       // a time and a trade are the market's own
     const query = keep.toString()
     router.push(`/charts/${encodeURIComponent(next)}${query ? `?${query}` : ''}`)
   }, [router, search])

@@ -4,8 +4,8 @@
  */
 import type {
   AccountEnvelope, BarsEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CalendarEventsEnvelope, CallHistoryEnvelope, CallRow,
-  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, JournalEntry, ScorecardEnvelope,
-  ScoreRow, JournalEnvelope, LedgerEnvelope,
+  CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, HypothesesEnvelope, JournalEntry,
+  RunCompareEnvelope, RunDetailEnvelope, RunRow, RunsEnvelope, RunStats, RunTrade, RunTradesEnvelope, ScorecardEnvelope, ScoreRow, JournalEnvelope, LedgerEnvelope,
   LimitsEnvelope, MachineEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
 
@@ -466,5 +466,92 @@ export const okScorecard: ScorecardEnvelope = {
           evidence: null, note: 'no pre-registered bar yet; waits for Small live' },
       ],
     },
+  },
+}
+
+/** Two backtest runs: the base and a variant, one written from a dirty tree. */
+const RUN_A = 'a'.repeat(64)
+const RUN_B = 'b'.repeat(64)
+const runRow = (row: Partial<RunRow> & Pick<RunRow, 'id' | 'variant'>): RunRow => ({
+  study: 'baseline-2026q3', windows: [['2025-01-01T00:00:00+00:00', '2025-07-01T00:00:00+00:00']],
+  markets: ['XAUUSD', 'EURUSD'], trades: 116, net_r: 0.25, low: -0.19, high: 0.73, win_rate: 0.19, evidence: 'sufficient',
+  commit: '53ebc7e9e1e7956cd24b5ae428c4faa4ab0ed71d', dirty: false, created_at: '2026-10-28T12:47:55Z',
+  final_validation: false, report: true, state: 'OK', note: null, ...row })
+export const RUNS = { a: RUN_A, b: RUN_B }
+
+export const okRuns: RunsEnvelope = {
+  state: 'OK', as_of: '2026-12-02T12:00:00Z', source: 'data/backtests', age_s: 0, error: null,
+  data: [runRow({ id: RUN_B, variant: 'min_rr_5', trades: 99, net_r: -0.12, low: -0.49, high: 0.28, dirty: true,
+                  commit: 'a1c84982' + '0'.repeat(32), created_at: '2026-10-29T09:00:00Z', report: false }),
+         runRow({ id: RUN_A, variant: 'base' })],
+}
+
+const stats = (over: Partial<RunStats> = {}): RunStats => ({
+  trades: 116, wins: 22, win_rate: 0.19, avg_gross_r: 0.4, avg_net_r: 0.25, total_net_r: 29, expectancy_r: 0.25,
+  expectancy_ci: [-0.19, 0.73], profit_factor: 1.3, max_drawdown_r: 14.2, max_drawdown_pct: 13.5, longest_losing_streak: 11,
+  avg_holding_minutes: 95, avg_cost_r: 0.15, avg_cost_r_spread: 0.13, avg_cost_r_slippage: 0.02, avg_cost_r_commission: 0,
+  avg_cost_r_swap: 0, cost_share: 0.37, evidence: 'sufficient', ...over })
+
+export const okRun: RunDetailEnvelope = {
+  state: 'OK', as_of: '2026-12-02T12:00:00Z', source: `data/backtests/${RUN_A}`, age_s: 0, error: null,
+  data: {
+    run: runRow({ id: RUN_A, variant: 'base' }), overall: stats(),
+    breakdowns: {
+      instrument: { EURUSD: stats({ trades: 60, avg_net_r: 0.4, expectancy_ci: [0.05, 0.8] }),
+                    XAUUSD: stats({ trades: 9, avg_net_r: -1.05, expectancy_ci: [-1.09, -1.02], evidence: 'insufficient' }) },
+      direction: { LONG: stats({ trades: 70 }), SHORT: stats({ trades: 46, avg_net_r: -0.1, expectancy_ci: [-0.6, 0.4] }) },
+    },
+    windows: [], counts: { rows: 70797, orders: 163, filled: 116, unfilled: 47, open_at_end: 0 },
+    r_series: [{ at: '2025-01-03T19:38:00Z', r: -1.03, instrument: 'EURUSD', order_id: 'sim-000002' },
+               { at: '2025-01-06T14:16:00Z', r: 4.42, instrument: 'GBPUSD', order_id: 'sim-000003' },
+               { at: '2025-01-06T14:30:00Z', r: -0.91, instrument: 'US100', order_id: 'sim-000004' },
+               { at: '2025-01-07T15:00:00Z', r: 0.2, instrument: 'XAUUSD', order_id: 'sim-000005' }],
+    report: `/api/research/runs/${RUN_A}/report.html`, engine: 'e'.repeat(64), broker_profile: 'exness-standard',
+    costs_from: 'Exness (KE) Limited / ExnessKE-MT5Trial9, exported 2026-10-05', holdout_start: '2026-07-07',
+    news_filter: 'not_applied', ai_modifiers: 'disabled',
+  },
+}
+
+/** A backtest trade at 08:35 New York on Tue 1 Dec 2026, inside okBars' hours. */
+export const RUN_TRADE: RunTrade = {
+  order_id: 'sim-000002', instrument: 'XAUUSD', direction: 'LONG', grade: 'A', setup_id: 's2', order_kind: 'LIMIT',
+  killzone: 'NY_AM', time_window: 'NY_AM_KILLZONE', reason: 'a raid of the Asia low', signal_at: '2026-12-01T13:15:00Z',
+  placed_at: '2026-12-01T13:20:00Z', filled_at: '2026-12-01T13:35:00Z', entry: 2684, stop: 2679, target: 2699,
+  fill: 2684.2, closed_at: '2026-12-01T13:55:00Z', exit: 2699, exit_reason: 'TP', gross_r: 3.1, net_r: 2.96, mae_r: -0.3,
+  mfe_r: 3.1, holding_minutes: 20, lots: 0.44, risk_amount: 100, pnl: 296,
+}
+
+export const okRunTrades: RunTradesEnvelope = {
+  state: 'OK', as_of: '2026-12-02T12:00:00Z', source: `data/backtests/${RUN_A}/journal.csv`, age_s: 0, error: null,
+  data: { run: RUN_A, total: 2, next: null, trades: [RUN_TRADE, { ...RUN_TRADE, order_id: 'sim-000003', instrument: 'EURUSD',
+    direction: 'SHORT', fill: 1.0503, entry: 1.0503, stop: 1.0513, target: 1.0473, exit: 1.0513, exit_reason: 'SL',
+    net_r: -1.04, pnl: -104, filled_at: '2026-12-01T14:10:00Z', closed_at: '2026-12-01T14:30:00Z' }] },
+}
+
+export const okCompare: RunCompareEnvelope = {
+  state: 'OK', as_of: '2026-12-02T12:00:00Z', source: 'data/backtests', age_s: 0, error: null,
+  data: { a: okRuns.data![1], b: okRuns.data![0], n_a: 116, n_b: 99, difference: -0.37, low: -0.95, high: 0.21,
+          same_data: true, differs: ['variant', 'git_commit', 'git_dirty'], note: null },
+}
+
+export const okHypotheses: HypothesesEnvelope = {
+  state: 'OK', as_of: '2026-12-02T12:00:00Z', source: 'config/research/hypotheses', age_s: 0, error: null,
+  data: {
+    ledger: 'docs/research/ledger.csv',
+    hypotheses: [
+      { id: 'H001', title: "The engine's bias picks the side whose draw gets delivered", family: 'bias',
+        statement: 'Bias is judged by what the D1 candle delivers, not by its close.', created: '2026-10-10',
+        file: 'config/research/hypotheses/H001-bias-draw-delivered.toml', status: 'pre-registered', note: null,
+        results: [{ test: 'H001.bullish', verdict: 'FAIL', run_at: '2026-11-01T10:00:00+00:00', n_events: 140,
+                    stat_name: 'rate', stat: 0.54, stat_lo: 0.46, stat_hi: 0.62 }] },
+      { id: 'H002', title: "A London raid of the Asian range reverses to the range's other side", family: 'po3',
+        statement: 'A London raid of the Asian range reverses.', created: '2026-10-09',
+        file: 'config/research/hypotheses/H002-asia-raid-reclaim.toml', status: 'draft',
+        note: 'not pre-registered: committing the file registers it', results: [] },
+      { id: 'H003', title: 'With the bias, a long from the objective below', family: 'bias', statement: 'Mirrored.',
+        created: '2026-10-10', file: 'config/research/hypotheses/H003-bias-objective-touch.toml',
+        status: 'changed since registered', note: 'changed since its commit: the registered version is the committed one',
+        results: [] },
+    ],
   },
 }

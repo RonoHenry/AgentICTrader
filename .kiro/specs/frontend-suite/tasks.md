@@ -734,7 +734,7 @@
     - **Your data:** 28 runs listed in 0.19 s. The largest run's page takes 1.2 s the first time (54 MB journal) and 0.01 s after; a trades page 0.06 s; its 93 MB report 0.8 s; a comparison 1.1 s. All 8 hypotheses are drafts, and there is no ledger yet.
     - **Tests:** research 17; the Console API 201.
 
-- [ ] 491. Research (Requirement 13, platform task 40)
+- [x] 491. Research (Requirement 13, platform task 40)
   - **RED:**
     - The runs table with each run's CIBar against 0.
     - A run's page: breakdowns, equity in R, histogram, trades, and the report link.
@@ -743,6 +743,17 @@
     - The hypotheses list.
   - **GREEN:** `features/research/*`.
   - **Validates: Requirements 13.1-13.4, 6.8**
+  - **Done 2026-12-03.**
+    - **Pages:**
+      - `/research`: the runs as a DataTable, newest first. Each row has the variant (linked), its id and study, created, windows, markets, trades, and net R per trade against flat with its interval (no number under 30 trades). It also shows the commit with a DIRTY tag, and the report. Two runs picked link to the comparison, in the order picked.
+      - `/research/runs/[id]`: what the run ran; the CIBar and its stats; the equity in R (a Lightweight Charts line) with its total and deepest drawdown; the R distribution (half-R bins, SVG, said in words); each breakdown as a small table of CIBars; walk-forward windows when there are any; the trades in one table (every page read in turn); and the report.
+      - `/research/compare?a=&b=`: one column per run on the same measures, then b less a with its interval against no difference, what differs in words, and a DATA tag when the data differs.
+      - `/research/hypotheses`: by family, each with its status tag, created date, file, note, statement on open, and its ledger results.
+    - **Requirement 6.8:** a trade's chart link carries `tf=M15&at=<fill>&run=&trade=`. Charts fetches the trade from the new `GET /api/research/runs/{id}/trades/{order}` and draws it with a Backtest trade layer (`charts/layers/backtest.ts`): its fill and exit, and its entry, stop and target, in focus. The layer's switch shows only with such a link, and a market change drops the link.
+    - **Shared code:** `charts/LineChart.tsx` (generic lines on the NY axis); the Scorecard's equity chart now uses it. `RBar`, `ResearchNav` and dates live in `features/research/parts.tsx`.
+    - **Demo root:** two backtest runs (base and `min_rr_5`) in `data/backtests`, written by the backtester's `write_run` with journals of the recorded EURUSD walk's own trades.
+    - **On your data:** 28 runs; a real run's page draws its equity, distribution and breakdowns.
+    - **Tests:** Vitest research 12, layers +2, charts +2; `npm run verify` 379. API: research 18, all suites 209. E2e `research.spec.ts` (the runs, a run, a trade on the chart, two compared, no hypotheses in the root, axe); full e2e 48/48.
 
 - [ ] 492. Noculus from the Console (Requirement 14)
   - **RED:**
