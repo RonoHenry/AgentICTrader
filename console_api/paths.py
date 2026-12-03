@@ -68,6 +68,11 @@ class Paths:
         return self.data_live / "te_mt5_equity.jsonl"
 
     @property
+    def blind_reads(self) -> Path:
+        """The trader's blind replay reads in Noculus (``algo_research.replay.journal``): ``<market>/<day>.json``."""
+        return self.root / "data" / "journal" / "blind"
+
+    @property
     def blind_calls(self) -> Path:
         """The trader's blind weekly calls (Noculus /weekly, ``algo_research.replay.weekly``: ``calls.jsonl``)."""
         return self.root / "data" / "journal" / "weekly_blind" / "calls.jsonl"

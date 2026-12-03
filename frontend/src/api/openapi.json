@@ -1472,6 +1472,27 @@
         }
       }
     },
+    "/api/noculus/summary": {
+      "get": {
+        "tags": [
+          "noculus"
+        ],
+        "summary": "Get Summary",
+        "operationId": "get_summary_api_noculus_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoculusSummary_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "tags": [
@@ -1663,6 +1684,159 @@
           "last"
         ],
         "title": "Bars"
+      },
+      "BlindReads": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "reading": {
+            "type": "integer",
+            "title": "Reading"
+          },
+          "markets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "revealed": {
+            "type": "integer",
+            "title": "Revealed",
+            "default": 0
+          },
+          "thesis_days": {
+            "type": "integer",
+            "title": "Thesis Days",
+            "default": 0
+          },
+          "no_thesis_days": {
+            "type": "integer",
+            "title": "No Thesis Days",
+            "default": 0
+          },
+          "draw_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw Rate"
+          },
+          "draw_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw Low"
+          },
+          "draw_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw High"
+          },
+          "mean_p_coin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean P Coin"
+          },
+          "direction_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction Accuracy"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "default": 0
+          },
+          "not_filled": {
+            "type": "integer",
+            "title": "Not Filled",
+            "default": 0
+          },
+          "mean_r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean R"
+          },
+          "total_r": {
+            "type": "number",
+            "title": "Total R",
+            "default": 0.0
+          },
+          "unreadable": {
+            "type": "integer",
+            "title": "Unreadable",
+            "default": 0
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source",
+          "days",
+          "reading",
+          "markets"
+        ],
+        "title": "BlindReads",
+        "description": "The blind replay's reads, every market's days together (``algo_research.replay.scoring.summarize``): a thesis\nscores DRAW when price reached its draw before its invalidation that day; ``mean_p_coin`` is what a driftless\npath would give from the same distances, the null."
       },
       "BridgeDecision": {
         "properties": {
@@ -5155,6 +5329,74 @@
         ],
         "title": "Envelope[Meta]"
       },
+      "Envelope_NoculusSummary_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoculusSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[NoculusSummary]"
+      },
       "Envelope_OthersWeek_": {
         "properties": {
           "state": {
@@ -6785,6 +7027,27 @@
           "console_origins"
         ],
         "title": "Meta"
+      },
+      "NoculusSummary": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "reads": {
+            "$ref": "#/components/schemas/BlindReads"
+          },
+          "weekly": {
+            "$ref": "#/components/schemas/WeeklyCalls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "reads",
+          "weekly"
+        ],
+        "title": "NoculusSummary"
       },
       "OpenTrade": {
         "properties": {
@@ -9000,6 +9263,170 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WeeklyAgree": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "share"
+        ],
+        "title": "WeeklyAgree"
+      },
+      "WeeklyCalls": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "default": 0
+          },
+          "sided": {
+            "type": "integer",
+            "title": "Sided",
+            "default": 0
+          },
+          "none": {
+            "type": "integer",
+            "title": "None",
+            "default": 0
+          },
+          "recognised": {
+            "type": "integer",
+            "title": "Recognised",
+            "default": 0
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "week": {
+            "$ref": "#/components/schemas/WeeklyJudge"
+          },
+          "race": {
+            "$ref": "#/components/schemas/WeeklyJudge"
+          },
+          "agree": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeeklyAgree"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source",
+          "target",
+          "week",
+          "race"
+        ],
+        "title": "WeeklyCalls",
+        "description": "The weekly blind calls (Noculus /weekly): ``week`` is the next week closing on the call's side against the\nmarket's drift; ``race`` is the draw reached before the protected swing against H-AE's matched control. NONE calls\nand recognised charts are left out, as Noculus leaves them."
+      },
+      "WeeklyJudge": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "excess": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excess"
+          },
+          "lo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lo"
+          },
+          "hi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "title": "WeeklyJudge",
+        "description": "A measure of the weekly calls against its base, Noculus's ``judge``: the excess's interval resamples calls."
       }
     }
   }

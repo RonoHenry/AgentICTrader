@@ -497,6 +497,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/noculus/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Summary */
+        get: operations["get_summary_api_noculus_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stream": {
         parameters: {
             query?: never;
@@ -578,6 +595,76 @@ export interface components {
              * Format: date-time
              */
             last: string;
+        };
+        /**
+         * BlindReads
+         * @description The blind replay's reads, every market's days together (``algo_research.replay.scoring.summarize``): a thesis
+         *     scores DRAW when price reached its draw before its invalidation that day; ``mean_p_coin`` is what a driftless
+         *     path would give from the same distances, the null.
+         */
+        BlindReads: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA";
+            /** Source */
+            source: string;
+            /** Days */
+            days: number;
+            /** Reading */
+            reading: number;
+            /** Markets */
+            markets: string[];
+            /**
+             * Revealed
+             * @default 0
+             */
+            revealed: number;
+            /**
+             * Thesis Days
+             * @default 0
+             */
+            thesis_days: number;
+            /**
+             * No Thesis Days
+             * @default 0
+             */
+            no_thesis_days: number;
+            /** Draw Rate */
+            draw_rate?: number | null;
+            /** Draw Low */
+            draw_low?: number | null;
+            /** Draw High */
+            draw_high?: number | null;
+            /** Mean P Coin */
+            mean_p_coin?: number | null;
+            /** Direction Accuracy */
+            direction_accuracy?: number | null;
+            /**
+             * Trades
+             * @default 0
+             */
+            trades: number;
+            /**
+             * Not Filled
+             * @default 0
+             */
+            not_filled: number;
+            /** Mean R */
+            mean_r?: number | null;
+            /**
+             * Total R
+             * @default 0
+             */
+            total_r: number;
+            /**
+             * Unreadable
+             * @default 0
+             */
+            unreadable: number;
+            /** Note */
+            note?: string | null;
         };
         /**
          * BridgeDecision
@@ -1604,6 +1691,23 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Envelope[NoculusSummary] */
+        Envelope_NoculusSummary_: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA" | "STALE" | "UNREADABLE";
+            /** As Of */
+            as_of?: string | null;
+            /** Source */
+            source: string;
+            /** Age S */
+            age_s?: number | null;
+            data?: components["schemas"]["NoculusSummary"] | null;
+            /** Error */
+            error?: string | null;
+        };
         /** Envelope[OthersWeek] */
         Envelope_OthersWeek_: {
             /**
@@ -2119,6 +2223,13 @@ export interface components {
             noculus_url: string;
             /** Console Origins */
             console_origins: string[];
+        };
+        /** NoculusSummary */
+        NoculusSummary: {
+            /** Url */
+            url: string;
+            reads: components["schemas"]["BlindReads"];
+            weekly: components["schemas"]["WeeklyCalls"];
         };
         /** OpenTrade */
         OpenTrade: {
@@ -2770,6 +2881,73 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WeeklyAgree */
+        WeeklyAgree: {
+            /** N */
+            n: number;
+            /** Share */
+            share: number;
+        };
+        /**
+         * WeeklyCalls
+         * @description The weekly blind calls (Noculus /weekly): ``week`` is the next week closing on the call's side against the
+         *     market's drift; ``race`` is the draw reached before the protected swing against H-AE's matched control. NONE calls
+         *     and recognised charts are left out, as Noculus leaves them.
+         */
+        WeeklyCalls: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OK" | "NO_DATA";
+            /** Source */
+            source: string;
+            /**
+             * Calls
+             * @default 0
+             */
+            calls: number;
+            /**
+             * Sided
+             * @default 0
+             */
+            sided: number;
+            /**
+             * None
+             * @default 0
+             */
+            none: number;
+            /**
+             * Recognised
+             * @default 0
+             */
+            recognised: number;
+            /** Target */
+            target: number;
+            week: components["schemas"]["WeeklyJudge"];
+            race: components["schemas"]["WeeklyJudge"];
+            agree?: components["schemas"]["WeeklyAgree"] | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * WeeklyJudge
+         * @description A measure of the weekly calls against its base, Noculus's ``judge``: the excess's interval resamples calls.
+         */
+        WeeklyJudge: {
+            /** N */
+            n: number;
+            /** Hit */
+            hit?: number | null;
+            /** Base */
+            base?: number | null;
+            /** Excess */
+            excess?: number | null;
+            /** Lo */
+            lo?: number | null;
+            /** Hi */
+            hi?: number | null;
         };
     };
     responses: never;
@@ -3595,6 +3773,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Hypotheses_"];
+                };
+            };
+        };
+    };
+    get_summary_api_noculus_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NoculusSummary_"];
                 };
             };
         };

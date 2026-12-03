@@ -2,7 +2,9 @@
 /**
  * The rail (frontend-suite Requirements 1.1, 1.3): each screen's icon and name, its key, the one open marked, and a
  * count where something needs attention: a REFUSED or MISSED decision, a STALE answer, a call missing for the week.
+ * Below the screens, Noculus (Requirement 14.1): the blind tool, opened in its own tab, never inside the Console.
  */
+import { EyeOff } from 'lucide-react'
 import Link from 'next/link'
 
 import { cn } from '@/lib/utils'
@@ -11,7 +13,9 @@ import { hrefFor, isOpen, SCREENS, type ScreenId } from './screens'
 
 export type Badges = Partial<Record<ScreenId, number>>
 
-export function Rail({ pathname, market, badges }: { pathname: string; market: string; badges: Badges }) {
+type Props = { pathname: string; market: string; badges: Badges; noculusUrl?: string | null }
+
+export function Rail({ pathname, market, badges, noculusUrl }: Props) {
   return (
     <nav aria-label="Screens" className="flex flex-col gap-0.5 overflow-y-auto border-r border-line bg-panel px-1.5 py-2">
       {SCREENS.map((screen) => {
@@ -39,6 +43,13 @@ export function Rail({ pathname, market, badges }: { pathname: string; market: s
           </Link>
         )
       })}
+      {noculusUrl && (
+        <a href={noculusUrl} target="_blank" rel="noopener noreferrer" aria-label="Noculus, blind practice, opens in a new tab"
+          className="mt-2 flex flex-col items-center gap-0.5 rounded-ctl border-t border-line px-1 pb-1.5 pt-2.5 text-ink-2 hover:bg-panel-2 hover:text-ink">
+          <EyeOff aria-hidden="true" size={18} strokeWidth={1.75} />
+          <span className="text-label">Noculus</span>
+        </a>
+      )}
     </nav>
   )
 }

@@ -40,6 +40,8 @@ export const queryKeys = {
   runTrade: (id: string, order: string) => ['research', 'run', id, 'trade', order] as const,
   compare: (a: string, b: string) => ['research', 'compare', a, b] as const,
   hypotheses: ['research', 'hypotheses'] as const,
+  // Noculus's files aren't watched: its summary is read again when the window comes back into focus.
+  noculus: ['noculus'] as const,
 }
 
 /** A run's trades a page at a time (`GET /api/research/runs/{id}/trades`). */
@@ -300,6 +302,14 @@ export function useHypotheses() {
   return useQuery({
     queryKey: queryKeys.hypotheses,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/hypotheses', { signal })),
+  })
+}
+
+/** The blind reads and weekly calls made in Noculus, each against its null (Requirement 14.1). */
+export function useNoculus() {
+  return useQuery({
+    queryKey: queryKeys.noculus,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/noculus/summary', { signal })),
   })
 }
 
