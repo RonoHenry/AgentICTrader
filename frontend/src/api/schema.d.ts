@@ -2223,6 +2223,8 @@ export interface components {
             noculus_url: string;
             /** Console Origins */
             console_origins: string[];
+            /** Api Url */
+            api_url: string;
         };
         /** NoculusSummary */
         NoculusSummary: {

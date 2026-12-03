@@ -10,7 +10,7 @@ import { SideTag } from '@/ds/SideTag'
 import { StateChip } from '@/ds/StateChip'
 import { Tag } from '@/ds/Tag'
 import { divergedTitle } from '@/features/hands/divergence'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 
 
 /** A level's digits: the market's own, else a guess by size (shown the same way the chart would round it). */
@@ -28,7 +28,7 @@ function Thesis({ m, digits }: { m: MarketStatus; digits: Record<string, number>
         draw {th.draw != null ? <Price value={th.draw} digits={digitsOf(m.market, digits, th.draw)} className="text-ink" /> : '—'}
         {' · '}protected {th.protected != null ? <Price value={th.protected} digits={digitsOf(m.market, digits, th.protected)} className="text-ink" /> : '—'}
       </span>
-      <span className="text-small text-ink-3">until {formatNy(th.until, { seconds: false })}</span>
+      <span className="text-small text-ink-3">until {formatTime(th.until, { seconds: false })}</span>
     </span>
   )
 }
@@ -73,7 +73,7 @@ export function MarketsTable({ markets, digits, book, onOpen }:
     { key: 'thesis', header: 'Thesis', cell: (m) => <Thesis m={m} digits={digits} /> },
     { key: 'last', header: 'Last move', cell: (m) => m.last ? (
       <span className="flex flex-col items-start gap-0.5">
-        <time dateTime={m.last.at} className="font-num tabular-nums text-ink">{formatNy(m.last.at, { seconds: false })}</time>
+        <time dateTime={m.last.at} className="font-num tabular-nums text-ink">{formatTime(m.last.at, { seconds: false })}</time>
         <span className="text-small text-ink-3">{`${m.last.frm.replace('_', ' ')} → ${m.last.to.replace('_', ' ')}`}</span>
       </span>
     ) : <span className="text-ink-3">—</span> },

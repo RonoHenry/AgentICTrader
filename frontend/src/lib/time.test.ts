@@ -1,7 +1,9 @@
 /** NY time, the trader's clock (frontend-suite FE-D10, Requirement 16.2). */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { engineWindow, formatNy, formatTradingDate, tradingDate } from './time'
+import {
+  displayZone, engineWindow, formatNy, formatTime, formatTradingDate, setDisplayZone, tradingDate, ZONE_IDS, zoneLabel,
+} from './time'
 
 describe('the trading date', () => {
   it('is the date of the day that closes at 17:00 New York (18:00 for the indices)', () => {
@@ -45,5 +47,29 @@ describe('NY time', () => {
   it('is a dash when there is no time', () => {
     expect(formatNy(null)).toBe('—')
     expect(formatNy('not a time')).toBe('—')
+  })
+})
+
+describe('the display zone (Requirement 16.2)', () => {
+  afterEach(() => setDisplayZone('ny'))
+  const at = '2026-12-02T23:30:00Z'                                             // 18:30 New York, Wednesday
+
+  it("shows event times in New York by default, or in UTC, Nairobi or this browser's zone, each labelled", () => {
+    expect([formatTime(at), zoneLabel()]).toEqual(['Wed 18:30:00', 'NY'])
+    setDisplayZone('utc')
+    expect([formatTime(at), zoneLabel()]).toEqual(['Wed 23:30:00', 'UTC'])
+    setDisplayZone('nairobi')
+    expect([formatTime(at, { seconds: false }), zoneLabel()]).toEqual(['Thu 02:30', 'EAT'])
+    setDisplayZone('browser')
+    expect(displayZone().iana).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    expect(formatTime(null)).toBe('—')
+  })
+
+  it('keeps the trading date, and New York times, in New York whatever the zone', () => {
+    for (const zone of ZONE_IDS) {
+      setDisplayZone(zone)
+      expect(tradingDate(new Date(at))).toBe('2026-12-03')                    // after 17:00 New York: Thursday's day
+      expect(formatNy(at)).toBe('Wed 18:30:00')
+    }
   })
 })

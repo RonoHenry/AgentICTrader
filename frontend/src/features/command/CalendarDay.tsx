@@ -4,7 +4,7 @@
  * said beside it: V1 applies no news blackout.
  */
 import type { CalendarDay } from '@/api/client'
-import { formatNy, formatTradingDate } from '@/lib/time'
+import { formatTime, formatTradingDate } from '@/lib/time'
 
 const ALL_MARKETS = 8
 
@@ -27,7 +27,7 @@ export function CalendarDayView({ day }: { day: CalendarDay }) {
         <ul className="divide-y divide-line">
           {day.events.map((e) => (
             <li key={`${e.at}-${e.event}`} className="grid grid-cols-[3rem_1fr] gap-x-2 py-1.5">
-              <time dateTime={e.at} className="font-num tabular-nums text-ink">{formatNy(e.at, { seconds: false, weekday: false })}</time>
+              <time dateTime={e.at} className="font-num tabular-nums text-ink">{formatTime(e.at, { seconds: false, weekday: false })}</time>
               <span className="text-ink">{e.event}</span>
               <span />
               <span className="text-small text-ink-3">

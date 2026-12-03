@@ -47,5 +47,5 @@ def get_meta(ctx: Ctx = Depends(context)) -> Envelope:
                                                         every_s=status.every_s, broker=status.broker)
     meta = Meta(version=console_api.__version__, data_root=str(ctx.paths.root), markets=list(MARKETS),
                 digits=digits(ctx), engine=engine_clock(), runner=runner, noculus_url=ctx.settings.noculus_url,
-                console_origins=list(ctx.settings.console_origins))
+                console_origins=list(ctx.settings.console_origins), api_url=f"http://127.0.0.1:{ctx.settings.api_port}")
     return Envelope(state="OK", as_of=ctx.clock(), source="console_api", age_s=0.0, data=meta)

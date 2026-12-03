@@ -772,13 +772,27 @@
 
 ## Phase 5: memory, settings and hardening
 
-- [ ] 493. Settings (Requirement 16)
+- [x] 493. Settings (Requirement 16)
   - **RED:**
     - Theme, chart style, time zone (NY, UTC, Nairobi, the browser's), density and the Compass's others setting all persist and fall back to the defaults without storage.
     - The trading date stays NY in every zone.
     - The API's address, version and data root, read-only.
   - **GREEN:** `features/settings/*`.
   - **Validates: Requirements 16.1-16.6**
+  - **Done 2026-12-03.** `/settings` (`features/settings/Settings.tsx`) has five parts:
+    - **Appearance:** the theme (System by default), the chart style and the density.
+    - **Time:** the four zones, with the rule written out and the clock shown.
+    - **Compass:** the others-first switch.
+    - **The Console API:** address, version, data root, Noculus and the origins writes are accepted from, all read only.
+    - **Storage:** a line saying whether this browser keeps settings.
+    - **`lib/prefs.ts`:** every preference is read and written inside try/catch. Without storage a choice is kept in memory for the page; each write is announced, so the top bar's theme menu and the charts' style follow. The theme, chart style and Compass settings moved onto it.
+    - **The zone** (`lib/time.ts`): event times use `formatTime`/`zoneLabel` in the display zone. That covers the top-bar clock and runner cycle, the provenance chip, the Journal timeline and chain, decisions, trades, alerts, calendar times, the control bar and the halt banner.
+      - The trading date, killzones, the engine's window and the charts stay New York (`formatNy`, `tradingDate`).
+      - The shell sets the saved zone after mount and renders every screen again when it changes (a keyed Fragment).
+    - **The density:** `data-density` on <html> sets `--row-y` (6 px or 3 px, tokens.css); DataTable rows are 32 or 26 px and Timeline rows 52 or 46 px when virtualised. `DENSITY_BOOT` sits in <head> beside the theme's.
+      - **Found in e2e:** hydrating <html> drops what the boot script set, so the shell re-applies the density once mounted (as the top bar does the theme). A test covers it.
+    - **API:** `/api/meta` gains `api_url`.
+    - **Tests:** lib/time +2; Settings 5; shell +2 (the zone follows the saved choice and a change while the trading day stays New York; the density after hydration); `npm run verify` 393. API 209. E2e `settings.spec.ts` (the choices apply and survive a reload, the top bar follows, the API panel, axe); full e2e 50/50.
 
 - [ ] 494. Memory in the Journal (Requirement 15) **(waits for live-execution part 4)**
   - **RED:** the similar decisions when AlgoRAG answers; "memory off" when it doesn't; no recommendation wording.

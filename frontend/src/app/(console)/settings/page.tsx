@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/features/shell/ScreenPlaceholder'
+import { Settings } from '@/features/settings/Settings'
 
 export default function Page() {
-  return <ScreenPlaceholder screen="settings" />
+  return <Settings />
 }

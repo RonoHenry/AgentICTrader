@@ -81,6 +81,8 @@
 
 /* The faces: next/font sets --font-inter, --font-mono and --font-voice on <html> (app/layout.tsx). */
 :root {
+  /* The density (Requirement 16.3): a table row's vertical padding; compact on <html data-density="compact">. */
+  --row-y: 6px;
   --f-ui: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --f-num: var(--font-mono, "JetBrains Mono"), ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
   --f-voice: var(--font-voice, "Newsreader"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -98,4 +100,8 @@
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important; scroll-behavior: auto !important;
   }
+}
+
+:root[data-density="compact"] {
+  --row-y: 3px;
 }

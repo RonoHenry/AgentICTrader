@@ -10,7 +10,7 @@ import type { Chain, JournalEntry } from '@/api/client'
 import { useChain } from '@/api/queries'
 import { Panel } from '@/ds/Panel'
 import { KINDS } from '@/ds/Timeline'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 
 import { chainQuery, chartHref } from './filters'
 
@@ -28,7 +28,7 @@ function Steps({ chain }: { chain: Chain }) {
             <div className="flex items-baseline gap-2">
               <span className="text-label font-semibold uppercase text-ink-3">{STEPS[s.step]}</span>
               <time dateTime={s.at ?? undefined} className="font-num text-small tabular-nums text-ink-3">
-                {formatNy(s.at, { seconds: false })}
+                {formatTime(s.at, { seconds: false })}
               </time>
             </div>
             <p className="text-ink">{s.title}</p>

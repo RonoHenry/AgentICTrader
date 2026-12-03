@@ -76,6 +76,7 @@ export const okMeta: MetaEnvelope = {
     runner: { source: 'CALL', validated: true, every_s: 60, broker: 'mt5' },
     noculus_url: 'http://127.0.0.1:8765',
     console_origins: ['http://127.0.0.1:3100', 'http://localhost:3100'],
+    api_url: 'http://127.0.0.1:8780',
   },
 }
 

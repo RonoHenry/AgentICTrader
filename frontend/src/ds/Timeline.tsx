@@ -10,7 +10,8 @@
 import { observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 
-import { formatNy } from '@/lib/time'
+import { useRowHeight } from '@/lib/density'
+import { formatTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 export const KINDS = {
@@ -37,7 +38,7 @@ function Row({ entry }: { entry: Entry }) {
   const kind = KINDS[entry.kind]
   return (
     <>
-      <time dateTime={entry.at} className="font-num tabular-nums text-ink-3">{formatNy(entry.at)}</time>
+      <time dateTime={entry.at} className="font-num tabular-nums text-ink-3">{formatTime(entry.at)}</time>
       <span className="inline-flex items-center gap-1 text-label uppercase text-ink-2">
         <span aria-hidden="true">{kind.glyph}</span>{kind.label}
       </span>
@@ -53,7 +54,7 @@ function Row({ entry }: { entry: Entry }) {
 }
 
 // Narrow: time, kind and market on one line, what happened under them. From md: four columns.
-const GRID = 'grid w-full grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 px-2 py-1.5 text-left '
+const GRID = 'grid w-full grid-cols-[auto_auto_minmax(0,1fr)] items-baseline gap-x-2 gap-y-0.5 px-2 py-[var(--row-y)] text-left '
   + 'md:grid-cols-[7rem_6rem_5rem_minmax(0,1fr)]'
 
 type Props = {
@@ -69,7 +70,9 @@ type Props = {
 }
 
 export function Timeline({ label, entries, selected, onSelect, onEndReached, height = 560, virtualAbove = 500,
-  rowHeight = 52 }: Props) {
+  rowHeight: given }: Props) {
+  const density = useRowHeight(52, 46)                     // an entry's two lines, less 6 px of padding when compact
+  const rowHeight = given ?? density
   const scroll = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLOListElement>(null)
   const chosen = entries.findIndex((e) => e.id === selected)

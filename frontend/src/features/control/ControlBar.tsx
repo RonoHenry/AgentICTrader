@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { ApiError } from '@/api/client'
 import { type ControlAction, useControl, useSendControl } from '@/api/queries'
 import { Tag } from '@/ds/Tag'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
@@ -28,7 +28,7 @@ function describe(phase: Phase): { text: string; detail?: string; tone: 'quiet' 
     case 'idle':
       return null
     case 'pending':
-      return { text: `${phase.request.action} requested ${formatNy(phase.request.at)} · waiting for the runner`, tone: 'warn',
+      return { text: `${phase.request.action} requested ${formatTime(phase.request.at)} · waiting for the runner`, tone: 'warn',
                urgent: phase.request.action === 'KILL' }
     case 'no_answer':
       return { text: 'No answer from the runner in 15 s. It may not be running: the broker may still hold positions.',
@@ -43,7 +43,7 @@ function describe(phase: Phase): { text: string; detail?: string; tone: 'quiet' 
     case 'done': {
       const a = phase.ack
       const counts = a.action === 'KILL' ? `: closed ${a.closed.length}, cancelled ${a.cancelled.length}, failed ${a.failed.length}` : ''
-      return { text: `${a.action} done by the runner ${formatNy(a.at)}${counts}`, tone: 'quiet', urgent: a.action === 'KILL' }
+      return { text: `${a.action} done by the runner ${formatTime(a.at)}${counts}`, tone: 'quiet', urgent: a.action === 'KILL' }
     }
   }
 }

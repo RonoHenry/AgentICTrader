@@ -6,7 +6,7 @@
 import { Info } from 'lucide-react'
 import { useId } from 'react'
 
-import { formatNy } from '@/lib/time'
+import { formatTime, zoneLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import { Age } from './numbers'
@@ -32,7 +32,7 @@ export function Provenance({ source, asOf, stale = false }: { source: string; as
           py-1.5 text-small text-ink-2 shadow-overlay group-focus-within:visible group-hover:visible"
       >
         <span className="block font-num text-ink">{source}</span>
-        {asOf ? <>written {formatNy(asOf)} NY · <Age asOf={asOf} /> ago</> : <>written: not known</>}
+        {asOf ? <>written {formatTime(asOf)} {zoneLabel()} · <Age asOf={asOf} /> ago</> : <>written: not known</>}
         {stale && <span className="block text-warn">older than its limit</span>}
       </span>
     </span>

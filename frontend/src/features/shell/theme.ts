@@ -4,6 +4,7 @@
  * flashes the other one. Storage that is missing or throws leaves the system's choice.
  */
 import { type Theme, THEMES } from '@/ds/tokens'
+import { readPref, writePref } from '@/lib/prefs'
 
 export const THEME_KEY = 'ait-theme'
 export type ThemeChoice = 'system' | Theme
@@ -13,15 +14,8 @@ export const THEME_CHOICES: readonly ThemeChoice[] = ['system', ...THEMES]
 export const THEME_BOOT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});`
   + `if(${JSON.stringify(THEMES)}.indexOf(t)>=0){document.documentElement.setAttribute('data-theme',t)}}catch(e){}})();`
 
-const isTheme = (value: unknown): value is Theme => (THEMES as readonly unknown[]).includes(value)
-
 export function readTheme(): ThemeChoice {
-  try {
-    const saved = localStorage.getItem(THEME_KEY)
-    return isTheme(saved) ? saved : 'system'
-  } catch {
-    return 'system'
-  }
+  return readPref(THEME_KEY, THEME_CHOICES, 'system')
 }
 
 export function applyTheme(choice: ThemeChoice, element: Element = document.documentElement): void {
@@ -29,11 +23,8 @@ export function applyTheme(choice: ThemeChoice, element: Element = document.docu
   else element.setAttribute('data-theme', choice)
 }
 
+/** Apply and keep the choice; without storage it holds until the page reloads. Every theme control follows. */
 export function saveTheme(choice: ThemeChoice): void {
   applyTheme(choice)
-  try {
-    localStorage.setItem(THEME_KEY, choice)
-  } catch {
-    // no storage: the choice holds until the page reloads
-  }
+  writePref(THEME_KEY, choice)
 }
