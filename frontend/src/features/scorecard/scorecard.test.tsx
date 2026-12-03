@@ -9,10 +9,10 @@ import { render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ScorecardEnvelope, ScoreRow } from '@/api/client'
+import type { NoculusEnvelope, ScorecardEnvelope, ScoreRow } from '@/api/client'
 import { wallSeconds } from '@/charts/wall'
 import { expectAccessible } from '@/test/axe'
-import { okScorecard } from '@/test/fixtures'
+import { okNoculus, okScorecard } from '@/test/fixtures'
 import { withQuery } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -29,11 +29,14 @@ vi.mock('./LazyEquityChart', () => ({
 }))
 
 let answer: ScorecardEnvelope = okScorecard
+let noculus: NoculusEnvelope = okNoculus
 
 beforeEach(() => {
   given = null
   answer = okScorecard
-  server.use(http.get('/api/scorecard', () => HttpResponse.json(answer)))
+  noculus = okNoculus
+  server.use(http.get('/api/scorecard', () => HttpResponse.json(answer)),
+             http.get('/api/noculus/summary', () => HttpResponse.json(noculus)))
 })
 
 function scorecard() {
@@ -188,6 +191,48 @@ describe('the road without its file', () => {
     scorecard()
     expect(await screen.findByText('from config/research/road.toml: not written yet, so no stage has a bar'))
       .toBeInTheDocument()
+  })
+})
+
+describe('blind practice in Noculus', () => {
+  const blind = () => screen.findByRole('region', { name: 'Blind practice in Noculus' })
+
+  it('says the reads and the weekly calls made, each too few for a number yet, and opens Noculus in its own tab', async () => {
+    scorecard()
+    const panel = await blind()
+    expect(await within(panel).findByText('3 weekly calls of 300; 2 with a side, 1 recognised chart left out.')).toBeInTheDocument()
+    expect(within(panel).getAllByText('n too small (2 of 20)')).toHaveLength(2)            // the week and the race
+    expect(within(panel).getByText('10 days started, none revealed yet.')).toBeInTheDocument()
+    expect(within(panel).getByText('n too small (0 of 20)')).toBeInTheDocument()
+    const open = within(panel).getByRole('link', { name: 'Open Noculus (new tab)' })
+    expect(open).toHaveAttribute('href', 'http://127.0.0.1:8765')
+    expect(open).toHaveAttribute('target', '_blank')
+    expect(within(panel).getByRole('link', { name: 'Open the weekly calls (new tab)' })).toHaveAttribute('href', 'http://127.0.0.1:8765/weekly')
+  })
+
+  it('reads each measure against its null once there are enough: the drift, the control, a driftless path', async () => {
+    const d = okNoculus.data!
+    noculus = { ...okNoculus, data: { ...d,
+      weekly: { ...d.weekly, calls: 41, sided: 40, recognised: 1, week: { n: 40, hit: 0.58, base: 0.52, excess: 0.06, lo: -0.05, hi: 0.17 },
+                race: { n: 38, hit: 0.45, base: 0.42, excess: 0.03, lo: -0.08, hi: 0.14 } },
+      reads: { ...d.reads, reading: 1, revealed: 25, thesis_days: 22, no_thesis_days: 3, draw_rate: 0.5, draw_low: 0.3,
+               draw_high: 0.7, mean_p_coin: 0.41, trades: 12, mean_r: 0.35, total_r: 4.2 } } }
+    scorecard()
+    const panel = await blind()
+    expect(await within(panel).findByText('58% (47–69%, n=40)')).toBeInTheDocument()
+    expect(within(panel).getByText('no better than the drift 52%')).toBeInTheDocument()
+    expect(within(panel).getByText('45% (34–56%, n=38)')).toBeInTheDocument()
+    expect(within(panel).getByText('no better than the control 42%')).toBeInTheDocument()
+    expect(within(panel).getByText('50% (30–70%, n=22)')).toBeInTheDocument()
+    expect(within(panel).getByText('no better than a driftless path 41%')).toBeInTheDocument()
+    expect(within(panel).getByText('10 days started, 25 revealed (22 with a thesis); 12 trades, +0.35R a trade.')).toBeInTheDocument()
+  })
+
+  it('says where to make them when there are none', async () => {
+    noculus = { state: 'NO_DATA', source: 'data/journal', error: 'no blind reads or weekly calls yet: make them in Noculus '
+      + '(http://127.0.0.1:8765): the replay at /, the weekly calls at /weekly' }
+    scorecard()
+    expect(await within(await blind()).findByText(/no blind reads or weekly calls yet/)).toBeInTheDocument()
   })
 })
 

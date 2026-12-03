@@ -755,12 +755,20 @@
     - **On your data:** 28 runs; a real run's page draws its equity, distribution and breakdowns.
     - **Tests:** Vitest research 12, layers +2, charts +2; `npm run verify` 379. API: research 18, all suites 209. E2e `research.spec.ts` (the runs, a run, a trade on the chart, two compared, no hypotheses in the root, axe); full e2e 48/48.
 
-- [ ] 492. Noculus from the Console (Requirement 14)
+- [x] 492. Noculus from the Console (Requirement 14)
   - **RED:**
     - API: `/api/noculus/summary` from `algo_research.replay.weekly`, with NO_DATA when there's none.
     - UI: the rail opens :8765 in its own tab, and the summary shows on the Scorecard.
   - **GREEN:** `routes/noculus.py`, the rail entry.
   - **Validates: Requirements 14.1, 14.2**
+  - **Done 2026-12-03.** `GET /api/noculus/summary` (`console_api/noculus.py`). It answers NO_DATA, with Noculus's address, when there are neither reads nor calls; otherwise each part has its own state.
+    - **The blind reads:** every `data/journal/blind/<market>/<day>.json`, all markets together, summarised by Noculus's own `algo_research.replay.scoring.summarize`. The module is borrowed by its file, because the package import loads the research config and MetaTrader5. The summary also gives the days started and still reading, the markets, and any unreadable day files.
+    - **The weekly blind calls:** `WeeklyApp.summary`'s numbers, computed here (calls, sided, NONE, recognised, the 300 target; the week against the drift and the race against the control, each with its interval resampling calls; the reader's agreement). The test pins them to the real method on the same calls. The real method imports the research package and orders its charts from the market data.
+    - **Start-up:** the API answers without importing anything of `algo_research` or MetaTrader5 (checked in a subprocess).
+    - **Rail:** Noculus sits below the nine screens and opens `noculus_url` (from `/api/meta`) in its own tab ("Noculus, blind practice, opens in a new tab"). It isn't a screen, and nothing of it is embedded (FE-D9).
+    - **Scorecard:** a "Blind practice in Noculus" panel with the weekly calls made, the week against the drift, the race against the control, and the reads against a driftless path. Each shows the rate on a CIBar (Noculus's interval on the excess, moved by the base) with "n too small" below 20, and links to open Noculus and its weekly calls.
+    - **On this machine:** 10 blind reads started, none revealed; 3 weekly calls, 2 sided.
+    - **Tests:** API Noculus 7, all suites 209. Vitest rail +2, Scorecard +3; `npm run verify` 384. E2e Scorecard and shell (the rail link, the panel's NO_DATA, axe); full e2e 48/48.
 
 ## Phase 5: memory, settings and hardening
 

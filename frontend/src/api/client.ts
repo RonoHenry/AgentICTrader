@@ -84,6 +84,9 @@ export type RunCompareEnvelope = Schemas['Envelope_RunCompare_']
 export type RunCompare = Schemas['RunCompare']
 export type HypothesesEnvelope = Schemas['Envelope_Hypotheses_']
 export type Hypothesis = Schemas['Hypothesis']
+export type NoculusEnvelope = Schemas['Envelope_NoculusSummary_']
+export type NoculusSummary = Schemas['NoculusSummary']
+export type WeeklyJudge = Schemas['WeeklyJudge']
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 

@@ -32,6 +32,22 @@ describe('the rail', () => {
     expect(within(nav).getByRole('link', { name: /Command/ })).toHaveAccessibleName(/key 1/)
   })
 
+  it('opens Noculus, the blind tool, in its own tab apart from the screens', () => {
+    render(<Rail pathname="/hands" market="XAUUSD" badges={{}} noculusUrl="http://127.0.0.1:8765" />)
+    const nav = screen.getByRole('navigation', { name: 'Screens' })
+    const noculus = within(nav).getByRole('link', { name: /^Noculus/ })
+    expect(noculus).toHaveAttribute('href', 'http://127.0.0.1:8765')
+    expect(noculus).toHaveAttribute('target', '_blank')
+    expect(noculus).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(noculus).toHaveAccessibleName('Noculus, blind practice, opens in a new tab')
+    expect(noculus).not.toHaveAttribute('aria-current')
+  })
+
+  it('has no Noculus link before the API says where it is', () => {
+    render(<Rail pathname="/hands" market="XAUUSD" badges={{}} />)
+    expect(screen.queryByRole('link', { name: /^Noculus/ })).toBeNull()
+  })
+
   it('marks the screen that is open', () => {
     const { rerender } = render(<Rail pathname="/hands" market="XAUUSD" badges={{}} />)
     expect(screen.getByRole('link', { name: /Hands/ })).toHaveAttribute('aria-current', 'page')

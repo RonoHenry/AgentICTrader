@@ -4,7 +4,8 @@
  * - the five parts in order, each "n too small" with its count and what writes the ones with nothing;
  * - V1 on the demo: its closed trade with no R until the ledger records exits (task 497), its paper copy counted;
  * - the demo account's equity drawn by Lightweight Charts from the account's snapshots, each day's close listed;
- * - the road with no `road.toml` in the root: no stage has a bar.
+ * - the road with no `road.toml` in the root: no stage has a bar;
+ * - Noculus in the rail, opening in its own tab, and its summary saying the root has no blind practice yet.
  * axe passes every rule in every theme.
  */
 import { execFileSync } from 'node:child_process'
@@ -69,6 +70,13 @@ test('each part against its null, the equity from the snapshots, and the road wi
   await expect(road.getByRole('listitem')).toHaveCount(4)
   await expect(road.getByRole('listitem').first()).toContainText('no pre-registered bar yet')
   await expect(page.getByText('from config/research/road.toml: not written yet, so no stage has a bar')).toBeVisible()
+
+  // Noculus stays the blind tool: the rail opens it in its own tab; its summary here says the root has no practice yet.
+  const noculus = page.getByRole('navigation', { name: 'Screens' }).getByRole('link', { name: /^Noculus/ })
+  await expect(noculus).toHaveAttribute('href', 'http://127.0.0.1:8765')
+  await expect(noculus).toHaveAttribute('target', '_blank')
+  await expect(page.getByRole('region', { name: 'Blind practice in Noculus' }))
+    .toContainText('no blind reads or weekly calls yet: make them in Noculus (http://127.0.0.1:8765)')
 })
 
 for (const theme of ['dark', 'light', 'solarized'] as const) {

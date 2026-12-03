@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Hypotheses", "Road", "RunCompare", "RunDetail", "RunRow", "RunStats", "RunTrade", "RunTrades", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Hypotheses", "NoculusSummary", "Road", "RunCompare", "RunDetail", "RunRow", "RunStats", "RunTrade", "RunTrades", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
            "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",
@@ -994,3 +994,68 @@ class Hypothesis(BaseModel):
 class Hypotheses(BaseModel):
     hypotheses: List[Hypothesis]
     ledger: Optional[str] = None            # the ledger read, when there is one
+
+
+# ── Noculus: blind practice (Requirement 14) ──────────────────────────────────────────────────────────────────────
+
+class BlindReads(BaseModel):
+    """The blind replay's reads, every market's days together (``algo_research.replay.scoring.summarize``): a thesis
+    scores DRAW when price reached its draw before its invalidation that day; ``mean_p_coin`` is what a driftless
+    path would give from the same distances, the null."""
+    state: Literal["OK", "NO_DATA"]
+    source: str
+    days: int                               # days started
+    reading: int                            # started, not revealed
+    markets: List[str]
+    revealed: int = 0
+    thesis_days: int = 0
+    no_thesis_days: int = 0
+    draw_rate: Num = None
+    draw_low: Num = None
+    draw_high: Num = None
+    mean_p_coin: Num = None
+    direction_accuracy: Num = None
+    trades: int = 0
+    not_filled: int = 0
+    mean_r: Num = None
+    total_r: float = 0.0
+    unreadable: int = 0
+    note: Optional[str] = None
+
+
+class WeeklyJudge(BaseModel):
+    """A measure of the weekly calls against its base, Noculus's ``judge``: the excess's interval resamples calls."""
+    n: int
+    hit: Num = None
+    base: Num = None
+    excess: Num = None
+    lo: Num = None
+    hi: Num = None
+
+
+class WeeklyAgree(BaseModel):
+    n: int
+    share: float
+
+
+class WeeklyCalls(BaseModel):
+    """The weekly blind calls (Noculus /weekly): ``week`` is the next week closing on the call's side against the
+    market's drift; ``race`` is the draw reached before the protected swing against H-AE's matched control. NONE calls
+    and recognised charts are left out, as Noculus leaves them."""
+    state: Literal["OK", "NO_DATA"]
+    source: str
+    calls: int = 0
+    sided: int = 0
+    none: int = 0
+    recognised: int = 0
+    target: int
+    week: WeeklyJudge
+    race: WeeklyJudge
+    agree: Optional[WeeklyAgree] = None
+    note: Optional[str] = None
+
+
+class NoculusSummary(BaseModel):
+    url: str                                # where Noculus answers: opened in its own tab
+    reads: BlindReads
+    weekly: WeeklyCalls

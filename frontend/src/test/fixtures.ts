@@ -5,6 +5,7 @@
 import type {
   AccountEnvelope, BarsEnvelope, BridgeEnvelope, CalendarDay, CalendarEnvelope, CalendarEventsEnvelope, CallHistoryEnvelope, CallRow,
   CallsEnvelope, CallsScorecardEnvelope, ChainEnvelope, ControlEnvelope, DisEnvelope, DisRow, HypothesesEnvelope, JournalEntry,
+  NoculusEnvelope,
   RunCompareEnvelope, RunDetailEnvelope, RunRow, RunsEnvelope, RunStats, RunTrade, RunTradesEnvelope, ScorecardEnvelope, ScoreRow, JournalEnvelope, LedgerEnvelope,
   LimitsEnvelope, MachineEnvelope, MetaEnvelope, OthersEnvelope, StatusEnvelope,
 } from '@/api/client'
@@ -553,5 +554,20 @@ export const okHypotheses: HypothesesEnvelope = {
         status: 'changed since registered', note: 'changed since its commit: the registered version is the committed one',
         results: [] },
     ],
+  },
+}
+
+/** Noculus's summary as on this machine: ten blind reads started and none revealed; three weekly calls, two sided. */
+export const okNoculus: NoculusEnvelope = {
+  state: 'OK', as_of: '2026-12-03T12:00:00Z', source: 'data/journal', age_s: 0, error: null,
+  data: {
+    url: 'http://127.0.0.1:8765',
+    reads: { state: 'OK', source: 'data/journal/blind', days: 10, reading: 10, markets: ['EURUSD', 'XAUUSD'], revealed: 0,
+             thesis_days: 0, no_thesis_days: 0, draw_rate: null, draw_low: null, draw_high: null, mean_p_coin: null,
+             direction_accuracy: null, trades: 0, not_filled: 0, mean_r: null, total_r: 0, unreadable: 0, note: null },
+    weekly: { state: 'OK', source: 'data/journal/weekly_blind/calls.jsonl', calls: 3, sided: 2, none: 0, recognised: 1,
+              target: 300, agree: null, note: null,
+              week: { n: 2, hit: 0, base: 0.4996, excess: -0.4996, lo: -0.554, hi: -0.4451 },
+              race: { n: 2, hit: 0.5, base: 0.733, excess: -0.233, lo: -0.818, hi: 0.352 } },
   },
 }

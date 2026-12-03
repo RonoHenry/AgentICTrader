@@ -66,7 +66,7 @@ function Frame({ children, navigate, pathname: given, now }: Omit<Props, 'queryC
       </a>
       <TopBar now={now} onHelp={() => setHelp(true)} />
       <div className="col-span-2"><HaltBanner /></div>
-      <Rail pathname={pathname} market={market} badges={badges} />
+      <Rail pathname={pathname} market={market} badges={badges} noculusUrl={meta.data?.data?.noculus_url} />
       <main id="main" tabIndex={-1} className="min-w-0 overflow-auto p-4 outline-none">{children}</main>
       <KeysHelp open={help} onClose={() => setHelp(false)} />
     </div>

@@ -10,6 +10,7 @@ import { useScorecard } from '@/api/queries'
 import { Panel } from '@/ds/Panel'
 
 import { Equity } from './Equity'
+import { Noculus } from './Noculus'
 import { Parts } from './Parts'
 import { Road } from './Road'
 
@@ -21,6 +22,7 @@ export function Scorecard() {
       <Panel title="Each part against its null" answer={answer}>
         {(card) => <Parts rows={card.rows} />}
       </Panel>
+      <Noculus />
       <div className="grid items-start gap-3 xl:grid-cols-2">
         <Panel title="Demo account" answer={answer}>
           {(card) => <Equity curve={card.equity} />}
