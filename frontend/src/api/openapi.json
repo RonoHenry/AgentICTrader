@@ -1309,6 +1309,55 @@
         }
       }
     },
+    "/api/research/runs/{run_id}/trades/{order_id}": {
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Get Trade",
+        "description": "One trade, for Charts' deep link from a backtest (Requirement 6.8).",
+        "operationId": "get_trade_api_research_runs__run_id__trades__order_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "the run's folder under data/backtests (its id)",
+              "title": "Run Id"
+            },
+            "description": "the run's folder under data/backtests (its id)"
+          },
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "the order's id in the journal: sim-000001",
+              "title": "Order Id"
+            },
+            "description": "the order's id in the journal: sim-000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RunTrade_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A run id that isn't one."
+          }
+        }
+      }
+    },
     "/api/research/runs/{run_id}/report.html": {
       "get": {
         "tags": [
@@ -5309,6 +5358,74 @@
           "source"
         ],
         "title": "Envelope[RunDetail]"
+      },
+      "Envelope_RunTrade_": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "NO_DATA",
+              "STALE",
+              "UNREADABLE"
+            ],
+            "title": "State"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "age_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age S"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunTrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "source"
+        ],
+        "title": "Envelope[RunTrade]"
       },
       "Envelope_RunTrades_": {
         "properties": {

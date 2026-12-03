@@ -1,5 +1,5 @@
-import { ScreenPlaceholder } from '@/features/shell/ScreenPlaceholder'
+import { Runs } from '@/features/research/Runs'
 
 export default function Page() {
-  return <ScreenPlaceholder screen="research" />
+  return <Runs />
 }

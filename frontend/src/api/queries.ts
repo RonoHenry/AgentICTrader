@@ -33,7 +33,17 @@ export const queryKeys = {
   dis: (query: DisQuery) => ['dis', query] as const,
   // The Scorecard: the calls, the ledger, the journals and the account's topics refresh it (stream.tsx FEEDS).
   scorecard: ['scorecard'] as const,
+  // Research: a backtest run never changes once written; the hypotheses change by hand.
+  runs: ['research', 'runs'] as const,
+  run: (id: string) => ['research', 'run', id] as const,
+  runTrades: (id: string) => ['research', 'run', id, 'trades'] as const,
+  runTrade: (id: string, order: string) => ['research', 'run', id, 'trade', order] as const,
+  compare: (a: string, b: string) => ['research', 'compare', a, b] as const,
+  hypotheses: ['research', 'hypotheses'] as const,
 }
+
+/** A run's trades a page at a time (`GET /api/research/runs/{id}/trades`). */
+export const RUN_TRADES_PAGE = 500
 
 export type BarsQuery = { market: string; tf: string; to?: string; limit?: number }
 export type CalendarQuery = { from: string; to: string; market: string }
@@ -235,6 +245,61 @@ export function useScorecard() {
   return useQuery({
     queryKey: queryKeys.scorecard,
     queryFn: async ({ signal }) => unwrap(await api.GET('/api/scorecard', { signal })),
+  })
+}
+
+/** The backtest runs, newest first (Requirement 13.1). */
+export function useRuns() {
+  return useQuery({
+    queryKey: queryKeys.runs,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/runs', { signal })),
+  })
+}
+
+/** A run's summary, breakdowns and R series (Requirement 13.2). */
+export function useRun(id: string) {
+  return useQuery({
+    queryKey: queryKeys.run(id),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/runs/{run_id}', { signal, params: { path: { run_id: id } } })),
+  })
+}
+
+/** A run's trades, page after page until the last. */
+export function useRunTrades(id: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.runTrades(id),
+    queryFn: async ({ signal, pageParam }) => unwrap(await api.GET('/api/research/runs/{run_id}/trades', {
+      signal, params: { path: { run_id: id }, query: { limit: RUN_TRADES_PAGE, cursor: pageParam } },
+    })),
+    initialPageParam: '0',
+    getNextPageParam: (last) => (last.state === 'OK' ? last.data?.next ?? undefined : undefined),
+  })
+}
+
+/** One backtest trade, for the chart's deep link (Requirement 6.8). */
+export function useRunTrade(id: string | null, order: string | null) {
+  return useQuery({
+    queryKey: queryKeys.runTrade(id ?? '', order ?? ''),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/runs/{run_id}/trades/{order_id}', {
+      signal, params: { path: { run_id: id!, order_id: order! } },
+    })),
+    enabled: id !== null && order !== null,
+  })
+}
+
+/** Two runs on the same measures (Requirement 13.3). */
+export function useCompare(a: string, b: string) {
+  return useQuery({
+    queryKey: queryKeys.compare(a, b),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/compare', { signal, params: { query: { a, b } } })),
+  })
+}
+
+/** The hypotheses, with their registration (Requirement 13.4). */
+export function useHypotheses() {
+  return useQuery({
+    queryKey: queryKeys.hypotheses,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/research/hypotheses', { signal })),
   })
 }
 

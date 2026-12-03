@@ -1,6 +1,7 @@
 /** The layers switched on, as one: markers in time order (Lightweight Charts draws them so). */
 import type { LayerId, LayerOutput } from './types'
 
+export { backtestLayer } from './backtest'
 export { brokerLayer } from './broker'
 export { calendarLayer } from './calendar'
 export { callsLayer } from './calls'

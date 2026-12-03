@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_valida
 
 __all__ = ["JOURNAL_KINDS", "MACHINE_STATES", "Account", "Bar", "Bars", "BridgeDecision", "BrokerBook", "BrokerEvent", "BrokerTrade",
            "CalendarDay", "CalendarEvent", "CalendarEvents", "CallRow", "CallWeek", "CallSave", "CallSaved", "CallScore", "CallsScorecard",
-           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Hypotheses", "Road", "RunCompare", "RunDetail", "RunRow", "RunStats", "RunTrades", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
+           "CallsWeek", "Chain", "ChainStep", "ControlAck", "DisDetail", "DisMap", "DisRow", "DisTransition", "EquityCurve", "Hypotheses", "Road", "RunCompare", "RunDetail", "RunRow", "RunStats", "RunTrade", "RunTrades", "Scorecard", "ScoreRow", "HitRate", "JournalEntry", "JournalPage", "JournalSource", "MachineFill", "MachineIntent", "MachineLevel", "MachineMove",
            "MachineRecords", "MachineThesis", "MachineTrade", "OpenTrade", "OtherSide", "OthersRow", "OthersWeek", "RunnerCall", "SavedCall",
            "ControlItem", "ControlMode", "ControlRequest", "ControlSend", "ControlState", "Divergence", "EngineClock",
            "Limits", "MachineState", "MarketStatus", "Meta", "PaperOnly", "PaperTrade", "RunnerSettings",

@@ -3,12 +3,13 @@
  * segments (a price over a span of time) and boxes (a span of time, and a price band or the full height). Times are
  * the chart's axis: New York wall seconds. Colours are token names, which the chart resolves in its style.
  */
-export type LayerId = 'machine' | 'thesis' | 'calls' | 'killzones' | 'calendar' | 'broker' | 'map'
+export type LayerId = 'machine' | 'thesis' | 'calls' | 'killzones' | 'calendar' | 'broker' | 'map' | 'backtest'
 export const LAYERS: readonly { id: LayerId; label: string; on: boolean }[] = [
   { id: 'machine', label: 'Machine', on: true }, { id: 'thesis', label: 'Thesis', on: true },
   { id: 'calls', label: 'Your calls', on: true }, { id: 'killzones', label: 'Killzones', on: true },
   { id: 'calendar', label: 'Calendar', on: false }, { id: 'broker', label: 'Broker', on: true },
   { id: 'map', label: 'Map', on: false },                          // AlgoMindDIS, unvalidated: off until asked
+  { id: 'backtest', label: 'Backtest trade', on: true },           // only with a backtest trade's link
 ]
 
 export type Tone = 'long' | 'short' | 'agent' | 'warn' | 'crit' | 'ink' | 'ink-2' | 'ink-3' | 'kz'

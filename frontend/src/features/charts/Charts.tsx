@@ -2,8 +2,8 @@
 /**
  * Charts (frontend-suite Requirement 6): a market's candles with what the machine saw and did.
  *
- * - **The URL** holds the market (the path), the timeframe, and the deep link: `at` and `order`, from a Journal row or
- *   a backtest trade, centre the chart on that time with that trade's marks.
+ * - **The URL** holds the market (the path), the timeframe, and the deep link: `at` and `order` (a Journal row), or
+ *   `at`, `run` and `trade` (a backtest trade), centre the chart on that time with that trade's marks.
  * - **The style** (TradingView, Mono, Color) is kept in this browser.
  * - **The layers** switch on and off: Machine, Thesis, Your calls, Killzones, Calendar (off until asked), Broker, and
  *   Map (AlgoMindDIS, unvalidated: off until asked, or `map=on` from the Map). No layer receives the forming bar.
@@ -12,10 +12,10 @@
  */
 import { useMemo, useState } from 'react'
 
-import { useBars, useCalendarEvents, useCallsHistory, useDis, useLedger, useMachine, useMeta } from '@/api/queries'
+import { useBars, useCalendarEvents, useCallsHistory, useDis, useLedger, useMachine, useMeta, useRunTrade } from '@/api/queries'
 import {
-  brokerLayer, calendarLayer, callsLayer, closedBars, combine, EMPTY, killzonesLayer, LAYERS, type LayerId, type LayerOutput,
-  machineLayer, mapLayer, thesisLayer,
+  backtestLayer, brokerLayer, calendarLayer, callsLayer, closedBars, combine, EMPTY, killzonesLayer, LAYERS, type LayerId,
+  type LayerOutput, machineLayer, mapLayer, thesisLayer,
 } from '@/charts/layers'
 import { LazyChartPane } from '@/charts/LazyChartPane'
 import { CHART_STYLES, useChartStyle } from '@/charts/styles'
@@ -37,7 +37,8 @@ const LAYER_LABEL = Object.fromEntries(LAYERS.map((l) => [l.id, l.label])) as Re
 const MAP_CLOSES = 400
 const UNVALIDATED_MAP = 'The map layer is AlgoMindDIS: it failed its tests (H-AE, H-AF). Shown to watch, not to trade.'
 
-type View = { tf: Tf; at: string | null; order: string | null; limit: number | null; map: boolean }
+type View = { tf: Tf; at: string | null; order: string | null; limit: number | null; map: boolean; run: string | null;
+              trade: string | null }
 
 export function parseView(search: string): View {
   const p = new URLSearchParams(search)
@@ -45,7 +46,8 @@ export function parseView(search: string): View {
   const at = p.get('at')
   const limit = Number(p.get('limit'))
   return { tf, at: at && !Number.isNaN(Date.parse(at)) ? at : null, order: p.get('order') || null,
-           limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 10_000) : null, map: p.get('map') === 'on' }
+           limit: Number.isInteger(limit) && limit > 0 ? Math.min(limit, 10_000) : null, map: p.get('map') === 'on',
+           run: p.get('run') || null, trade: p.get('trade') || null }
 }
 
 function toSearch(v: View): string {
@@ -54,6 +56,7 @@ function toSearch(v: View): string {
   if (v.order) p.set('order', v.order)
   if (v.limit) p.set('limit', String(v.limit))
   if (v.map) p.set('map', 'on')
+  if (v.run && v.trade) { p.set('run', v.run); p.set('trade', v.trade) }
   return p.toString()
 }
 
@@ -94,6 +97,8 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
   const records = machine.data?.state === 'OK' ? machine.data.data ?? null : null
   // The map to the chart's end, not to the close a link opened: each read draws only from its own close on.
   const dis = useDis({ market, at: to, closes: MAP_CLOSES }, { enabled: enabled.map })
+  const backtest = useRunTrade(view.run && view.trade ? view.run : null, view.run && view.trade ? view.trade : null)
+  const btTrade = backtest.data?.state === 'OK' ? backtest.data.data ?? null : null
   const disMap = dis.data?.state === 'OK' ? dis.data.data ?? null : null
 
   const outputs = useMemo((): Partial<Record<LayerId, LayerOutput>> => {
@@ -106,8 +111,9 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
       calendar: calendar.data?.data ? calendarLayer(calendar.data.data.events, closed) : EMPTY,
       broker: ledger.data?.data ? brokerLayer(ledger.data.data.trades, market, closed) : EMPTY,
       map: disMap ? mapLayer(disMap, closed) : EMPTY,
+      backtest: btTrade && view.run ? backtestLayer(btTrade, view.run, closed) : EMPTY,
     }
-  }, [closed, records, order, calls.data, tf, calendar.data, ledger.data, market, disMap])
+  }, [closed, records, order, calls.data, tf, calendar.data, ledger.data, market, disMap, btTrade, view.run])
   const layers = useMemo(() => combine(outputs, enabled), [outputs, enabled])
   const focusAt = at ? wallSeconds(at) : null
   const summary = data ? chartSummary(data, layers.markers, digits) : ''
@@ -145,7 +151,7 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
         </div>
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="sr-only">Layers</legend>
-          {LAYERS.map((l) => (
+          {LAYERS.filter((l) => l.id !== 'backtest' || (view.run && view.trade)).map((l) => (
             <label key={l.id} className="inline-flex items-center gap-1 text-small text-ink-2">
               <input type="checkbox" checked={enabled[l.id]} onChange={() => toggle(l.id)} />
               {l.label}
@@ -177,7 +183,9 @@ export function Charts({ market, search, onSearch, onMarket, now }: Props) {
                 focusAt={focusAt} onCrosshair={setHover} label={`${market} ${tf} chart`} describedBy="chart-summary" />
               <p id="chart-summary" className="text-small text-ink-2">{summary}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={chip(false)} onClick={() => set({ at: null, order: null })}>Go to now</button>
+                <button type="button" className={chip(false)} onClick={() => set({ at: null, order: null, run: null, trade: null })}>
+                  Go to now
+                </button>
                 <button type="button" className={chip(table)} aria-expanded={table} onClick={() => setTable((t) => !t)}>
                   Markers as a table
                 </button>

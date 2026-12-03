@@ -14,7 +14,7 @@ The files are the runner's own (its status and journals) and its MT5 side's (`te
 `LiveAccount`'s state), written by the project's writers, and the recorded bars as a snapshot (`demo-walk`) for the
 chart. A second snapshot (`demo-history`) holds another market's walk over 84 weeks, about 420 trading days: enough
 D1 closes for AlgoMindDIS's weekly and monthly frames, and slow swings so it takes sides now and then, for the Map
-(task 487).
+(task 487). Two backtest runs go in ``data/backtests`` for Research (task 491).
 
 The fake MT5:
 - fills a market order at the last closed minute's close (plus the spread for a buy);
@@ -183,6 +183,49 @@ class FakeMT5:
         return self.balance, equity
 
 
+def _backtests(root: Path, walk: Any) -> List[str]:
+    """Two backtest runs for Research (task 491), base and a variant, written by the backtester's own ``write_run``
+    (the suite's scripted run: its manifest and summary). Each journal is then the recorded walk's own trades: thirty
+    EURUSD longs at 09:30 New York on its weekdays, filled at the walk's price, so a trade opens on a chart with its
+    candles. The base makes +2R and -1R in turn, the variant +1R and -1R."""
+    import csv
+    import io
+
+    import pandas as pd
+
+    from algo_backtester.report import JOURNAL_COLUMNS, write_run
+    from tests.test_backtest_report import CREATED, cfg, manifest, scripted
+
+    closes = walk.set_index(pd.to_datetime(walk["time"], utc=True))["close"]
+    days = [d for d in pd.bdate_range("2022-01-10", "2022-02-25")][:30]
+    ids = []
+    for k, (variant, engine, win) in enumerate((("base", "e" * 64, 2.0), ("min_rr_5", "f" * 64, 1.0))):
+        run = write_run(Path(root) / "data" / "backtests", cfg(),
+                        manifest(engine_fingerprint=engine, created_at=CREATED + timedelta(days=k)), scripted())
+        m = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+        m["variant"] = None if variant == "base" else variant
+        (run / "manifest.json").write_text(json.dumps(m, indent=2), encoding="utf-8")
+        out = io.StringIO()
+        w = csv.DictWriter(out, fieldnames=JOURNAL_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        for i, day in enumerate(days):
+            filled = pd.Timestamp(day.date().isoformat() + " 09:30", tz="America/New_York").tz_convert("UTC")
+            fill = float(closes.asof(filled))
+            r = win if i % 2 == 0 else -1.0
+            closed = filled + pd.Timedelta(minutes=90)
+            w.writerow({"t": (filled - pd.Timedelta(minutes=15)).isoformat(), "instrument": "EURUSD",
+                        "setup_id": f"s{i}", "grade": "A", "decision": "EXECUTE", "reason": "a raid of the Asia low",
+                        "killzone": "NY_AM", "time_window": "NY_AM_KILLZONE", "direction": "LONG",
+                        "entry": f"{fill:.5f}", "stop": f"{fill - 0.001:.5f}", "target": f"{fill + 0.001 * win:.5f}",
+                        "order_id": f"sim-{i:06d}", "order_kind": "MARKET", "placed_at": filled.isoformat(),
+                        "filled_at": filled.isoformat(), "fill": f"{fill:.5f}", "closed_at": closed.isoformat(),
+                        "exit": f"{fill + 0.001 * r:.5f}", "exit_reason": "TP" if r > 0 else "SL", "lots": "1.0",
+                        "gross_r": f"{r + 0.05:.4f}", "net_r": f"{r:.4f}", "holding_minutes": "90"})
+        (run / "journal.csv").write_text(out.getvalue(), encoding="utf-8", newline="\n")
+        ids.append(run.name)
+    return ids
+
+
 def build(root: Path, start: datetime = START, end: datetime = END, every: timedelta = EVERY) -> dict:
     """The recorded run into ``root``. Returns what it did: the market, the run's end and cycle, the orders sent, the
     trade left open and its order."""
@@ -242,10 +285,12 @@ def build(root: Path, start: datetime = START, end: datetime = END, every: timed
     long = walk_m1(84, seed=5, start="2020-08-02 17:00")
     swing = 0.08 * np.sin(2 * np.pi * 3 * np.arange(len(long)) / len(long))     # slow swings: sides to take
     long.assign(**{k: long[k] + swing for k in ("open", "high", "low", "close")}).to_parquet(history, index=False)
+    runs = _backtests(root, walk)
     sent = [o for o, d in bridge.decided.items() if d["event"] == "SENT"]
     open_ = broker.ledger.active()
     return {"market": MARKET, "end": end, "every_s": int(every.total_seconds()), "sent": len(sent),
             "open": len(open_), "open_trade": open_[0]["trade_id"] if open_ else None, "map_market": MAP_MARKET,
+            "runs": runs,
             "open_order": open_[0]["setup_id"] if open_ else None}
 
 
