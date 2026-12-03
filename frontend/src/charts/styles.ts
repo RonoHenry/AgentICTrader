@@ -7,6 +7,8 @@
  */
 import { useEffect, useState } from 'react'
 
+import { onPref, readPref, writePref } from '@/lib/prefs'
+
 export type ChartStyle = 'tv' | 'mono' | 'color'
 export const CHART_STYLES: readonly { id: ChartStyle; label: string }[] = [
   { id: 'tv', label: 'TradingView' }, { id: 'mono', label: 'Mono' }, { id: 'color', label: 'Color' },
@@ -26,20 +28,23 @@ export function chartScope(style: ChartStyle): Record<string, string> {
 }
 
 export function readStyle(): ChartStyle {
-  try {
-    const saved = localStorage.getItem(STYLE_KEY)
-    return CHART_STYLES.some((s) => s.id === saved) ? (saved as ChartStyle) : 'tv'
-  } catch {
-    return 'tv'
-  }
+  return readPref(STYLE_KEY, CHART_STYLES.map((s) => s.id), 'tv')
+}
+
+export function saveStyle(style: ChartStyle): void {
+  writePref(STYLE_KEY, style)
 }
 
 export function useChartStyle(): [ChartStyle, (style: ChartStyle) => void] {
   const [style, setStyle] = useState<ChartStyle>('tv')
-  useEffect(() => setStyle(readStyle()), [])
+  useEffect(() => {
+    const read = () => setStyle(readStyle())
+    read()
+    return onPref(STYLE_KEY, read)
+  }, [])
   const choose = (next: ChartStyle) => {
     setStyle(next)
-    try { localStorage.setItem(STYLE_KEY, next) } catch { /* a private window: this visit only */ }
+    saveStyle(next)
   }
   return [style, choose]
 }

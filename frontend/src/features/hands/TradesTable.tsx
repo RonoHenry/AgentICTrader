@@ -8,7 +8,7 @@ import { type Column, DataTable } from '@/ds/DataTable'
 import { Money, Price, R } from '@/ds/numbers'
 import { SideTag } from '@/ds/SideTag'
 import { Tag } from '@/ds/Tag'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 
 import { divergedTitle } from './divergence'
 
@@ -52,7 +52,7 @@ export function TradesTable({ book, digits }: { book: BrokerBook; digits: Record
     { key: 'be', header: 'Break-even', cell: breakEven },
     { key: 'status', header: 'Status', cell: (t) => (
       <span className="flex flex-col"><span className="font-num text-ink">{t.status}</span>
-        <span className="text-small text-ink-3">{t.closed_at ? formatNy(t.closed_at, { seconds: false }) : t.placed_at ? formatNy(t.placed_at, { seconds: false }) : ''}</span></span>
+        <span className="text-small text-ink-3">{t.closed_at ? formatTime(t.closed_at, { seconds: false }) : t.placed_at ? formatTime(t.placed_at, { seconds: false }) : ''}</span></span>
     ), sort: (t) => t.status },
     { key: 'result', header: 'Result', cell: result, align: 'right', sort: (t) => t.result_r ?? -Infinity },
     { key: 'paper', header: 'Paper', cell: (t) => t.diverged.length === 0

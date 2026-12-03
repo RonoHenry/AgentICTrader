@@ -14,12 +14,14 @@ import { useMeta, useStatus } from '@/api/queries'
 import { type StreamState, useStreamState } from '@/api/stream'
 import { Age } from '@/ds/numbers'
 import { Tag } from '@/ds/Tag'
-import { engineWindow, formatNy, formatTradingDate, tradingDate } from '@/lib/time'
+import { engineWindow, formatTime, formatTradingDate, tradingDate, zoneLabel } from '@/lib/time'
 import { ControlBar } from '@/features/control/ControlBar'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 
-import { applyTheme, readTheme, saveTheme, THEME_CHOICES, type ThemeChoice } from './theme'
+import { onPref } from '@/lib/prefs'
+
+import { applyTheme, readTheme, saveTheme, THEME_CHOICES, THEME_KEY, type ThemeChoice } from './theme'
 
 type Beat = 'LOADING' | 'OFFLINE' | 'OK' | 'STALE' | 'NO_DATA' | 'UNREADABLE'
 const DOT: Record<Beat, string> = {
@@ -37,8 +39,8 @@ function Heartbeat({ beat, envelope, now }: { beat: Beat; envelope?: StatusEnvel
   const text = {
     LOADING: <>Runner …</>,
     OFFLINE: <>API offline</>,
-    OK: <>Runner · cycle {formatNy(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
-    STALE: <>Runner stale · last cycle {formatNy(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
+    OK: <>Runner · cycle {formatTime(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
+    STALE: <>Runner stale · last cycle {formatTime(at)} · <Age asOf={at} now={now ?? undefined} /> ago</>,
     NO_DATA: <>No runner yet</>,
     UNREADABLE: <>Runner status unreadable</>,
   }[beat]
@@ -80,7 +82,11 @@ function ThemeSelect() {
   const [choice, setChoice] = useState<ThemeChoice>('system')
   // Re-applied once mounted as well: the boot script set it before paint, and a render React had to redo from scratch
   // would have dropped it from <html>.
-  useEffect(() => { const saved = readTheme(); setChoice(saved); applyTheme(saved) }, [])
+  useEffect(() => {
+    const read = () => { const saved = readTheme(); setChoice(saved); applyTheme(saved) }
+    read()
+    return onPref(THEME_KEY, read)                       // Settings changed it
+  }, [])
   const names: Record<ThemeChoice, string> = { system: 'System', dark: 'Dark', light: 'Light', solarized: 'Solarized Dark' }
   return (
     <span className="inline-flex items-center">
@@ -120,7 +126,7 @@ export function TopBar({ now, onHelp }: { now?: Date; onHelp?: () => void }) {
       </span>
       <span data-testid="clock" className="font-num tabular-nums">
         {at ? (
-          <><span className="text-ink">{formatNy(at.toISOString(), { seconds: false })} NY</span> · trading day {formatTradingDate(tradingDate(at, engine?.day_open_hour ?? 17))}</>
+          <><span className="text-ink">{formatTime(at.toISOString(), { seconds: false })} {zoneLabel()}</span> · trading day {formatTradingDate(tradingDate(at, engine?.day_open_hour ?? 17))}</>
         ) : <span className="text-ink-3">NY clock …</span>}
       </span>
       <span data-testid="window" className={cn(entry?.open ? 'text-ink' : 'text-ink-3')}>

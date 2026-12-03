@@ -9,7 +9,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import type { BridgeDecision } from '@/api/client'
 import { type Column, DataTable } from '@/ds/DataTable'
 import { DecisionTag } from '@/ds/DecisionTag'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 
 const ALL = 'ALL'
 
@@ -48,7 +48,7 @@ export function DecisionsTable({ decisions }: { decisions: BridgeDecision[] }) {
   const rows = decisions.filter((d) => (event === ALL || d.event === event) && (reason === ALL || d.reason === reason))
 
   const columns: Column<BridgeDecision>[] = [
-    { key: 'at', header: 'Time', cell: (d) => <time dateTime={d.at ?? undefined} className="font-num tabular-nums text-ink">{formatNy(d.at)}</time> },
+    { key: 'at', header: 'Time', cell: (d) => <time dateTime={d.at ?? undefined} className="font-num tabular-nums text-ink">{formatTime(d.at)}</time> },
     { key: 'market', header: 'Market', cell: (d) => <span className="font-num text-ink">{d.market}</span>, sort: (d) => d.market },
     { key: 'order', header: 'Order', cell: (d) => <span className="font-num text-ink-2">{d.order_id}</span> },
     { key: 'decision', header: 'Decision', cell: (d) => <DecisionTag event={d.event} reason={d.reason} /> },

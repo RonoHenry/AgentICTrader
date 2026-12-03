@@ -5,6 +5,7 @@ import '@/ds/tokens.css'
 import './globals.css'
 
 import { THEME_BOOT } from '@/features/shell/theme'
+import { DENSITY_BOOT } from '@/lib/density'
 
 import { inter, mono, voice } from './fonts'
 
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The boot script sets data-theme on <html> before React hydrates, hence suppressHydrationWarning.
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${mono.variable} ${voice.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT + DENSITY_BOOT }} />
       </head>
       <body className="min-h-screen bg-ground font-ui text-body text-ink antialiased">{children}</body>
     </html>

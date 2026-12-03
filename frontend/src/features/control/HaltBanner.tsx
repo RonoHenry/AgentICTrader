@@ -4,7 +4,7 @@
  * screen says so, when, and what still runs, with Resume. It survives a reload: it is read from the runner's files.
  */
 import { useControl, useSendControl } from '@/api/queries'
-import { formatNy } from '@/lib/time'
+import { formatTime, zoneLabel } from '@/lib/time'
 
 export function HaltBanner() {
   const control = useControl()
@@ -15,7 +15,7 @@ export function HaltBanner() {
   return (
     <section aria-label="Halted" className="flex flex-wrap items-center gap-3 border-b border-crit bg-crit-soft px-3 py-1.5 text-ink">
       <p className="flex-1">
-        <span className="font-semibold">Halted by you{when ? ` at ${formatNy(when)} NY` : ''}</span>
+        <span className="font-semibold">Halted by you{when ? ` at ${formatTime(when)} ${zoneLabel()}` : ''}</span>
         : nothing is sent · the machine keeps running on paper.
       </p>
       <button type="button" disabled={Boolean(state.pending) || send.isPending} onClick={() => send.mutate({ action: 'RESUME' })}

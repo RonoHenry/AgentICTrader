@@ -193,6 +193,7 @@ def test_the_meta_names_the_root_the_markets_and_the_runners_settings(tmp_path):
     assert meta["markets"] == list(MARKETS)
     assert meta["runner"] == {"source": "CALL", "validated": True, "every_s": 60, "broker": "mt5"}
     assert meta["noculus_url"] == "http://127.0.0.1:8765"
+    assert meta["api_url"] == "http://127.0.0.1:8780"                    # where the Console's /api proxy reaches it
     assert meta["console_origins"] == ["http://127.0.0.1:3100", "http://localhost:3100"]
 
 

@@ -2,7 +2,7 @@
 import Link from 'next/link'
 
 import { Tag } from '@/ds/Tag'
-import { formatNy } from '@/lib/time'
+import { formatTime } from '@/lib/time'
 
 import type { Alert } from './alerts'
 
@@ -19,7 +19,7 @@ export function AlertsFeed({ alerts }: { alerts: Alert[] }) {
           {alerts.map((a) => (
             <li key={a.id} className="flex items-start gap-2 py-1.5">
               <time dateTime={a.at} className="w-12 shrink-0 font-num tabular-nums text-small text-ink-3">
-                {formatNy(a.at, { seconds: false, weekday: false })}
+                {formatTime(a.at, { seconds: false, weekday: false })}
               </time>
               <div className="min-w-0 flex-1">
                 <p className="text-ink"><Tag tone={TONE[a.tone]} className="mr-1.5">{LABEL[a.tone]}</Tag>{a.text}</p>

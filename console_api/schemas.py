@@ -328,6 +328,7 @@ class Meta(BaseModel):
     runner: Optional[RunnerSettings]        # None until the runner has written a readable status
     noculus_url: str
     console_origins: List[str]
+    api_url: str                            # where this API answers on this machine (the Console's /api proxy target)
 
 
 # ── the Journal (Requirement 11) ────────────────────────────────────────────────────────────────────────────────────

@@ -7013,6 +7013,10 @@
             },
             "type": "array",
             "title": "Console Origins"
+          },
+          "api_url": {
+            "type": "string",
+            "title": "Api Url"
           }
         },
         "type": "object",
@@ -7024,7 +7028,8 @@
           "engine",
           "runner",
           "noculus_url",
-          "console_origins"
+          "console_origins",
+          "api_url"
         ],
         "title": "Meta"
       },

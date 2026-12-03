@@ -2,12 +2,14 @@
  * The shell (frontend-suite Requirements 1.1, 1.4, 1.5): one frame for every screen, the keys, and no key that
  * changes trading.
  */
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Source } from '@/api/stream'
+import { writePref } from '@/lib/prefs'
+import { setDisplayZone } from '@/lib/time'
 import { expectAccessible } from '@/test/axe'
 import { okControl, okMeta, okStatus } from '@/test/fixtures'
 import { testQueryClient } from '@/test/render'
@@ -33,6 +35,33 @@ beforeEach(() => {
   server.use(http.get('/api/meta', () => HttpResponse.json(okMeta)),
     http.get('/api/control', () => HttpResponse.json(okControl)),
     http.get('/api/live/status', () => HttpResponse.json(okStatus)))
+})
+
+describe('the display zone', () => {
+  afterEach(() => {
+    localStorage.clear()
+    setDisplayZone('ny')
+  })
+
+  it("shows the clock in the saved zone, the trading day still New York's, and follows a change", async () => {
+    localStorage.setItem('ait-time-zone', 'nairobi')
+    shell()
+    await waitFor(() => expect(screen.getByTestId('clock')).toHaveTextContent('Tue 17:02 EAT'))
+    expect(screen.getByTestId('clock')).toHaveTextContent('trading day Tue 1 Dec')    // 09:02 New York
+    act(() => { writePref('ait-time-zone', 'utc') })
+    await waitFor(() => expect(screen.getByTestId('clock')).toHaveTextContent('Tue 14:02 UTC'))
+    expect(screen.getByTestId('clock')).toHaveTextContent('trading day Tue 1 Dec')
+  })
+})
+
+describe('the density', () => {
+  it('applies the saved one once mounted: hydrating <html> drops what the boot script set', async () => {
+    localStorage.setItem('ait-density', 'compact')
+    shell()
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-density', 'compact'))
+    localStorage.clear()
+    document.documentElement.removeAttribute('data-density')
+  })
 })
 
 describe('the shell', () => {

@@ -15,7 +15,7 @@ import { type CallDraft, useSaveCall } from '@/api/queries'
 import { Price } from '@/ds/numbers'
 import { SideTag } from '@/ds/SideTag'
 import { Tag, type Tone } from '@/ds/Tag'
-import { formatNy } from '@/lib/time'
+import { formatTime, zoneLabel } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import { changeLines, type Draft, draftErrors, level } from './rules'
@@ -166,7 +166,7 @@ export function CallsTable({ week, digits, others, reveal, now }:
                 <th scope="row" className="px-2 py-1.5 text-left font-num font-semibold text-ink">{row.market}</th>
                 <td className="px-2 py-1.5">
                   {row.price != null
-                    ? <span title={`${row.price_source ?? ''} at ${formatNy(row.price_at)} NY`}><Price value={row.price} digits={d} /></span>
+                    ? <span title={`${row.price_source ?? ''} at ${formatTime(row.price_at)} ${zoneLabel()}`}><Price value={row.price} digits={d} /></span>
                     : <span className="text-ink-3" title="no price: the terminal isn't running (or the API runs with --no-terminal)">—</span>}
                 </td>
                 <td className="px-2 py-1.5">

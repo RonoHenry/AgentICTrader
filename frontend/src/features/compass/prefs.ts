@@ -6,33 +6,25 @@
  */
 import { useEffect, useState } from 'react'
 
+import { onPref, readPref, writePref } from '@/lib/prefs'
+
 export const OTHERS_FIRST_KEY = 'ait-compass-others-first'
 
 export function readOthersFirst(): boolean {
-  try {
-    return localStorage.getItem(OTHERS_FIRST_KEY) === 'true'
-  } catch {
-    return false
-  }
+  return readPref(OTHERS_FIRST_KEY, ['true', 'false'], 'false') === 'true'
 }
 
 export function saveOthersFirst(on: boolean): void {
-  try {
-    localStorage.setItem(OTHERS_FIRST_KEY, on ? 'true' : 'false')
-    window.dispatchEvent(new StorageEvent('storage', { key: OTHERS_FIRST_KEY }))
-  } catch {
-    // a private window: the setting lasts this page only
-  }
+  writePref(OTHERS_FIRST_KEY, on ? 'true' : 'false')        // without storage: this page only
 }
 
 /** Whether the others show before the trader's call: false until mounted, so the server's HTML never guesses. */
 export function useOthersFirst(): boolean {
   const [on, setOn] = useState(false)
   useEffect(() => {
-    setOn(readOthersFirst())
-    const changed = (e: StorageEvent) => { if (e.key === OTHERS_FIRST_KEY) setOn(readOthersFirst()) }
-    window.addEventListener('storage', changed)
-    return () => window.removeEventListener('storage', changed)
+    const read = () => setOn(readOthersFirst())
+    read()
+    return onPref(OTHERS_FIRST_KEY, read)
   }, [])
   return on
 }

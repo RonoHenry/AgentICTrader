@@ -7,6 +7,7 @@
 import { observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react'
 
+import { useRowHeight } from '@/lib/density'
 import { cn } from '@/lib/utils'
 
 export type Column<T> = {
@@ -34,7 +35,9 @@ type Props<T> = {
 }
 
 export function DataTable<T>({ label, columns, rows, rowKey, empty = 'Nothing yet.', loading = false, onActivate,
-  height = 480, virtualAbove = 500, rowHeight = 32 }: Props<T>) {
+  height = 480, virtualAbove = 500, rowHeight: given }: Props<T>) {
+  const density = useRowHeight(32, 26)                     // comfortable 32 px, compact 26 px (Requirement 16.3)
+  const rowHeight = given ?? density
   const [sort, setSort] = useState<Sort>(null)
   const [active, setActive] = useState(0)
   const scroll = useRef<HTMLDivElement>(null)
@@ -102,7 +105,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, empty = 'Nothing ye
             {columns.map((c) => (
               <th key={c.key} scope="col"
                 aria-sort={c.sort ? (sort?.key === c.key ? sort.dir : 'none') : undefined}
-                className={cn('sticky top-0 z-10 border-b border-line bg-panel px-2 py-1.5 text-label font-semibold uppercase text-ink-3',
+                className={cn('sticky top-0 z-10 border-b border-line bg-panel px-2 py-[var(--row-y)] text-label font-semibold uppercase text-ink-3',
                   c.align === 'right' ? 'text-right' : 'text-left')}>
                 {c.sort ? (
                   <button type="button" onClick={() => toggle(c.key)}
@@ -134,7 +137,7 @@ export function DataTable<T>({ label, columns, rows, rowKey, empty = 'Nothing ye
                 className={cn('border-b border-line hover:bg-panel-2 focus-visible:bg-panel-3 focus-visible:-outline-offset-2',
                   onActivate && 'cursor-pointer')}>
                 {columns.map((c) => (
-                  <td key={c.key} className={cn('px-2 py-1.5', c.align === 'right' && 'text-right')}>{c.cell(row)}</td>
+                  <td key={c.key} className={cn('px-2 py-[var(--row-y)]', c.align === 'right' && 'text-right')}>{c.cell(row)}</td>
                 ))}
               </tr>
             )
