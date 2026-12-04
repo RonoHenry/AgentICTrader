@@ -119,6 +119,8 @@ export function CallsTable({ week, digits, others, reveal, now }:
   const field = 'w-24 rounded-ctl border border-edge bg-panel-2 px-1.5 py-0.5 font-num text-small text-ink disabled:opacity-50'
 
   return (
+    // Its own horizontal scroll: at 200% zoom the table is wider than the screen, which must not scroll (task 495).
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-body">
       <caption className="sr-only">Calls for the week</caption>
       <thead>
@@ -201,5 +203,6 @@ export function CallsTable({ week, digits, others, reveal, now }:
         })}
       </tbody>
     </table>
+    </div>
   )
 }

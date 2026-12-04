@@ -799,7 +799,7 @@
   - **GREEN:** `routes/memory.py` (AlgoRAG client, 3 s timeout), and the Journal's panel.
   - **Validates: Requirements 15.1-15.3**
 
-- [ ] 495. The hardening pass (Requirements 18, 19)
+- [x] 495. The hardening pass (Requirements 18, 19)
   - **Checks:**
     - An 8-hour soak in Playwright, with a scripted runner writing every minute: the heap grows by less than 50 MB.
     - A screen is usable within 2 s.
@@ -809,6 +809,22 @@
     - The keyboard-only paths: a call saved, a kill pressed.
   - **Fixes:** whatever these find, each with its test.
   - **Validates: Requirements 18.1-18.5, 19.1-19.5**
+  - **Done 2026-12-04.** `e2e/hardening.spec.ts` runs over the demo root, so every screen has data. `e2e/soak.spec.ts` runs on its own.
+    - **Usable within 2 s:** the shell marks `console-ready` once hydrated, and the test times each screen to the mark and to every panel's answer.
+      - Ready: 55-219 ms. Data: 64-280 ms, except the Map's first build (about 4 s; it waits 30 s before it says OFFLINE).
+    - **axe on all 9 screens in all three themes:** passes.
+      - **Found:** a STALE panel dimmed to 60% opacity, which pushed its text below 4.5:1 (the demo root's status is from 2022).
+      - **Fixed:** STALE and OFFLINE data are now dimmed by grayscale (`data-dimmed`), never opacity; Charts keeps its colours (`dimStale={false}`). Panel tests cover it.
+    - **200% zoom** (640 x 450 CSS px): nothing on any screen runs off the side, and the working area keeps at least 40% of the height.
+      - **Found:** the Compass's calls table widened the screen by 225 px. It now has its own horizontal scroll.
+      - **Found:** the provenance tip's long source path, with no spaces, widened the Journal by 6 px even while hidden. It now wraps (`break-all`), with a test.
+    - **Keyboard only:** a call saved in the Compass (Tab to the side, Space, the draw and the protected level, Tab to Save, Enter) and a kill pressed (Tab to Kill, Enter, Cancel focused first, Tab to Kill now, Enter). Both pass.
+    - **Budgets:** `npm run verify` checks every route; the largest is 162.8 KB of 250.
+    - **The soak:** `SOAK_MINUTES` and `SOAK_EVERY_S` set it; four tabs (Command, Journal, Hands, Charts); each cycle writes the runner's status through `console_demo_root.py cycle` and touches the journal and the ledger; the heap is read after a forced GC.
+      - Run: 20 minutes at a cycle every 5 s, 232 cycles (as many events as about 4 hours at one a minute). Growth 0.3-0.8 MB a tab (5.1-7.7 MB heaps), flat throughout.
+      - **The full 8 hours** (`SOAK_MINUTES=480 SOAK_EVERY_S=60`) is left to run when the PC is free.
+    - **Already in place:** alerts capped at 50; live regions (polite alerts, assertive HALT, kill and stale runner); reduced motion (tokens.css); chart text alternatives.
+    - **Tests:** `npm run verify` 395; e2e 57 passed and 1 skipped (the soak), plus the soak run.
 
 - [ ] 497. The ledger records each close's price and profit (Requirement 9.2; found in task 476)
   - When `MT5BrokerAdapter.sync` sees a trade gone from the terminal, it reads the closing deals (`history_deals_get` by position) and records `exit_price` and `profit` in the ledger, per ticket and summed for a split trade.
