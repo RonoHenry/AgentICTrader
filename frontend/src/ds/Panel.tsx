@@ -7,7 +7,7 @@
  *   OFFLINE     the API refused or didn't answer: what it said, and how to start it
  *   NO_DATA     what is missing and what produces it (the envelope's error)
  *   UNREADABLE  the file and what failed
- *   STALE       the data, dimmed, with its age
+ *   STALE       the data, dimmed by its colour (grayscale, never opacity: the text keeps 4.5:1), with its age
  *   OK          the data
  *
  * The answer is a TanStack query result over an envelope; without one the panel is a plain frame.
@@ -44,7 +44,7 @@ type PanelProps<T> = {
   answer?: Answer<T>
   /** How long a first answer may take before the panel says OFFLINE (Requirement 3.2). */
   offlineAfterMs?: number
-  /** STALE data is dimmed by default; a chart of recorded bars keeps full contrast and just says its age. */
+  /** STALE data is dimmed by default (its colour, not its contrast); a chart of recorded bars keeps its colours. */
   dimStale?: boolean
   level?: 2 | 3
   className?: string
@@ -55,6 +55,9 @@ function message(error: unknown): string | null {
   if (error === undefined || error === null) return null
   return error instanceof Error ? error.message : String(error)
 }
+
+/** Old data looks old by losing its colour, not its contrast: opacity would drop the text below 4.5:1 (task 495). */
+const DIMMED = 'grayscale'
 
 export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, dimStale = true, level = 2, className,
   children }: PanelProps<T>) {
@@ -94,7 +97,7 @@ export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, dimSta
         <p className="text-crit">The Console API isn&apos;t answering{said ? '.' : `: no answer in ${Math.round(offlineAfterMs / 1000)} s.`}</p>
         {said && <p className="font-num text-small text-ink-2">{said}</p>}
         <p className="text-small text-ink-3">Start it with <code className="font-num">python -m console_api</code> (127.0.0.1:8780).</p>
-        {envelope?.data != null && <div className="opacity-60">{content(envelope.data)}</div>}
+        {envelope?.data != null && <div data-dimmed className={DIMMED}>{content(envelope.data)}</div>}
       </div>
     )
   } else if (view === 'NO_DATA') {
@@ -110,7 +113,7 @@ export function Panel<T>({ title, aside, answer, offlineAfterMs = 10_000, dimSta
     body = (
       <>
         <p className="mb-2 text-small text-warn">Stale: written {formatAge(envelope?.age_s)} ago.</p>
-        <div className={dimStale ? 'opacity-60' : undefined}>{content(envelope?.data)}</div>
+        {dimStale ? <div data-dimmed className={DIMMED}>{content(envelope?.data)}</div> : <div>{content(envelope?.data)}</div>}
       </>
     )
   } else {

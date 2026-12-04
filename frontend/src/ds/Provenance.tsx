@@ -31,7 +31,7 @@ export function Provenance({ source, asOf, stale = false }: { source: string; as
         className="invisible absolute right-0 top-7 z-30 w-max max-w-xs rounded-ctl border border-line-2 bg-panel-2 px-2
           py-1.5 text-small text-ink-2 shadow-overlay group-focus-within:visible group-hover:visible"
       >
-        <span className="block font-num text-ink">{source}</span>
+        <span className="block break-all font-num text-ink">{source}</span>
         {asOf ? <>written {formatTime(asOf)} {zoneLabel()} · <Age asOf={asOf} /> ago</> : <>written: not known</>}
         {stale && <span className="block text-warn">older than its limit</span>}
       </span>

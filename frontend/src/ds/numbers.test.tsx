@@ -60,6 +60,12 @@ describe('the provenance chip', () => {
     expect(chip).toHaveAccessibleDescription(/written Tue 09:02:11 NY/)
   })
 
+  it('wraps a long source inside its tip: a path has no spaces, and an unwrapped one widened the screen (task 495)', () => {
+    const source = 'data/research/thesis_engine/live/XAUUSD.jsonl+data/live/te_bridge.json+data/live/te_mt5_ledger.json'
+    render(<Provenance source={source} asOf="2026-12-01T14:02:11Z" />)
+    expect(screen.getByText(source)).toHaveClass('break-all')
+  })
+
   it('marks a stale source', () => {
     render(<Provenance source="x.json" asOf="2026-12-01T14:02:11Z" stale />)
     expect(screen.getByRole('button', { name: /x\.json/ })).toHaveAttribute('data-stale', 'true')

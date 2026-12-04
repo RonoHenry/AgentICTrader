@@ -66,6 +66,9 @@ function Frame({ children, navigate, pathname: given, now }: Omit<Props, 'queryC
     return onPref(ZONE_KEY, read)
   }, [])
 
+  // Ready: hydrated and answering input. The hardening pass times a screen to this mark (Requirement 19.1).
+  useEffect(() => { performance.mark('console-ready') }, [])
+
   // The density: set before the first paint by DENSITY_BOOT, and again once hydrated (hydrating <html> drops what the
   // boot script set, as the top bar re-applies the theme); then it follows a change made in another tab.
   useEffect(() => {

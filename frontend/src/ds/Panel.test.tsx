@@ -64,15 +64,21 @@ describe('the panel', () => {
     expect(screen.getByText(/stale: written 18 d ago/i)).toBeInTheDocument()
   })
 
-  it('keeps STALE data at full contrast when asked, its age still said', () => {
-    // A chart of recorded bars is STALE by nature: its summary, buttons and table must still read at 4.5:1 (task 486).
+  it('dims STALE data by its colour, never its contrast: the text still reads at 4.5:1 (task 495)', () => {
+    render(panel(answer('STALE', { age_s: 1571853 })))
+    const dimmed = screen.getByText('4 markets').closest('[data-dimmed]')
+    expect(dimmed).not.toBeNull()
+    expect(dimmed!.className).toMatch(/grayscale/)
+    expect(dimmed!.className).not.toMatch(/opacity/)
+  })
+
+  it('keeps a STALE chart in its colours when asked, its age still said', () => {
+    // A chart of recorded bars is STALE by nature: its candles keep their colours (task 486).
     render(<Panel<Data> title="Markets" answer={answer('STALE', { age_s: 1571853 })} dimStale={false}>
       {(data) => <p>{data.n} markets</p>}
     </Panel>)
     expect(screen.getByText(/stale: written 18 d ago/i)).toBeInTheDocument()
-    expect(screen.getByText('4 markets').closest('.opacity-60')).toBeNull()
-    render(panel(answer('STALE', { age_s: 1571853 })))
-    expect(screen.getAllByText('4 markets')[1].closest('.opacity-60')).not.toBeNull()   // dimmed by default
+    expect(screen.getByText('4 markets').closest('[data-dimmed]')).toBeNull()
   })
 
   it('names the file and the error when it is UNREADABLE', () => {
