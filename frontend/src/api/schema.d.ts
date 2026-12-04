@@ -746,6 +746,8 @@ export interface components {
             closed_at?: string | null;
             /** Fill */
             fill?: number | null;
+            /** Exit */
+            exit?: number | null;
             /** Exit Reason */
             exit_reason?: string | null;
             /** Break Even */

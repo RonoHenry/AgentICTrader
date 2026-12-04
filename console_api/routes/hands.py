@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends
 
 from console_api.deps import Ctx, context
-from console_api.divergence import diverged, paper_orders, read_journal
+from console_api.divergence import NO_RESULT, diverged, paper_orders, read_journal, trade_result
 from console_api.envelope import Envelope, read_json
 from console_api.routes.live import read_status
 from console_api.schemas import (
@@ -32,7 +32,6 @@ NO_LEDGER = ("no broker trades yet: python -m thesis_engine live --broker mt5 wr
              "once it places an order")
 NO_ACCOUNT = ("no account yet: python -m thesis_engine live --broker mt5 writes data/live/te_mt5_account.json at its "
               "first sync with the terminal")
-NO_RESULT = "the ledger doesn't record the exit price or profit yet (frontend-suite task 497)"
 
 
 def _newest_first(rows: List[Any], key) -> List[Any]:
@@ -51,17 +50,6 @@ def get_bridge(ctx: Ctx = Depends(context)) -> Envelope:
                      now=ctx.clock())
 
 
-def trade_result(trade: dict) -> tuple:
-    """The closed trade's result in R and money, when the ledger has its exit; else why not."""
-    if trade.get("status") != "CLOSED":
-        return None, None, "open" if trade.get("status") == "OPEN" else "not filled"
-    exit_price, fill, stop = trade.get("exit_price"), trade.get("fill_price"), trade.get("stop_loss")
-    if exit_price is None or fill is None or stop is None or fill == stop:
-        return None, trade.get("profit"), NO_RESULT
-    sign = 1 if trade.get("direction") == "LONG" else -1
-    return sign * (exit_price - fill) / (sign * (fill - stop)), trade.get("profit"), None
-
-
 def _book(raw: Any, decisions: Dict[str, dict], paper: Dict[str, dict]) -> BrokerBook:
     trades = []
     for t in list(raw):
@@ -75,7 +63,8 @@ def _book(raw: Any, decisions: Dict[str, dict], paper: Dict[str, dict]) -> Broke
             kind=t.get("kind"), tickets=[str(x) for x in t.get("tickets", [])], split=len(t.get("tickets", [])) > 1,
             entry=t.get("entry"), stop=t.get("stop_loss"), target=t.get("take_profit"), lots=t.get("lots"),
             status=t["status"], placed_at=t.get("placed_at"), filled_at=t.get("filled_at"),
-            closed_at=t.get("closed_at"), fill=t.get("fill_price"), exit_reason=t.get("exit_reason"),
+            closed_at=t.get("closed_at"), fill=t.get("fill_price"), exit=t.get("exit_price"),
+            exit_reason=t.get("exit_reason"),
             break_even=partial.get("be_moved") if isinstance(partial, dict) else None,
             result_r=r, result_money=money, result_note=note, diverged=[Divergence(**d) for d in found]))
     sent = {t.order_id for t in trades}

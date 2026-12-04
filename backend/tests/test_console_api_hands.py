@@ -136,19 +136,27 @@ def test_the_ledgers_trades_with_their_tickets_and_break_even(tmp_path):
     assert second["fill"] == 2690.4 and second["status"] == "OPEN" and second["break_even"] is None
 
 
-def test_a_closed_trades_result_is_missing_until_the_ledger_records_its_exit(tmp_path):
+def test_a_trade_that_closed_before_the_ledger_recorded_exits_has_no_result_and_says_why(tmp_path):
     write_ledger(tmp_path, [broker_trade(status="CLOSED", closed_at=NOW.isoformat(), exit_reason="CLOSED")])
     trade = client(tmp_path).get("/api/hands/ledger").json()["data"]["trades"][0]
-    assert trade["result_r"] is None and trade["result_money"] is None
-    assert "exit price" in trade["result_note"]
+    assert trade["result_r"] is None and trade["result_money"] is None and trade["exit"] is None
+    assert trade["result_note"] == "no exit in the ledger: it closed before the ledger recorded exits (task 497)"
 
 
-def test_a_closed_trades_result_when_the_ledger_has_its_exit(tmp_path):
+def test_a_close_the_terminal_gave_no_deal_for_says_the_ledgers_own_note(tmp_path):
+    write_ledger(tmp_path, [broker_trade(status="CLOSED", closed_at=NOW.isoformat(), exit_reason="CLOSED",
+                                         exit_price=None, profit=None,
+                                         exit_note="the terminal gave no closing deal for ticket 555")])
+    trade = client(tmp_path).get("/api/hands/ledger").json()["data"]["trades"][0]
+    assert trade["result_r"] is None and trade["result_note"] == "the terminal gave no closing deal for ticket 555"
+
+
+def test_a_closed_trades_result_and_exit_when_the_ledger_has_its_exit(tmp_path):
     write_ledger(tmp_path, [broker_trade(status="CLOSED", closed_at=NOW.isoformat(), exit_reason="CLOSED",
                                          exit_price=2710.4, profit=200.0)])
     trade = client(tmp_path).get("/api/hands/ledger").json()["data"]["trades"][0]
     assert trade["result_r"] == pytest.approx((2710.4 - 2690.4) / (2690.4 - 2680.0)) and trade["result_money"] == 200.0
-    assert trade["result_note"] is None
+    assert trade["result_note"] is None and trade["exit"] == 2710.4
 
 
 # ── divergence (Requirement 9.4) ────────────────────────────────────────────────────────────────────────────────────

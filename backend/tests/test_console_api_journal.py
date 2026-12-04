@@ -291,3 +291,16 @@ def test_the_filter_exports_as_csv(root):
 def test_the_journal_paths_are_the_writers(root):
     """The audit log is the API's own; the rest are pinned by test_console_api_core and test_console_api_hands."""
     assert json.loads(Paths(root).audit.read_text(encoding="utf-8").splitlines()[0])["what"] == "control"
+
+
+def test_a_broker_close_says_where_it_closed_its_r_and_its_money(tmp_path):
+    """The ledger records each close's exit and profit (task 497): the Journal says them; without one, why not."""
+    write_ledger(tmp_path, [
+        broker_trade(status="CLOSED", closed_at=iso(5), exit_reason="CLOSED", exit_price=2710.4, profit=200.0),
+        broker_trade(trade_id="556", setup_id="o2", tickets=[556], status="CLOSED", closed_at=iso(4),
+                     exit_reason="CLOSED")])
+    rows = {r["trade_id"]: r for r in journal(client(tmp_path), kind="broker")["entries"] if r["title"].startswith("MT5 closed")}
+    assert rows["555"]["title"] == "MT5 closed (CLOSED) at 2710.4 · +1.92R"
+    assert rows["555"]["detail"] == "net 200.00 in the account's currency"
+    assert rows["556"]["title"] == "MT5 closed (CLOSED)"
+    assert rows["556"]["detail"] == "no exit in the ledger: it closed before the ledger recorded exits (task 497)"

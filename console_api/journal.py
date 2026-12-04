@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
-from console_api.divergence import read_journal
+from console_api.divergence import read_journal, trade_result
 from console_api.paths import Paths
 from console_api.schemas import JOURNAL_KINDS, Chain, ChainStep, JournalEntry, JournalKind, JournalSource, from_ns
 from thesis_engine.markets import MARKETS
@@ -143,7 +143,8 @@ def _tickets(trade: dict) -> str:
 
 
 def ledger_entries(raw: list) -> List[JournalEntry]:
-    """Each broker trade placed, filled and closed. The ledger keeps no exit price or profit yet (task 497)."""
+    """Each broker trade placed, filled and closed: a close with where, its R and its net money once the ledger has
+    its exit (task 497), else why not."""
     out = []
     for t in list(raw):
         common = dict(market=t.get("instrument"), order_id=t.get("setup_id"), trade_id=str(t.get("trade_id")))
@@ -157,8 +158,12 @@ def ledger_entries(raw: list) -> List[JournalEntry]:
             out.append(_entry(filled, "broker", f"MT5 filled at {_p(t.get('fill_price'))}",
                               key=(t.get("trade_id"), "filled"), **common))
         if closed:
-            out.append(_entry(closed, "broker", f"MT5 closed{f' ({r})' if (r := t.get('exit_reason')) else ''}",
-                              key=(t.get("trade_id"), "closed"), **common))
+            r, money, why = trade_result(t)
+            title = f"MT5 closed{f' ({x})' if (x := t.get('exit_reason')) else ''}"
+            if r is not None:
+                title += f" at {_p(t.get('exit_price'))} · {_r(r)}"
+            detail = f"net {money:.2f} in the account's currency" if r is not None and money is not None else why
+            out.append(_entry(closed, "broker", title, key=(t.get("trade_id"), "closed"), detail=detail, **common))
     return out
 
 
