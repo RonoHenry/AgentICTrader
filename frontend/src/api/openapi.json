@@ -2131,6 +2131,17 @@
             ],
             "title": "Fill"
           },
+          "exit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit"
+          },
           "exit_reason": {
             "anyOf": [
               {

@@ -247,8 +247,8 @@ def test_until_the_ledger_records_exits_the_demo_has_no_r_but_its_paper_copy_cou
     write_demo(tmp_path, 4, with_exit=False)
     row = rows(tmp_path)["demo"]
     assert row["state"] == "OK" and row["n"] == 0 and row["value"] is None
-    assert row["note"] == ("n too small (0 of 30); 4 closed trades without a result: the ledger doesn't record the exit "
-                           "price or profit yet (frontend-suite task 497)")
+    assert row["note"] == ("n too small (0 of 30); 4 closed trades without a result: no exit in the ledger: it closed "
+                           "before the ledger recorded exits (task 497)")
     copy = {n["label"]: n for n in row["nulls"]}["the paper copy"]
     assert copy["n"] == 4 and copy["value"] is None                         # below 30 it isn't a number either
 

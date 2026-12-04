@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -65,6 +65,13 @@ __all__ = ["MT5BrokerAdapter", "MT5BrokerError", "MT5Ledger"]
 ACTIVE = ("PENDING", "OPEN")
 #: SYMBOL_EXPIRATION_MODE's bit for an order with its own expiry time.
 _SYMBOL_EXPIRATION_SPECIFIED = 4
+
+#: A position's closing deals (DEAL_ENTRY_OUT, DEAL_ENTRY_OUT_BY) and why each was made (ENUM_DEAL_REASON). Read from
+#: the package at import, with MT5's fixed values where it is absent (and where a test patches the module).
+_DEAL_EXITS = (getattr(mt5, "DEAL_ENTRY_OUT", 1), getattr(mt5, "DEAL_ENTRY_OUT_BY", 3))
+_DEAL_REASONS = {getattr(mt5, f"DEAL_REASON_{name}", value): label for name, value, label in (
+    ("CLIENT", 0, "CLIENT"), ("MOBILE", 1, "MOBILE"), ("WEB", 2, "WEB"), ("EXPERT", 3, "EXPERT"), ("SL", 4, "SL"),
+    ("TP", 5, "TP"), ("SO", 6, "STOP_OUT"))}
 
 _DEFAULT_MAGIC = 990001
 _DEVIATION_POINTS = 20
@@ -109,8 +116,11 @@ class MT5Ledger:
     One entry per trade, in placement order: ``trade_id``, ``setup_id``, ``instrument``, ``symbol``,
     ``direction``, ``kind`` (LIMIT / MARKET), ``entry``, ``stop_loss``, ``take_profit``, ``lots``, ``tickets``,
     ``placed_at``, ``expires_at``, ``status`` (PENDING / OPEN / CLOSED), ``filled_at``, ``fill_price``,
-    ``closed_at`` and ``exit_reason``. Written with write-then-rename, as the paper broker's file is, so a crash
-    mid-write can't leave a truncated file. Without a path it lives in memory.
+    ``closed_at`` and ``exit_reason``. A trade that closed after it filled also has ``exit_price`` (its closing deals'
+    price, weighted by volume across its tickets), ``profit`` (net: the deals' profit, commission, swap and fees, in
+    the account's currency) and ``exits`` (each ticket's), or ``exit_note`` when the terminal gave no closing deal
+    (frontend-suite task 497); a ledger from before has none of them. Written with write-then-rename, as the paper
+    broker's file is, so a crash mid-write can't leave a truncated file. Without a path it lives in memory.
     """
 
     def __init__(self, path: Optional[str | Path] = None) -> None:
@@ -603,7 +613,39 @@ class MT5BrokerAdapter(BrokerClient):
         never_filled = trade["status"] == "PENDING"
         reason = "EXPIRED" if never_filled and expired else "CLOSED"
         trade.update(status="CLOSED", closed_at=now.isoformat(), exit_reason=reason)
+        if not never_filled:
+            self._record_exit(trade)
         return events + [reason]
+
+    def _record_exit(self, trade: dict) -> None:
+        """How the trade closed, from its positions' closing deals (frontend-suite task 497): each ticket's exit, the
+        trade's exit price weighted by volume, and its money net of costs. Without a closing deal for a ticket (the
+        terminal's history not there yet) the ledger says so and keeps no result: a partial sum would be wrong."""
+        exits, missing = [], []
+        for ticket in trade["tickets"]:
+            deals = list(mt5.history_deals_get(position=int(ticket)) or ())
+            outs = [d for d in deals if d.entry in _DEAL_EXITS]
+            volume = sum(float(d.volume) for d in outs)
+            if not outs or volume <= 0:
+                missing.append(str(ticket))
+                continue
+            net = sum(float(d.profit) + float(d.commission) + float(d.swap) + float(getattr(d, "fee", 0.0) or 0.0)
+                      for d in deals)
+            last = max(outs, key=lambda d: int(d.time))
+            exits.append({"ticket": int(ticket), "price": sum(float(d.price) * float(d.volume) for d in outs) / volume,
+                          "volume": volume, "profit": round(net, 2),
+                          "reason": _DEAL_REASONS.get(int(last.reason), str(last.reason)),
+                          "at": datetime.fromtimestamp(int(last.time), tz=timezone.utc).isoformat()})
+        trade["exits"] = exits
+        if missing:
+            trade.update(exit_price=None, profit=None,
+                         exit_note=f"the terminal gave no closing deal for ticket{'s' if len(missing) > 1 else ''} "
+                                   f"{', '.join(missing)}")
+            return
+        volume = sum(e["volume"] for e in exits)
+        trade.update(exit_price=sum(e["price"] * e["volume"] for e in exits) / volume,
+                     profit=round(sum(e["profit"] for e in exits), 2))
+        trade.pop("exit_note", None)
 
     def _manage_partial(self, trade: dict, opened: dict[int, Any]) -> list[str]:
         """The split trade's management (live-execution Requirements 7.2, 7.3). The part's target follows its actual

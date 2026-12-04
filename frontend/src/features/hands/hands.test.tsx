@@ -69,7 +69,7 @@ const BOOK: BrokerBook = {
       break_even: true, fill: 6041.2, stop: 6018.0, target: 6120.0, diverged: [] },
     { ...okLedger.data!.trades[0], trade_id: '444', order_id: 'o4', market: 'EURUSD', direction: 'SHORT', status: 'CLOSED',
       fill: 1.04981, stop: 1.0577, target: 1.0412, exit_reason: 'CLOSED', result_r: null, result_money: null,
-      result_note: 'the ledger doesn\'t record the exit price or profit yet (frontend-suite task 497)', diverged: [] },
+      result_note: 'no exit in the ledger: it closed before the ledger recorded exits (task 497)', diverged: [] },
     { ...okLedger.data!.trades[0], trade_id: '333', order_id: 'o3', market: 'GBPUSD', status: 'CLOSED', result_r: 2.4,
       result_money: 240, result_note: null, diverged: [] },
     okLedger.data!.trades[0],
@@ -96,7 +96,7 @@ describe('the broker\'s trades', () => {
     expect(within(screen.getByRole('row', { name: /GBPUSD/ })).getByText('+2.40R')).toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /GBPUSD/ })).getByText('$240.00')).toBeInTheDocument()
     const eur = screen.getByRole('row', { name: /EURUSD/ })
-    expect(within(eur).getByTitle(/doesn't record the exit price/)).toBeInTheDocument()
+    expect(within(eur).getByTitle(/no exit in the ledger: it closed before the ledger recorded exits/)).toBeInTheDocument()
   })
 
   it('flag DIVERGED with each reason and the known divergences', () => {

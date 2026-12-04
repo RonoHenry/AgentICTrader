@@ -108,3 +108,20 @@ def diverged(broker: dict, paper: Optional[dict], followed: Optional[str]) -> Li
         why = "its stop or target got there first" if followed == "ALREADY_CLOSED" else "the exit wasn't copied"
         out.append({"code": "EXIT", "detail": f"the machine left on {paper['reason']}; at the broker {why}"})
     return out
+
+
+#: Why a closed broker trade has no result: it closed before the ledger recorded exits (task 497). A close the terminal
+#: gave no deal for carries the ledger's own ``exit_note``.
+NO_RESULT = "no exit in the ledger: it closed before the ledger recorded exits (task 497)"
+
+
+def trade_result(trade: dict) -> tuple:
+    """A closed broker trade's result in R (from its fill, stop and exit) and in money (net, the ledger's profit), when
+    the ledger has its exit; else why not."""
+    if trade.get("status") != "CLOSED":
+        return None, None, "open" if trade.get("status") == "OPEN" else "not filled"
+    exit_price, fill, stop = trade.get("exit_price"), trade.get("fill_price"), trade.get("stop_loss")
+    if exit_price is None or fill is None or stop is None or fill == stop:
+        return None, trade.get("profit"), trade.get("exit_note") or NO_RESULT
+    sign = 1 if trade.get("direction") == "LONG" else -1
+    return sign * (exit_price - fill) / (sign * (fill - stop)), trade.get("profit"), None

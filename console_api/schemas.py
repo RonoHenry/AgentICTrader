@@ -197,6 +197,7 @@ class BrokerTrade(BaseModel):
     filled_at: OptTime = None
     closed_at: OptTime = None
     fill: Num = None
+    exit: Num = None                        # the closing deals' price, weighted by volume (task 497); None before it
     exit_reason: Optional[str] = None
     break_even: Optional[bool] = None       # the rest's stop moved to its fill; None without a partial
     result_r: Num = None

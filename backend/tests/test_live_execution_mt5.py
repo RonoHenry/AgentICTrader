@@ -319,3 +319,115 @@ def test_a_ledger_from_before_the_partial_still_syncs(mock_mt5, tmp_path):
         "fill_price": 1.099, "closed_at": None, "exit_reason": None}]), encoding="utf-8")
     mock_mt5.positions_get.side_effect = _positions(t555=(1.099, 1.100, 1.097, 1.11))
     assert _adapter(Clock(), tmp_path).sync() == []
+
+
+# ── each close's price and profit (frontend-suite task 497, Requirement 9.2) ─────────────────────────────────────────
+
+IN, OUT = 0, 1                                     # MT5's DEAL_ENTRY_IN / DEAL_ENTRY_OUT
+SL, TP, CLIENT = 4, 5, 0                           # DEAL_REASON_SL / TP / CLIENT
+
+
+def _deal(position, entry, price, volume, profit=0.0, commission=0.0, swap=0.0, fee=0.0, reason=CLIENT, at=T0):
+    return MagicMock(position_id=position, entry=entry, price=price, volume=volume, profit=profit,
+                     commission=commission, swap=swap, fee=fee, reason=reason, time=int(at.timestamp()))
+
+
+def _history(**by_ticket):
+    """history_deals_get(position=ticket) answering by ticket."""
+    def history_deals_get(*_, position=None, **__):
+        return tuple(by_ticket.get(f"t{position}", ()))
+    return history_deals_get
+
+
+class TestTheClose:
+    def _filled(self, mock_mt5, adapter, tickets=(555,), lots=0.5):
+        """The order placed and filled at the limit, 1.0990."""
+        adapter.place_order(_limit())
+        mock_mt5.order_send.side_effect = None                                  # the split's management answered too
+        mock_mt5.order_send.return_value = MagicMock(retcode=10009, order=0)
+        mock_mt5.positions_get.side_effect = _positions(**{f"t{t}": (1.0990, 1.0995, 1.0970, 1.1100) for t in tickets})
+        adapter.sync()
+        mock_mt5.positions_get.side_effect = _positions()                       # all gone
+
+    def _closed(self, mock_mt5, adapter, **deals) -> dict:
+        mock_mt5.history_deals_get.side_effect = _history(**deals)
+        events = adapter.sync()
+        assert [e["event"] for e in events] == ["CLOSED"]
+        return adapter.ledger.get("555")
+
+    def test_a_stop_records_its_exit_and_the_money_net_of_costs(self, mock_mt5):
+        adapter = _adapter(Clock())
+        self._filled(mock_mt5, adapter)
+        closed_at = T0 + timedelta(minutes=40)
+        trade = self._closed(mock_mt5, adapter, t555=[
+            _deal(555, IN, 1.0990, 0.5, commission=-3.5),
+            _deal(555, OUT, 1.0970, 0.5, profit=-100.0, commission=-3.5, swap=-0.4, reason=SL, at=closed_at)])
+        assert trade["exit_price"] == pytest.approx(1.0970) and trade["profit"] == pytest.approx(-107.4)
+        assert trade["exits"] == [{"ticket": 555, "price": pytest.approx(1.0970), "volume": 0.5,
+                                   "profit": pytest.approx(-107.4), "reason": "SL", "at": closed_at.isoformat()}]
+        assert trade["exit_reason"] == "CLOSED" and "exit_note" not in trade      # the reason the divergence reads, kept
+
+    def test_a_target_and_a_manual_close_record_theirs(self, mock_mt5):
+        adapter = _adapter(Clock())
+        self._filled(mock_mt5, adapter)
+        trade = self._closed(mock_mt5, adapter, t555=[_deal(555, IN, 1.0990, 0.5),
+                                                      _deal(555, OUT, 1.1100, 0.5, profit=550.0, reason=TP)])
+        assert (trade["exit_price"], trade["profit"], trade["exits"][0]["reason"]) == (pytest.approx(1.11), 550.0, "TP")
+        manual = _adapter(Clock())
+        mock_mt5.history_deals_get.side_effect = None
+        mock_mt5.order_send.return_value = MagicMock(retcode=10009, order=555)    # its own order, ticket 555 again
+        self._filled(mock_mt5, manual)
+        trade = self._closed(mock_mt5, manual, t555=[_deal(555, IN, 1.0990, 0.5),
+                                                     _deal(555, OUT, 1.0995, 0.5, profit=25.0, reason=CLIENT)])
+        assert (trade["exit_price"], trade["profit"], trade["exits"][0]["reason"]) == (pytest.approx(1.0995), 25.0, "CLIENT")
+
+    def test_a_split_trade_sums_both_tickets_and_weighs_its_exit_by_volume(self, mock_mt5):
+        _send_tickets(mock_mt5, 555, 556)
+        adapter = _managed()
+        self._filled(mock_mt5, adapter, tickets=(555, 556))
+        trade = self._closed(mock_mt5, adapter, t555=[_deal(555, IN, 1.0990, 0.16, commission=-1.1),
+                                                      _deal(555, OUT, 1.1050, 0.16, profit=96.0, commission=-1.1, reason=TP)],
+                             t556=[_deal(556, IN, 1.0990, 0.34, commission=-2.4),
+                                   _deal(556, OUT, 1.0990, 0.34, profit=0.0, commission=-2.4, reason=SL)])  # at break-even
+        assert trade["exit_price"] == pytest.approx((1.1050 * 0.16 + 1.0990 * 0.34) / 0.5)
+        assert trade["profit"] == pytest.approx(96.0 - 2.2 - 4.8)
+        assert [(e["ticket"], e["reason"]) for e in trade["exits"]] == [(555, "TP"), (556, "SL")]
+
+    def test_the_result_reaches_the_console_with_no_change_of_its_own(self, mock_mt5):
+        from console_api.routes.hands import trade_result
+        adapter = _adapter(Clock())
+        self._filled(mock_mt5, adapter)
+        trade = self._closed(mock_mt5, adapter, t555=[_deal(555, IN, 1.0990, 0.5),
+                                                      _deal(555, OUT, 1.0970, 0.5, profit=-100.0, reason=SL)])
+        r, money, note = trade_result(trade)
+        assert (r, money, note) == (pytest.approx(-1.0), -100.0, None)
+
+    def test_without_a_closing_deal_the_ledger_says_so(self, mock_mt5):
+        adapter = _adapter(Clock())
+        self._filled(mock_mt5, adapter)
+        trade = self._closed(mock_mt5, adapter, t555=[_deal(555, IN, 1.0990, 0.5)])   # the history has no exit yet
+        assert trade["exit_price"] is None and trade["profit"] is None
+        assert trade["exit_note"] == "the terminal gave no closing deal for ticket 555"
+
+    def test_an_order_that_never_filled_has_no_exit_to_read(self, mock_mt5):
+        clock = Clock()
+        adapter = _adapter(clock)
+        mock_mt5.orders_get.side_effect, mock_mt5.positions_get.side_effect = _tickets()
+        adapter.place_order(_limit())
+        clock.now = KILLZONE_END
+        assert [e["event"] for e in adapter.sync()] == ["EXPIRED"]
+        mock_mt5.history_deals_get.assert_not_called()
+        trade = adapter.ledger.get("555")
+        assert "exit_price" not in trade and "exit_note" not in trade
+
+    def test_a_ledger_from_before_stays_readable(self, mock_mt5, tmp_path):
+        import json
+
+        (tmp_path / "ledger.json").write_text(json.dumps([{
+            "trade_id": "555", "setup_id": "s0", "instrument": "EURUSD", "symbol": "EURUSD", "direction": "LONG",
+            "kind": "LIMIT", "entry": 1.099, "stop_loss": 1.097, "take_profit": 1.11, "lots": 0.5, "tickets": [555],
+            "placed_at": T0.isoformat(), "expires_at": None, "status": "CLOSED", "filled_at": T0.isoformat(),
+            "fill_price": 1.099, "closed_at": T0.isoformat(), "exit_reason": "CLOSED"}]), encoding="utf-8")
+        adapter = _adapter(Clock(), tmp_path)
+        assert adapter.sync() == [] and adapter.ledger.get("555")["status"] == "CLOSED"
+        mock_mt5.history_deals_get.assert_not_called()                          # a closed trade isn't read again

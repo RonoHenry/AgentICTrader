@@ -2,7 +2,7 @@
  * The Scorecard in a real browser (frontend-suite task 489, Requirements 12.1-12.5, 2.3, 2.4, 2.6), on the production
  * build and the Console API over the demo root (`scripts/console_demo_root.py`):
  * - the five parts in order, each "n too small" with its count and what writes the ones with nothing;
- * - V1 on the demo: its closed trade with no R until the ledger records exits (task 497), its paper copy counted;
+ * - V1 on the demo: its closed trade's R from the ledger's exit (task 497), too few for a number, its paper copy too;
  * - the demo account's equity drawn by Lightweight Charts from the account's snapshots, each day's close listed;
  * - the road with no `road.toml` in the root: no stage has a bar;
  * - Noculus in the rail, opening in its own tab, and its summary saying the root has no blind practice yet.
@@ -53,8 +53,8 @@ test('each part against its null, the equity from the snapshots, and the road wi
   await expect(part(page, 'Your weekly calls')).toContainText('no calls yet: make one in the Compass')
   await expect(part(page, 'AlgoMindDIS side')).toContainText('UNVALIDATED')
   const demo = part(page, 'V1 on the demo')
-  await expect(demo).toContainText('n too small (0 of 30)')
-  await expect(demo).toContainText(/closed trades? without a result: .*task 497/)
+  await expect(demo).toContainText('n too small (1 of 30)')                       // its one closed trade has its R
+  await expect(demo).not.toContainText('without a result')
   await expect(demo).toContainText(/the paper copy: n too small \(\d+ of 30\)/)
   await expect(page.getByTestId('learning')).toHaveText('The learning loop is off: no part beats its null yet.')
 

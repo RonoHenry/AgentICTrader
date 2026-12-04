@@ -184,6 +184,22 @@ describe('the map', () => {
   })
 })
 
+describe("the broker's close, once the ledger records its exit (task 497)", () => {
+  it('marks where it closed and its R; without an exit, why not', () => {
+    const base = { trade_id: '555', order_id: 'o1', market: 'XAUUSD', direction: 'LONG', kind: 'MARKET', tickets: ['555'],
+      split: false, entry: null, stop: 2680, target: 2712, lots: 0.1, status: 'CLOSED', placed_at: '2026-12-01T13:35:00Z',
+      filled_at: '2026-12-01T13:35:10Z', closed_at: '2026-12-01T14:41:00Z', fill: 2690.4, exit_reason: 'CLOSED',
+      break_even: null, diverged: [] }
+    const priced = brokerLayer([{ ...base, exit: 2712, result_r: 2.077, result_money: 207.7, result_note: null }], 'XAUUSD', BARS)
+    expect(priced.markers.map((m) => [m.text, m.price, m.title]).at(-1)).toEqual(
+      ['MT5 close 2712', 2712, 'MT5 closed (CLOSED) at 2712 · +2.08R, ticket 555'])
+    const unpriced = brokerLayer([{ ...base, exit: null, result_r: null, result_money: null,
+      result_note: 'the terminal gave no closing deal for ticket 555' }], 'XAUUSD', BARS)
+    expect(unpriced.markers.map((m) => [m.text, m.title]).at(-1)).toEqual(
+      ['MT5 close', 'MT5 closed (CLOSED), ticket 555: the terminal gave no closing deal for ticket 555'])
+  })
+})
+
 describe('a backtest trade', () => {
   it('marks its fill and its exit, and draws its entry, stop and target, all in focus', () => {
     const out = backtestLayer(RUN_TRADE, 'aaaaaaaaaaaa', BARS)                      // filled 08:35, closed 08:55 New York

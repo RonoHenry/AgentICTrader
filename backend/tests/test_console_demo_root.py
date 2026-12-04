@@ -111,6 +111,20 @@ def test_the_run_is_the_same_each_time(demo, built, tmp_path):
     assert again["sent"] == summary["sent"]
 
 
+def test_the_fake_brokers_closes_carry_their_exit_and_money_as_the_adapters_do(demo, built):
+    """Task 497: the real adapter records each close's exit and profit from the terminal's deals; the fake records its
+    own the same way, so the Console shows the demo's results."""
+    root, _ = built
+    closed = [t for t in json.loads(Paths(root).ledger.read_text(encoding="utf-8")) if t["status"] == "CLOSED"]
+    assert closed
+    for t in closed:
+        assert t["exit_price"] is not None and t["profit"] is not None
+        assert [e["ticket"] for e in t["exits"]] == t["tickets"] and t["exits"][0]["reason"] in ("SL", "TP")
+    c = TestClient(create_app(Paths(root)), base_url="http://127.0.0.1:8780")
+    trades = {x["trade_id"]: x for x in c.get("/api/hands/ledger").json()["data"]["trades"]}
+    assert all(trades[t["trade_id"]]["result_r"] is not None for t in closed)
+
+
 def test_obey_closes_the_open_trade_and_acknowledges_a_kill(demo, copy):
     root, summary = copy
     paths = Paths(root)
@@ -121,6 +135,8 @@ def test_obey_closes_the_open_trade_and_acknowledges_a_kill(demo, copy):
     assert [item["trade_id"] for item in ack["closed"]] == [summary["open_trade"]] and ack["failed"] == []
     ledger = json.loads(paths.ledger.read_text(encoding="utf-8"))
     assert all(t["status"] == "CLOSED" for t in ledger)
+    killed = next(t for t in ledger if t["trade_id"] == summary["open_trade"])
+    assert killed["exit_price"] is None and killed["exit_note"] == "closed at market by the kill switch: obey has no bars to price it"
     assert json.loads(paths.control_ack.read_text(encoding="utf-8"))["seq"] == ack["seq"]
     assert demo.obey(root) is None                                    # acknowledged once
 

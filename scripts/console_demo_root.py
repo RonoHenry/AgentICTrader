@@ -19,7 +19,9 @@ D1 closes for AlgoMindDIS's weekly and monthly frames, and slow swings so it tak
 The fake MT5:
 - fills a market order at the last closed minute's close (plus the spread for a buy);
 - closes a trade at the first minute through its stop or target, as the broker would;
-- reports any close as CLOSED, as the real adapter's sync does.
+- reports any close as CLOSED, as the real adapter's sync does, with the exit, the money and each ticket's close
+  (``exit_price``, ``profit``, ``exits``) as the adapter records them from the terminal's deals (task 497); a kill
+  obeyed without bars closes at market unpriced, and says so (``exit_note``).
 
 The recorded run ends with one trade open, for the kill switch to close.
 
@@ -142,9 +144,16 @@ class FakeMT5:
         return {"status": trade["status"] if trade else "CLOSED", "unrealised_pnl": 0.0, "current_price": None}
 
     def close_position(self, trade_id: str) -> dict:
+        """The kill switch's close, at market: the last minute's close, a short bought back at the ask."""
         trade = self._trade(trade_id)
         if trade is not None and trade["status"] != "CLOSED":
-            self._close(trade, self.clock(), None)
+            now = self.clock()
+            try:
+                last = self.bars(trade["instrument"], now - timedelta(minutes=10), now).iloc[-1]
+                price: Optional[float] = float(last["close"]) + (float(last["spread"]) if trade["direction"] == "SHORT" else 0.0)
+            except RuntimeError:
+                price = None                               # obey has no bars: closed, unpriced
+            self._close(trade, now, price, "EXPERT")
         return {"closed": True}
 
     def _r(self, trade: dict, price: float) -> float:
@@ -152,10 +161,17 @@ class FakeMT5:
         risk = sign * (trade["fill_price"] - trade["stop_loss"])
         return sign * (price - trade["fill_price"]) / risk if risk else 0.0
 
-    def _close(self, trade: dict, at: datetime, price: Optional[float]) -> None:
+    def _close(self, trade: dict, at: datetime, price: Optional[float], reason: str) -> None:
         trade.update(status="CLOSED", closed_at=at.isoformat(), exit_reason="CLOSED")
-        if price is not None:
-            self.balance += self._r(trade, price) * BALANCE * RISK
+        if price is None:
+            trade.update(exit_price=None, profit=None, exits=[],
+                         exit_note="closed at market by the kill switch: obey has no bars to price it")
+        else:
+            money = round(self._r(trade, price) * BALANCE * RISK, 2)
+            self.balance += money
+            trade.update(exit_price=price, profit=money, exits=[{"ticket": trade["tickets"][0], "price": price,
+                                                                 "volume": trade["lots"], "profit": money,
+                                                                 "reason": reason, "at": at.isoformat()}])
         self.ledger.save()
 
     def sync(self) -> List[dict]:
@@ -169,7 +185,7 @@ class FakeMT5:
                 target = bar["high"] >= trade["take_profit"] if long_ else bar["low"] + bar["spread"] <= trade["take_profit"]
                 if stop or target:
                     self._close(trade, bar["time"].to_pydatetime() + timedelta(minutes=1),
-                                trade["stop_loss"] if stop else trade["take_profit"])
+                                trade["stop_loss"] if stop else trade["take_profit"], "SL" if stop else "TP")
                     events.append({**trade, "event": "CLOSED"})
                     break
         return events

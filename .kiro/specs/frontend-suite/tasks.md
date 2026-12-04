@@ -826,13 +826,30 @@
     - **Already in place:** alerts capped at 50; live regions (polite alerts, assertive HALT, kill and stale runner); reduced motion (tokens.css); chart text alternatives.
     - **Tests:** `npm run verify` 395; e2e 57 passed and 1 skipped (the soak), plus the soak run.
 
-- [ ] 497. The ledger records each close's price and profit (Requirement 9.2; found in task 476)
+- [x] 497. The ledger records each close's price and profit (Requirement 9.2; found in task 476)
   - When `MT5BrokerAdapter.sync` sees a trade gone from the terminal, it reads the closing deals (`history_deals_get` by position) and records `exit_price` and `profit` in the ledger, per ticket and summed for a split trade.
   - **RED:** on the patched `mt5` module, as `test_live_execution_mt5.py` does:
     - a stop, a target, a manual close and a split trade each record their exit and profit;
     - a ledger from before stays readable.
   - **GREEN:** `agent/brokers/mt5.py` (`_sync_trade`). The API's `result_r` and `result_money` fill in with no change of their own.
   - **Validates: Requirement 9.2**
+  - **Done 2026-12-04.** `MT5BrokerAdapter._record_exit`, called when a filled trade is gone from the terminal, reads each ticket's deals by position.
+    - **What it records:**
+      - each ticket's exit: price weighted by its exit deals' volume, volume, net money (profit, commission, swap and fee over all the position's deals), MT5's reason (SL, TP, CLIENT, EXPERT, STOP_OUT…) and time;
+      - `exit_price`: weighted by volume across the tickets, which is what the API's R needs for a split trade;
+      - `profit`: their sum.
+    - The deal constants are read from the package at import, with MT5's fixed values as fallbacks (checked against MetaTrader5).
+    - **No closing deal:** a ticket without one leaves no result and an `exit_note` naming the ticket; a partial sum would be wrong.
+    - **Unchanged:** an order that never filled reads no history; `exit_reason` stays CLOSED, so the divergence check doesn't change; a ledger from before still loads, and a closed trade isn't read again.
+    - **The API:**
+      - `result_r` and `result_money` fill in through the same `trade_result`, which moved to `console_api/divergence.py` so the Journal can share it; Hands still exports it.
+      - Without an exit, the note is the ledger's own `exit_note`, or "no exit in the ledger: it closed before the ledger recorded exits (task 497)".
+      - `BrokerTrade` gains `exit`.
+      - The Journal's close entry reads "MT5 closed (CLOSED) at 2710.4 · +1.92R", with the net money (or why there's none) as its detail.
+      - The chart's broker layer marks the close at its exit with its R, or says why it can't.
+    - **The demo root's fake MT5** records the same fields: SL or TP from the bars; a kill at market from the last bar, or unpriced with a note when obey has no bars. The e2e demo's closed trade now has its R, so the Scorecard shows "n too small (1 of 30)" instead of "without a result".
+    - **Tests:** adapter close tests 7 (stop, target, manual, split, the R reaching the Console, no deal, never filled, a ledger from before); Hands +2, Journal +1, demo root +1 (and the kill case); live-execution, broker, runner and Console API suites 367; Vitest broker layer +1, `npm run verify` 396; full e2e 57 (the soak skipped).
+    - **Pre-existing, not this task's:** `test_backtest_broker_profiles::test_exness_swap_free_profile_is_the_same_account_type_without_swap` fails because the swap-free profile lacks the FX symbols added to the standard one in 6509a09.
 
 - [ ] 496. The trader's review **(user action: watch the demo week in the Console)**
   - The trader runs the Console beside `thesis_engine live --broker mt5` on the Exness demo (live-execution 468). Each change asked for becomes a task here.
